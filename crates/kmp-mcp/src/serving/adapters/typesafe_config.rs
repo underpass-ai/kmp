@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use super::jev_endpoint::JevEndpoint;
 use super::jev_opt_in::JevOptIn;
 use super::jev_pin::JevPin;
 use super::jev_service::service_label;
@@ -19,9 +20,6 @@ pub(super) struct TypeSafeConfig {
     pub timeout_ms: u64,
 }
 
-/// The one endpoint a store reaching Jev through OpenRouter may name.
-const OPENROUTER_ENDPOINT: &str = "https://openrouter.ai/api/v1/systemone";
-
 impl TypeSafeConfig {
     /// The opt-in this file describes, or the first value it refuses: the
     /// provider, then its endpoint, then the pinned model as that provider
@@ -33,10 +31,7 @@ impl TypeSafeConfig {
                 JevProvider::named(name).ok_or("Jev provider must be typesafe or openrouter")?
             }
         };
-        let url = match provider {
-            JevProvider::TypeSafe => typesafe_endpoint(&self.endpoint)?,
-            JevProvider::OpenRouter => openrouter_endpoint(&self.endpoint)?,
-        };
+        let endpoint = JevEndpoint::parse(provider, &self.endpoint)?;
         let pin = JevPin::parse(provider, &self.model)?;
         if !(1_000..=60_000).contains(&self.timeout_ms) {
             return Err(format!(
@@ -44,48 +39,13 @@ impl TypeSafeConfig {
                 service_label(provider)
             ));
         }
-        Ok(JevOptIn::new(
-            pin,
-            url,
-            Duration::from_millis(self.timeout_ms),
-        ))
+        JevOptIn::new(pin, endpoint, Duration::from_millis(self.timeout_ms))
     }
-}
-
-/// TypeSafe's host, any path, as before the provider could be chosen.
-fn typesafe_endpoint(endpoint: &str) -> Result<reqwest::Url, String> {
-    let url = reqwest::Url::parse(endpoint).map_err(|_| "invalid TypeSafe endpoint")?;
-    if url.scheme() != "https"
-        || url.host_str() != Some("api.typesafe.ai")
-        || url.port().is_some()
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || url.query().is_some()
-        || url.fragment().is_some()
-    {
-        return Err(
-            "TypeSafe endpoint must be https://api.typesafe.ai without credentials, port, query or fragment"
-                .into(),
-        );
-    }
-    Ok(url)
-}
-
-/// OpenRouter's System One route and nothing else, so an OpenRouter key is
-/// never sent to another host or another of its routes.
-fn openrouter_endpoint(endpoint: &str) -> Result<reqwest::Url, String> {
-    let url = reqwest::Url::parse(endpoint).map_err(|_| "invalid OpenRouter endpoint")?;
-    if url.as_str() != OPENROUTER_ENDPOINT || !url.username().is_empty() || url.password().is_some()
-    {
-        return Err(format!(
-            "OpenRouter endpoint must be {OPENROUTER_ENDPOINT} without credentials, port, query or fragment"
-        ));
-    }
-    Ok(url)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::jev_endpoint::OPENROUTER_ENDPOINT;
     use super::*;
 
     fn config(endpoint: &str, model: &str, timeout_ms: u64) -> TypeSafeConfig {

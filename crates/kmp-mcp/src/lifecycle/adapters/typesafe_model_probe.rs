@@ -19,19 +19,20 @@ pub(crate) fn typesafe_model_finding(resolved: &ResolvedDataDir) -> Option<Lifec
 
 /// The finding of one check, worded the same for every provider: the
 /// service named, a key the check did not prove said so, and the served
-/// releases listed when the service listed some.
+/// releases listed when the service lists releases.
 fn finding(checked: JevModelCheck) -> LifecycleFinding {
     let service = service_label(checked.provider);
+    let key_verified = checked.key_verified();
     match checked.check {
         ModelCheck::Served { model } => LifecycleFinding::new(
             DiagnosticSeverity::Ok,
-            if checked.key_verified {
+            if key_verified {
                 format!("{service} model {model}: served")
             } else {
                 format!("{service} model {model}: served; key found, not verified")
             },
         ),
-        ModelCheck::NotServed { model, served } if served.is_empty() => LifecycleFinding::new(
+        ModelCheck::NotRouted { model } => LifecycleFinding::new(
             DiagnosticSeverity::Warn,
             format!("{service} model {model}: not served; pin a served version in typesafe.json"),
         ),
@@ -55,20 +56,26 @@ mod tests {
     use crate::serving::jev_provider::JevProvider;
 
     fn typesafe(check: ModelCheck) -> LifecycleFinding {
-        let key_verified = !matches!(check, ModelCheck::NotChecked { .. });
-        finding(JevModelCheck {
-            provider: JevProvider::TypeSafe,
-            check,
-            key_verified,
-        })
+        finding(JevModelCheck::asked_with_key(JevProvider::TypeSafe, check))
     }
 
     fn openrouter(check: ModelCheck) -> LifecycleFinding {
-        finding(JevModelCheck {
-            provider: JevProvider::OpenRouter,
+        finding(JevModelCheck::asked_without_key(
+            JevProvider::OpenRouter,
             check,
-            key_verified: false,
-        })
+        ))
+    }
+
+    #[test]
+    fn an_empty_typesafe_list_keeps_typesafes_wording() {
+        let gone = typesafe(ModelCheck::NotServed {
+            model: "jev-1.14.0".into(),
+            served: Vec::new(),
+        });
+        assert_eq!(
+            gone.headline(),
+            "TypeSafe model jev-1.14.0: not served any more; pin a served version in typesafe.json"
+        );
     }
 
     #[test]
@@ -105,9 +112,8 @@ mod tests {
             model: "jev-1.14".into(),
         });
         assert_eq!(served.severity(), DiagnosticSeverity::Ok);
-        let gone = openrouter(ModelCheck::NotServed {
+        let gone = openrouter(ModelCheck::NotRouted {
             model: "jev-1.14".into(),
-            served: Vec::new(),
         });
         assert_eq!(gone.severity(), DiagnosticSeverity::Warn);
         let no_key = openrouter(ModelCheck::NotChecked {

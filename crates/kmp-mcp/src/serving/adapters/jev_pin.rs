@@ -57,6 +57,12 @@ impl JevPin {
         &self.id
     }
 
+    /// OpenRouter's id of this release, `typesafe/` + the id
+    /// (`typesafe/jev-1.14`): what its model pages and answers name.
+    pub(super) fn openrouter_id(&self) -> String {
+        format!("{OPENROUTER_VENDOR}{}", self.id)
+    }
+
     /// Whether an answer naming `answered` comes from this pin. TypeSafe
     /// names the model asked. OpenRouter names its own id of the snapshot
     /// that served: the model asked, under `typesafe/`, perhaps with the
@@ -68,10 +74,7 @@ impl JevPin {
         match self.provider {
             JevProvider::TypeSafe => false,
             JevProvider::OpenRouter => {
-                let Some(routed) = answered
-                    .strip_prefix(OPENROUTER_VENDOR)
-                    .and_then(|rest| rest.strip_prefix(self.id.as_str()))
-                else {
+                let Some(routed) = answered.strip_prefix(self.openrouter_id().as_str()) else {
                     return false;
                 };
                 routed.is_empty()
@@ -187,6 +190,7 @@ mod tests {
             assert!(asked.answered_by(accepted), "{accepted}");
         }
         assert!(pin(OPENROUTER, "jev-1.13").answered_by("typesafe/jev-1.13-20260917"));
+        assert_eq!(asked.openrouter_id(), "typesafe/jev-1.14");
         for refused in [
             "jev-1.13",
             "typesafe/jev-1.13-20260917",

@@ -1,7 +1,7 @@
 //! `doctor`'s check that the model a store pins is still routed by
 //! OpenRouter. OpenRouter's model list has its own shape, not TypeSafe's, so
 //! the check reads the model's own endpoints page instead
-//! (`GET /api/v1/models/typesafe/<model>/endpoints`), which OpenRouter
+//! (`GET /api/v1/models/<OpenRouter id>/endpoints`), which OpenRouter
 //! answers without a key: 200 when it routes the model, 404 when it does
 //! not. It sends nothing else: no key, no state, no question, no store text.
 
@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use super::jev_pin::JevPin;
 use crate::serving::model_check::ModelCheck;
 
 /// How long the check waits, at most: a slow service is "not checked".
@@ -16,10 +17,11 @@ const TIMEOUT: Duration = Duration::from_secs(3);
 /// The most of the page that is read.
 const PAGE_BYTES: usize = 64 * 1024;
 
-/// The endpoints page of `model` on the OpenRouter host of `endpoint`.
-pub(super) fn endpoints_url(endpoint: &reqwest::Url, model: &str) -> reqwest::Url {
+/// The endpoints page of `pin` on the OpenRouter host of `endpoint`, named
+/// by OpenRouter's id of the release ([`JevPin::openrouter_id`]).
+pub(super) fn endpoints_url(endpoint: &reqwest::Url, pin: &JevPin) -> reqwest::Url {
     let mut url = endpoint.clone();
-    url.set_path(&format!("/api/v1/models/typesafe/{model}/endpoints"));
+    url.set_path(&format!("/api/v1/models/{}/endpoints", pin.openrouter_id()));
     url
 }
 
@@ -32,10 +34,7 @@ pub(super) fn check_routed_model(url: reqwest::Url, model: String) -> ModelCheck
         .unwrap_or_else(|_| Err("the check failed".to_string()));
     match read {
         Ok(Page::Routed) => ModelCheck::Served { model },
-        Ok(Page::NotRouted) => ModelCheck::NotServed {
-            model,
-            served: Vec::new(),
-        },
+        Ok(Page::NotRouted) => ModelCheck::NotRouted { model },
         Err(reason) => ModelCheck::NotChecked { model, reason },
     }
 }
@@ -84,6 +83,7 @@ fn read_page(url: reqwest::Url) -> Result<Page, String> {
 mod tests {
     use super::super::typesafe_fixture::{Reply, serve};
     use super::*;
+    use crate::serving::jev_provider::JevProvider;
 
     fn reply(status: u16, body: &str) -> Reply {
         Reply {
@@ -94,9 +94,13 @@ mod tests {
         }
     }
 
+    fn pin() -> JevPin {
+        JevPin::parse(JevProvider::OpenRouter, "jev-1.14").expect("pin")
+    }
+
     fn check(replies: Vec<Reply>) -> (ModelCheck, Vec<(String, Value)>) {
         let (url, fixture) = serve(replies);
-        let checked = check_routed_model(endpoints_url(&url, "jev-1.14"), "jev-1.14".into());
+        let checked = check_routed_model(endpoints_url(&url, &pin()), "jev-1.14".into());
         (checked, fixture.join().expect("fixture"))
     }
 
@@ -105,7 +109,7 @@ mod tests {
         let endpoint =
             reqwest::Url::parse("https://openrouter.ai/api/v1/systemone").expect("endpoint");
         assert_eq!(
-            endpoints_url(&endpoint, "jev-1.14").as_str(),
+            endpoints_url(&endpoint, &pin()).as_str(),
             "https://openrouter.ai/api/v1/models/typesafe/jev-1.14/endpoints"
         );
     }
@@ -136,9 +140,8 @@ mod tests {
 
     #[test]
     fn a_model_openrouter_does_not_know_or_routes_nowhere_reads_not_served() {
-        let not_served = ModelCheck::NotServed {
+        let not_served = ModelCheck::NotRouted {
             model: "jev-1.14".into(),
-            served: Vec::new(),
         };
         let (checked, _) = check(vec![reply(404, r#"{"error":{"code":404}}"#)]);
         assert_eq!(checked, not_served);

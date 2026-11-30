@@ -9,7 +9,7 @@ use super::jev_pin::JevPin;
 use super::jev_service::service_label;
 use super::typesafe_api_key::TypeSafeApiKey;
 use super::typesafe_batches::TypeSafeBatches;
-use super::typesafe_config::TypeSafeConfig;
+use super::typesafe_config_file::read_opt_in;
 use super::typesafe_request_body::typesafe_request_body;
 use super::typesafe_transport::TypeSafeTransport;
 use crate::serving::jev_provider::JevProvider;
@@ -94,27 +94,6 @@ impl TypeSafeJudgement {
     pub(super) fn provider(&self) -> JevProvider {
         self.pin.provider()
     }
-}
-
-/// The store's validated opt-in, `None` without `typesafe.json`.
-pub(super) fn read_opt_in(data_dir: &Path) -> Result<Option<JevOptIn>, String> {
-    read_config(data_dir)?
-        .map(|config| config.validate())
-        .transpose()
-}
-
-fn read_config(data_dir: &Path) -> Result<Option<TypeSafeConfig>, String> {
-    let bytes = match std::fs::read(data_dir.join("typesafe.json")) {
-        Ok(bytes) if bytes.len() <= 8192 => bytes,
-        Ok(_) => return Err("TypeSafe configuration exceeds 8192 bytes".into()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(_) => return Err("cannot read TypeSafe configuration".into()),
-    };
-    serde_json::from_slice(&bytes)
-        .map(Some)
-        // serde names the field that is missing or of the wrong type; the
-        // file holds no secret, so its words are safe to repeat.
-        .map_err(|error| format!("invalid TypeSafe configuration: {error}"))
 }
 
 impl JudgementModel for TypeSafeJudgement {

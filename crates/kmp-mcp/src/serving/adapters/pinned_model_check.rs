@@ -7,7 +7,7 @@ use std::path::Path;
 use super::jev_key_source::JevKeySource;
 use super::openrouter_model_check::{check_routed_model, endpoints_url};
 use super::typesafe_api_key::TypeSafeApiKey;
-use super::typesafe_judgement::read_opt_in;
+use super::typesafe_config_file::read_opt_in;
 use super::typesafe_model_check::{check_models, models_url};
 use crate::serving::jev_model_check::JevModelCheck;
 use crate::serving::jev_provider::JevProvider;
@@ -35,29 +35,23 @@ pub(super) fn pinned_model_check_with(
     let key = match resolve(JevKeySource::of(provider)) {
         Ok(key) => key,
         Err(reason) => {
-            return Some(JevModelCheck {
+            return Some(JevModelCheck::asked_without_key(
                 provider,
-                check: ModelCheck::NotChecked { model, reason },
-                key_verified: false,
-            });
+                ModelCheck::NotChecked { model, reason },
+            ));
         }
     };
     Some(match provider {
-        // TypeSafe lists its models only to a valid key: any answer proves it.
-        JevProvider::TypeSafe => {
-            let check = check_models(models_url(opt_in.endpoint()), key, model);
-            JevModelCheck {
-                provider,
-                key_verified: !matches!(check, ModelCheck::NotChecked { .. }),
-                check,
-            }
-        }
-        // OpenRouter's page of the model needs no key, and is sent none.
-        JevProvider::OpenRouter => JevModelCheck {
+        // TypeSafe lists its models only to a valid key.
+        JevProvider::TypeSafe => JevModelCheck::asked_with_key(
             provider,
-            check: check_routed_model(endpoints_url(opt_in.endpoint(), &model), model),
-            key_verified: false,
-        },
+            check_models(models_url(opt_in.endpoint()), key, model),
+        ),
+        // OpenRouter's page of the model needs no key, and is sent none.
+        JevProvider::OpenRouter => JevModelCheck::asked_without_key(
+            provider,
+            check_routed_model(endpoints_url(opt_in.endpoint(), opt_in.pin()), model),
+        ),
     })
 }
 
@@ -110,14 +104,13 @@ mod tests {
             assert_eq!(asked, Some(JevKeySource::of(provider)));
             assert_eq!(
                 checked,
-                Some(JevModelCheck {
+                Some(JevModelCheck::asked_without_key(
                     provider,
-                    check: ModelCheck::NotChecked {
+                    ModelCheck::NotChecked {
                         model: model.into(),
                         reason: format!("{variable} is not set"),
                     },
-                    key_verified: false,
-                })
+                ))
             );
         }
     }

@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use serde_json::json;
 
+use super::jev_endpoint::JevEndpoint;
 use super::jev_key_source::JevKeySource;
 use super::jev_opt_in::JevOptIn;
 use super::jev_pin::JevPin;
@@ -46,7 +47,13 @@ fn opted_in(
     key: TypeSafeApiKey,
 ) -> TypeSafeJudgement {
     let pin = JevPin::parse(provider, model).expect("pin");
-    TypeSafeJudgement::new(JevOptIn::new(pin, url, timeout), key).expect("adapter")
+    let endpoint = if url.host_str() == Some("127.0.0.1") {
+        JevEndpoint::stub(provider, url)
+    } else {
+        JevEndpoint::parse(provider, url.as_str()).expect("endpoint")
+    };
+    let opt_in = JevOptIn::new(pin, endpoint, timeout).expect("opt-in");
+    TypeSafeJudgement::new(opt_in, key).expect("adapter")
 }
 
 fn key_for(provider: JevProvider) -> TypeSafeApiKey {

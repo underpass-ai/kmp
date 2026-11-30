@@ -24,6 +24,7 @@ pub(crate) mod expansion_judge;
 #[cfg(any(debug_assertions, feature = "eval-hooks"))]
 pub(crate) mod fixture_backend;
 pub(crate) mod grpc;
+mod jev_endpoint;
 mod jev_key_source;
 mod jev_opt_in;
 mod jev_pin;
@@ -65,6 +66,7 @@ pub(crate) mod tool_request_mapping;
 mod typesafe_api_key;
 mod typesafe_batches;
 mod typesafe_config;
+mod typesafe_config_file;
 #[cfg(test)]
 mod typesafe_fixture;
 mod typesafe_judgement;
