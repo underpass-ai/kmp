@@ -373,7 +373,14 @@ fn an_unanchored_answer_loses_only_what_the_judge_vetoed() {
         })),
         question,
     );
-    assert_eq!(status(&response), AnswerStatus::Answered);
+    // What the veto took was the only memory saying where it moved: what
+    // is left answers the first clause, and says so (#955).
+    assert_eq!(status(&response), AnswerStatus::Partial);
+    assert!(
+        response.summary.ends_with("; not found: move"),
+        "{}",
+        response.summary
+    );
     assert!(!cited(&response).contains(&"observation:cache-rack"));
     assert_eq!(cited(&response).len(), before - 1);
     assert!(
@@ -383,4 +390,43 @@ fn an_unanchored_answer_loses_only_what_the_judge_vetoed() {
         ) == confidence(&response),
         "a veto never raises confidence"
     );
+}
+
+#[test]
+fn a_judged_compound_question_is_still_answered_only_in_part() {
+    // #955: the leading clause makes the memory eligible; the judge keeps
+    // or vetoes it, and what it keeps answers the clause, not the question.
+    let entries: &[(&str, &str, &str)] = &[
+        (
+            "observation:staging-host",
+            "observation",
+            "The staging database host is db-a.internal.",
+        ),
+        (
+            "observation:staging-replica",
+            "observation",
+            "The staging database replica host is db-b.internal.",
+        ),
+    ];
+    let question = "What is the staging database host and who changed it last?";
+    let mut context = context(entries);
+    let band = band_of(&mut context, question, ALWAYS).expect("in the band");
+
+    let kept = answer(
+        self::context(entries).with_doubt_verdicts(judged(&band, false, |_| 700)),
+        question,
+    );
+    assert_eq!(status(&kept), AnswerStatus::Partial, "{}", kept.summary);
+    assert!(
+        kept.summary.contains("not found: changed, last"),
+        "{}",
+        kept.summary
+    );
+
+    let vetoed = answer(
+        context.with_doubt_verdicts(judged(&band, false, |_| 0)),
+        question,
+    );
+    assert_eq!(status(&vetoed), AnswerStatus::Unknown, "{}", vetoed.summary);
+    assert_eq!(vetoed.answer, UNANSWERED);
 }

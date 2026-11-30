@@ -593,22 +593,7 @@ pub fn ask_response_from_result(
         })
         .cloned()
         .collect::<Vec<_>>();
-    // Without a deciding anchor, a compound question the ⌈2/3⌉ rule answered
-    // through its leading clause is answered in part, and says what of the
-    // rest no cited memory states (#955). A doubt band's judge reads the
-    // core its own way below, so it keeps that reading.
     let decided_by_anchor = verdict.is_some();
-    let verdict = match contract {
-        Some(contract)
-            if verdict.is_none()
-                && doubt.is_none()
-                && gated
-                && retrieval.gate.is_some_and(|gate| gate.allows_partial()) =>
-        {
-            super::clause_partial::ClausePartial::new(contract, ranker).decide(&answer_core)
-        }
-        _ => verdict,
-    };
     // Without a deciding anchor, a doubt band's judge acts on the core here:
     // vetoes leave it (marked, in the proof), promotions join it.
     let (evidence, answer_core, judged_answer) = match (doubt, &verdict) {
@@ -622,6 +607,22 @@ pub fn ask_response_from_result(
         ),
         _ => (evidence, answer_core, None),
     };
+    // Without a deciding anchor, a compound question the ⌈2/3⌉ rule answered
+    // through its leading clause is answered in part, and says what of the
+    // question no cited memory states (#955). After a doubt band's judge:
+    // over the core it left, and never over one it said does not bear.
+    let verdict =
+        match contract.and_then(super::question_contract::QuestionContract::leading_clause) {
+            Some(clause)
+                if verdict.is_none()
+                    && gated
+                    && retrieval.gate.is_some_and(|gate| gate.allows_partial())
+                    && judged_answer.as_ref().is_none_or(|judged| judged.bears()) =>
+            {
+                super::clause_partial::ClausePartial::new(clause, ranker).decide(&answer_core)
+            }
+            _ => verdict,
+        };
     // A doubt band's verdicts may move what the proof carries; its reading
     // is never lazy, and all of it is head.
     let head = if doubt.is_some() {

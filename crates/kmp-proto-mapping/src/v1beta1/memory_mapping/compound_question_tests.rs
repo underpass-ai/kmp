@@ -243,3 +243,32 @@ fn an_identifier_question_is_still_decided_by_its_anchor() {
         response.summary
     );
 }
+
+#[test]
+fn a_word_the_clause_asks_is_never_dropped_from_its_bar() {
+    // `current`, `release` and `version` ask what the memory does not
+    // state: the clause asks four concepts, the memory states two.
+    let response =
+        ask("What is the current release version of the staging database, and who approved it?");
+
+    assert_eq!(status(&response), AnswerStatus::Unknown);
+    assert_eq!(response.answer, UNANSWERED);
+}
+
+#[test]
+fn what_the_clause_asks_and_no_memory_states_is_named_too() {
+    let response = ask("What is the staging database host port, and who approved it?");
+
+    assert_eq!(status(&response), AnswerStatus::Partial);
+    let missing = missing(&response);
+    assert!(missing.iter().any(|m| m == "port"), "{missing:?}");
+    assert!(missing.iter().any(|m| m == "approved"), "{missing:?}");
+}
+
+#[test]
+fn a_framing_phrase_before_the_question_is_not_its_subject() {
+    let response = ask("In the staging database, what is the retry policy?");
+
+    assert_eq!(status(&response), AnswerStatus::Unknown);
+    assert!(!leads("In the staging database, what is the retry policy?"));
+}

@@ -81,6 +81,12 @@ impl QuestionContractVocabulary {
         self.clause_openers.contains(word)
     }
 
+    /// Whether `word` only frames a request (`tell`, `please`): it asks
+    /// nothing of a memory.
+    pub(super) fn is_filler(&self, word: &str) -> bool {
+        self.filler_words.contains(word)
+    }
+
     pub(super) fn is_coordination(&self, word: &str) -> bool {
         self.coordinations.contains(word)
     }

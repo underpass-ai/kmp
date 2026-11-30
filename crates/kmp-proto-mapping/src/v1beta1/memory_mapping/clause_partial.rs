@@ -2,7 +2,7 @@ use kmp_proto::v1beta1::{AnswerStatus, MemoryEvidence, UnknownReason};
 
 use super::answer_ranker::{ANSWER_CORE_LIMIT, AnswerEvidenceRanker};
 use super::gate_verdict::GateVerdict;
-use super::question_contract::QuestionContract;
+use super::leading_clause::LeadingClause;
 
 /// PARTIAL for a compound question no identifier decides (#955).
 ///
@@ -16,30 +16,28 @@ use super::question_contract::QuestionContract;
 /// that memory cites is the answer to the clause, not to the question, so
 /// the answer says so: when the cited memories leave a concept the question
 /// asked after the clause unstated, the reading is PARTIAL and every
-/// concept of the subject no cited memory states is named, in the reader's
+/// concept of the question no cited memory states is named, in the reader's
 /// words.
 ///
 /// Half an answer is an answer only when half of it was found, in the
-/// memories' own words: a core that states none of the subject decides
-/// nothing here, and the reading stays as the ⌈2/3⌉ rule left it.
+/// memories' own words: a core that states nothing the clause asked decides
+/// nothing here, and the reading stays as the ⌈2/3⌉ rule left it. A doubt
+/// band's judge reads the core first; what it says does not bear stays
+/// UNKNOWN.
 pub(super) struct ClausePartial<'a> {
-    contract: &'a QuestionContract,
+    clause: &'a LeadingClause,
     ranker: &'a AnswerEvidenceRanker<'a>,
 }
 
 impl<'a> ClausePartial<'a> {
-    pub(super) fn new(
-        contract: &'a QuestionContract,
-        ranker: &'a AnswerEvidenceRanker<'a>,
-    ) -> Self {
-        Self { contract, ranker }
+    pub(super) fn new(clause: &'a LeadingClause, ranker: &'a AnswerEvidenceRanker<'a>) -> Self {
+        Self { clause, ranker }
     }
 
-    /// The verdict over the answer core the ⌈2/3⌉ rule cited, in rank order,
-    /// or `None` when the question has no leading clause or the core states
-    /// all it asked after it.
+    /// The verdict over the answer core, in rank order, or `None` when the
+    /// core states all the question asked after the clause, or nothing the
+    /// clause asked.
     pub(super) fn decide(&self, core: &[MemoryEvidence]) -> Option<GateVerdict> {
-        let clause = self.contract.leading_clause()?;
         let cited = &core[..core.len().min(ANSWER_CORE_LIMIT)];
         if cited.is_empty() {
             return None;
@@ -49,15 +47,27 @@ impl<'a> ClausePartial<'a> {
                 .iter()
                 .any(|item| self.ranker.memory_states(item, key))
         };
-        if clause.rest().iter().all(|concept| stated(&concept.key)) {
-            return None;
-        }
-        let subject = self.contract.subject();
-        if !subject.iter().any(|concept| stated(&concept.key)) {
-            return None;
-        }
-        let missing = subject
+        if self
+            .clause
+            .rest()
             .iter()
+            .all(|concept| stated(&concept.key))
+        {
+            return None;
+        }
+        if !self
+            .clause
+            .lead()
+            .iter()
+            .any(|concept| stated(&concept.key))
+        {
+            return None;
+        }
+        let missing = self
+            .clause
+            .lead()
+            .iter()
+            .chain(self.clause.rest())
             .filter(|concept| !stated(&concept.key))
             .map(|concept| concept.written.clone())
             .collect();
