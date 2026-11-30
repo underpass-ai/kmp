@@ -706,47 +706,65 @@ fn run_binary_from(
     })
 }
 
+/// Doctor wraps its detail at a fixed column, so where a sentence breaks
+/// depends on the length of the paths inside it. A phrase is looked for with
+/// that wrapping undone.
+fn unwrapped(report: &str) -> String {
+    report.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 #[test]
 fn doctor_fails_on_every_layout_that_real_store_open_refuses() {
     let home = tempfile::tempdir().expect("isolated home");
-    for stamp in [Some("2\n"), Some("5\n"), Some("banana\n"), None] {
-        let data_dir = tempfile::tempdir().expect("data dir");
-        let store = data_dir.path().join("store/kernel.sqlite3");
+    // The same layouts are diagnosed at two path lengths: the refusal quotes
+    // the data dir, and a longer one moves every later line break.
+    let layouts = [Some("2\n"), Some("5\n"), Some("banana\n"), None]
+        .into_iter()
+        .flat_map(|stamp| {
+            [
+                ("", stamp),
+                ("a-deeper-data-dir-that-moves-the-wrap", stamp),
+            ]
+        });
+    for (nested, stamp) in layouts {
+        let root = tempfile::tempdir().expect("data dir");
+        let data_dir = root.path().join(nested);
+        let store = data_dir.join("store/kernel.sqlite3");
         std::fs::create_dir_all(store.parent().expect("parent")).expect("store dir");
         std::fs::write(&store, b"recoverable memory remains here").expect("store marker");
         if let Some(stamp) = stamp {
-            std::fs::write(data_dir.path().join("FORMAT_VERSION"), stamp).expect("invalid stamp");
+            std::fs::write(data_dir.join("FORMAT_VERSION"), stamp).expect("invalid stamp");
         }
 
         let output = isolated_home::command(env!("CARGO_BIN_EXE_kmp-mcp"))
             .arg("doctor")
             .env("HOME", home.path())
             .env("XDG_DATA_HOME", home.path().join("xdg"))
-            .env("KMP_MCP_DATA_DIR", data_dir.path())
+            .env("KMP_MCP_DATA_DIR", &data_dir)
             .env("KMP_VIEWER_ADDR", "off")
             .env("NO_COLOR", "1")
             .output()
             .expect("doctor runs");
         let report = String::from_utf8(output.stdout).expect("doctor output is UTF-8");
+        let said = unwrapped(&report);
 
         assert_eq!(output.status.code(), Some(1), "{report}");
         assert!(
-            report.contains("the selected memory cannot be opened"),
+            said.contains("the selected memory cannot be opened"),
             "{report}"
         );
         if stamp == Some("2\n") {
             // A retired format is named by the refusal for what it is, not
             // listed as this engine's sqlite.
-            assert!(report.contains("old label identity"), "{report}");
-            assert!(!report.contains("engine on disk"), "{report}");
+            assert!(said.contains("old label identity"), "{report}");
+            assert!(!said.contains("engine on disk"), "{report}");
         } else {
-            assert!(report.contains("engine on disk: sqlite"), "{report}");
+            assert!(said.contains("engine on disk: sqlite"), "{report}");
         }
-        assert!(!report.contains("no store yet"), "{report}");
+        assert!(!said.contains("no store yet"), "{report}");
         assert!(
-            report
-                .trim_end()
-                .ends_with("Not usable. Fix the FAIL above first.")
+            said.ends_with("Not usable. Fix the FAIL above first."),
+            "{report}"
         );
         assert!(store.exists(), "doctor must leave the memory untouched");
     }
