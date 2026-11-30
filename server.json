@@ -24,7 +24,7 @@
           "placeholder": "https://kmp.example.com"
         }
       ],
-      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "fileSha256": "9f1dc34a6bbc7e914a06fd105f5e17329a6ca17e5a5b9aa574c93a92f532fbd8",
       "identifier": "https://github.com/underpass-ai/kmp/releases/download/v1.0.2/kmp-mcp-v1.0.2.mcpb",
       "registryType": "mcpb",
       "transport": {
