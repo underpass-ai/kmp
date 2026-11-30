@@ -17,7 +17,7 @@ Detailed notes from the early release cycle remain available in the
   through OpenRouter as well as TypeSafe. An answer must name the model asked,
   as `typesafe/<model>` or with OpenRouter's 8-digit snapshot date. `doctor`
   checks the pin on OpenRouter's page of the model, without the key. A
-  `typesafe.json` without `provider` behaves exactly as before.
+  `typesafe.json` without `provider` behaves exactly as before (#961).
 
 ## [1.0.2] - 2026-11-30
 
