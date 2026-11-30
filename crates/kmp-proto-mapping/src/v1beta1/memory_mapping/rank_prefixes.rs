@@ -129,6 +129,18 @@ impl RankPrefixes {
             .filter(|_| !anchored)
             .map(|focus| (concept_count(focus) * 2).div_ceil(3))
             .unwrap_or(0);
+        // Under a gate that answers part of a question, a compound
+        // question's leading clause is a focus of its own (#955): a candidate
+        // answering either can be eligible. A gate that allows no partial
+        // answer reads only the whole question; bounding by the clause there
+        // too only leaves more candidates to read.
+        let clause = (gated && required > 0)
+            .then(|| QuestionContract::read(asked, &morphology))
+            .and_then(|contract| {
+                contract
+                    .leading_clause()
+                    .map(|clause| clause.focus().clone())
+            });
         let mut ineligible = BTreeSet::new();
         // The focus concepts, to count a candidate's matches without
         // collecting its terms (`matching_term_count` over its content).
@@ -155,21 +167,25 @@ impl RankPrefixes {
                 // Eligibility asks the floor of the direct field, and of a
                 // strict policy its focus over the direct field, the claims
                 // and the relations; a reach bounds the last two.
+                let reaches = |focus: &BTreeSet<String>, required: usize| match reach.get(doc) {
+                    Some(reach) => {
+                        // The reach leaves out the plain direct field's
+                        // words, so those are counted too.
+                        let plain = RowField::direct(row, false);
+                        lexicon.focus_bound(
+                            focus,
+                            direct.terms().chain(plain.terms()).chain(reach.terms()),
+                            &direct,
+                        ) >= required
+                    }
+                    None => true,
+                };
                 let can_answer = lexicon.clears_floor_of(&direct)
                     && (required == 0
-                        || focus.as_ref().is_none_or(|focus| match reach.get(doc) {
-                            Some(reach) => {
-                                // The reach leaves out the plain direct
-                                // field's words, so those are counted too.
-                                let plain = RowField::direct(row, false);
-                                lexicon.focus_bound(
-                                    focus,
-                                    direct.terms().chain(plain.terms()).chain(reach.terms()),
-                                    &direct,
-                                ) >= required
-                            }
-                            None => true,
-                        }));
+                        || focus.as_ref().is_none_or(|focus| reaches(focus, required))
+                        || clause
+                            .as_ref()
+                            .is_some_and(|(focus, required)| reaches(focus, *required)));
                 if !can_answer {
                     ineligible.insert(doc.clone());
                 }

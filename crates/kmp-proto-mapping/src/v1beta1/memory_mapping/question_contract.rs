@@ -4,6 +4,7 @@ use kmp_domain::language::identifier_terms;
 
 use super::anchor_strength::AnchorStrength;
 use super::identifier_aliases::is_year;
+use super::leading_clause::LeadingClause;
 use super::morphology::Morphology;
 use super::question_anchor::QuestionAnchor;
 use super::question_contract_vocabulary::QuestionContractVocabulary;
@@ -11,7 +12,8 @@ use super::question_form::QuestionForm;
 use super::question_time::QuestionTime;
 use super::question_vocabulary::QuestionVocabulary;
 use super::search_terms::{
-    CONTEXT_BOUNDARIES, concept_key, fold_search_term, informative_tokens, search_key,
+    CONTEXT_BOUNDARIES, concept_count, concept_key, fold_search_term, informative_tokens,
+    search_key, strict_answer_focus_terms,
 };
 use super::subject_concept::SubjectConcept;
 
@@ -36,6 +38,8 @@ pub(super) struct QuestionContract {
     asked: Option<String>,
     /// See [`Self::anchored_asked`].
     anchored_asked: Option<String>,
+    /// See [`Self::leading_clause`].
+    leading: Option<LeadingClause>,
 }
 
 /// One whitespace token of the question as the contract reads it.
@@ -145,6 +149,8 @@ impl QuestionContract {
         let main = 0..main_end;
 
         let mut subject = Vec::<SubjectConcept>::new();
+        // The word each subject concept was first asked with.
+        let mut subject_words = Vec::<usize>::new();
         let mut facets = BTreeSet::new();
         let mut facet_entry_kinds = BTreeSet::new();
         let mut coordinations = 0;
@@ -191,6 +197,7 @@ impl QuestionContract {
                         written,
                         literal,
                     });
+                    subject_words.push(index);
                 }
             }
         }
@@ -222,6 +229,15 @@ impl QuestionContract {
                 .collect::<Vec<_>>()
                 .join(" ")
         };
+        let leading = leading_clause(
+            &words,
+            main_end,
+            &negated,
+            &subject,
+            &subject_words,
+            vocabulary,
+            morphology,
+        );
         let asked = (negated.iter().any(|negated| *negated) || !aliased.is_empty())
             .then(|| read_as(&|index| negated[index]));
         let anchored_asked = (asked.is_some() || facet_words.iter().any(|facet| *facet))
@@ -235,7 +251,14 @@ impl QuestionContract {
             time,
             asked,
             anchored_asked,
+            leading,
         }
+    }
+
+    /// What a compound question asks first, when it asks something after
+    /// it too ([`LeadingClause`]).
+    pub(super) fn leading_clause(&self) -> Option<&LeadingClause> {
+        self.leading.as_ref()
     }
 
     /// The question as the ranker reads it under the gate, when that is not
@@ -329,6 +352,61 @@ fn derived_onto_a_table_word(
     !word
         .strip_prefix(key)
         .is_some_and(|ending| vocabulary.is_inflection(ending))
+}
+
+/// The leading clause of a question whose main clause asks two things: the
+/// words before the first comma or coordination that a clause opener
+/// follows (`, and is`, `and who`, `, I need`). The clause is read as a
+/// strict policy reads a question, without the words that carry no subject
+/// (`tell`, `please`) or that the question excluded.
+fn leading_clause(
+    words: &[Word],
+    main_end: usize,
+    negated: &[bool],
+    subject: &[SubjectConcept],
+    subject_words: &[usize],
+    vocabulary: &QuestionContractVocabulary,
+    morphology: &Morphology,
+) -> Option<LeadingClause> {
+    let (lead_end, rest_start) = (1..main_end).find_map(|index| {
+        if !vocabulary.opens_clause(&words[index].folded) {
+            return None;
+        }
+        let previous = &words[index - 1];
+        if vocabulary.is_coordination(&previous.folded) {
+            Some((index - 1, index))
+        } else if previous.ends_clause {
+            Some((index, index))
+        } else {
+            None
+        }
+    })?;
+    let rest = subject
+        .iter()
+        .zip(subject_words)
+        .filter(|(_, word)| **word >= rest_start)
+        .map(|(concept, _)| concept.clone())
+        .collect::<Vec<_>>();
+    if rest.is_empty() {
+        return None;
+    }
+    let clause = words[..lead_end]
+        .iter()
+        .enumerate()
+        .filter(|(index, word)| {
+            !negated[*index]
+                && !vocabulary.is_coordination(&word.folded)
+                && !vocabulary.carries_no_subject(&word.folded)
+        })
+        .map(|(_, word)| word.written.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let focus = strict_answer_focus_terms(&clause, morphology);
+    let concepts = concept_count(&focus);
+    (concepts >= 2).then(|| {
+        let required = (concepts * 2).div_ceil(3);
+        LeadingClause::new((focus, required), rest)
+    })
 }
 
 /// Which words stand in a negated stretch: from a negation to the end of

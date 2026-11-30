@@ -149,6 +149,12 @@ impl<'a> AskSetup<'a> {
             self.ranker = self
                 .ranker
                 .with_expansion_focus(gate.requires_expansion_focus());
+            // A gate that answers part of a question reads a compound
+            // question's leading clause as a focus of its own (#955); one
+            // that allows no partial answer reads the whole question.
+            if gate.allows_partial() {
+                self.ranker = self.ranker.with_clause_focus();
+            }
         }
         self
     }

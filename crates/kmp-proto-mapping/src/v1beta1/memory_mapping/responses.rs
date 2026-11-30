@@ -593,6 +593,22 @@ pub fn ask_response_from_result(
         })
         .cloned()
         .collect::<Vec<_>>();
+    // Without a deciding anchor, a compound question the ⌈2/3⌉ rule answered
+    // through its leading clause is answered in part, and says what of the
+    // rest no cited memory states (#955). A doubt band's judge reads the
+    // core its own way below, so it keeps that reading.
+    let decided_by_anchor = verdict.is_some();
+    let verdict = match contract {
+        Some(contract)
+            if verdict.is_none()
+                && doubt.is_none()
+                && gated
+                && retrieval.gate.is_some_and(|gate| gate.allows_partial()) =>
+        {
+            super::clause_partial::ClausePartial::new(contract, ranker).decide(&answer_core)
+        }
+        _ => verdict,
+    };
     // Without a deciding anchor, a doubt band's judge acts on the core here:
     // vetoes leave it (marked, in the proof), promotions join it.
     let (evidence, answer_core, judged_answer) = match (doubt, &verdict) {
@@ -677,7 +693,7 @@ pub fn ask_response_from_result(
             confidence,
             &super::confidence_traits::ConfidenceTraits {
                 branch: super::confidence_branch::ConfidenceBranch::read(
-                    verdict.is_some(),
+                    decided_by_anchor,
                     retained_evidence,
                 ),
                 coverage: ranker.concept_coverage(asked, retained_evidence),
