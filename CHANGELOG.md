@@ -9,6 +9,8 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-30
+
 ### Fixed
 - Compound questions now answer their leading clause as PARTIAL instead of UNKNOWN (#956).
 
@@ -3543,7 +3545,8 @@ The initial agent schema that expands with use and persistent consultation profi
 - First public KMP release: crates.io packages, prebuilt MCP binaries, plugin
   bundles, container image, Helm chart and release automation.
 
-[Unreleased]: https://github.com/underpass-ai/kmp/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/underpass-ai/kmp/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/underpass-ai/kmp/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/underpass-ai/kmp/compare/v0.27.1...v1.0.0
 [0.27.1]: https://github.com/underpass-ai/kmp/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/underpass-ai/kmp/compare/v0.26.2...v0.27.0

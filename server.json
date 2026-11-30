@@ -24,8 +24,8 @@
           "placeholder": "https://kmp.example.com"
         }
       ],
-      "fileSha256": "6d825f200e059c562491220777767481740d0a5fa39ad7413960c96140483ebc",
-      "identifier": "https://github.com/underpass-ai/kmp/releases/download/v1.0.0/kmp-mcp-v1.0.0.mcpb",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "identifier": "https://github.com/underpass-ai/kmp/releases/download/v1.0.1/kmp-mcp-v1.0.1.mcpb",
       "registryType": "mcpb",
       "transport": {
         "type": "stdio"
@@ -57,7 +57,7 @@
       "transport": {
         "type": "stdio"
       },
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ],
   "repository": {
@@ -65,6 +65,6 @@
     "url": "https://github.com/underpass-ai/kmp"
   },
   "title": "KMP",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "websiteUrl": "https://github.com/underpass-ai/kmp"
 }
