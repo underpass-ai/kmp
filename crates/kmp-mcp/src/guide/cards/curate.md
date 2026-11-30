@@ -25,7 +25,7 @@ Curate the relations of an about with Jev as a second reader; you write them.
    about already uses for the facts in `focus`; apply them with `kmp_relabel`.
 
 Across abouts only `same_event_as` and `same_entity_as` are suggested, and a
-call writes only items whose `from` belongs to `about`. Jev is opt-in per store (`typesafe.json` beside it, `TYPESAFE_API_KEY` set).
+call writes only items whose `from` belongs to `about`. Jev is opt-in per store (`typesafe.json` beside it, `TYPESAFE_API_KEY` set; `OPENROUTER_API_KEY` when it names `"provider":"openrouter"`).
 Without it you get kernel pairs untyped and no audit. The selection's fact
-text is sent to TypeSafe. Embedded store only.
+text is sent to TypeSafe (through OpenRouter with that provider). Embedded store only.
 Complete calls: `guide:kmp-agent:example:curate-review`.
