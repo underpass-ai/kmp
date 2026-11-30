@@ -8,6 +8,7 @@ use super::typesafe_batches::TypeSafeBatches;
 use super::typesafe_config::TypeSafeConfig;
 use super::typesafe_request_body::typesafe_request_body;
 use super::typesafe_transport::TypeSafeTransport;
+use crate::serving::jev_provider::JevProvider;
 use crate::serving::judgement_request::JudgementRequest;
 use crate::serving::judgement_response::JudgementResponse;
 use crate::serving::ports::judgement_model::JudgementModel;
@@ -16,9 +17,10 @@ use crate::serving::ports::judgement_model::JudgementModel;
 /// (DESIGN L4 4b: 3–4, well inside 1,200 requests a minute).
 pub(super) const CONCURRENT_REQUESTS: usize = 4;
 
-/// TypeSafe Jev behind an explicit per-store opt-in. Answers are validated
-/// against the questions sent; failures carry no key and no provider body.
-/// The batches of one judgement go out in parallel, at most
+/// TypeSafe Jev behind an explicit per-store opt-in, reached directly or
+/// through OpenRouter as the store's `typesafe.json` says. Answers are
+/// validated against the questions sent; failures carry no key and no
+/// provider body. The batches of one judgement go out in parallel, at most
 /// `CONCURRENT_REQUESTS` at a time for the whole process.
 #[derive(Debug)]
 pub(super) struct TypeSafeJudgement {
@@ -28,26 +30,30 @@ pub(super) struct TypeSafeJudgement {
 }
 
 impl TypeSafeJudgement {
+    /// The store's judgement model, its key read with `env` from the
+    /// variable of the provider the store names, and only after the file
+    /// says which: a store without `typesafe.json` reads no key.
     pub(super) fn load(
         data_dir: &Path,
-        key: Option<String>,
+        env: impl Fn(&str) -> Option<String>,
     ) -> Result<Option<Arc<dyn JudgementModel>>, String> {
-        Self::load_with(data_dir, key, TypeSafeApiKey::load)
+        Self::load_with(data_dir, env, TypeSafeApiKey::load)
     }
 
     /// `load` with the key resolution given, so tests do not depend on a key
     /// file the machine happens to hold.
     pub(super) fn load_with(
         data_dir: &Path,
-        key: Option<String>,
-        resolve: impl FnOnce(Option<String>) -> Result<TypeSafeApiKey, String>,
+        env: impl Fn(&str) -> Option<String>,
+        resolve: impl FnOnce(JevProvider, Option<String>) -> Result<TypeSafeApiKey, String>,
     ) -> Result<Option<Arc<dyn JudgementModel>>, String> {
         let Some(config) = read_config(data_dir)? else {
             return Ok(None);
         };
-        let (endpoint, timeout) = config.validate()?;
-        let key = resolve(key)?;
+        let (provider, endpoint, timeout) = config.validate()?;
+        let key = resolve(provider, env(provider.key_env()))?;
         Ok(Some(Arc::new(Self::new(
+            provider,
             endpoint,
             config.model,
             key,
@@ -57,7 +63,8 @@ impl TypeSafeJudgement {
 
     /// The pinned model the store opted into, validated like a live load but
     /// without a key: what a replayed cassette must have been recorded for.
-    /// The model a store's opt-in names: what a cassette replays against.
+    /// Each provider spells its pins its own way (`jev-1.14.0`, `jev-1.14`),
+    /// so a cassette recorded through one never replays for the other.
     #[cfg(any(debug_assertions, feature = "eval-hooks"))]
     pub(super) fn configured_model(data_dir: &Path) -> Result<Option<String>, String> {
         let Some(config) = read_config(data_dir)? else {
@@ -68,6 +75,7 @@ impl TypeSafeJudgement {
     }
 
     pub(super) fn new(
+        provider: JevProvider,
         endpoint: reqwest::Url,
         model: String,
         key: TypeSafeApiKey,
@@ -83,6 +91,7 @@ impl TypeSafeJudgement {
         Ok(Self {
             model,
             transport: Arc::new(TypeSafeTransport {
+                provider,
                 endpoint,
                 key,
                 client,
@@ -90,6 +99,13 @@ impl TypeSafeJudgement {
             permits: Arc::new(Semaphore::new(CONCURRENT_REQUESTS)),
         })
     }
+}
+
+/// The provider a store's valid opt-in names, for the acknowledgement of
+/// what took effect; `None` without a valid `typesafe.json`.
+pub(super) fn configured_provider(data_dir: &Path) -> Option<JevProvider> {
+    let config = read_config(data_dir).ok()??;
+    config.validate().ok().map(|(provider, _, _)| provider)
 }
 
 pub(super) fn read_config(data_dir: &Path) -> Result<Option<TypeSafeConfig>, String> {
@@ -142,7 +158,7 @@ impl JudgementModel for TypeSafeJudgement {
             // order names the failure, however the replies interleaved.
             for (batch, reply) in batches.iter().zip(replies) {
                 let reply = reply.ok_or("TypeSafe request task lost")?;
-                let part = reply?.into_response(&self.model, batch)?;
+                let part = reply?.into_response(self.transport.provider, &self.model, batch)?;
                 merged.answers.extend(part.answers);
                 merged.input_tokens += part.input_tokens;
                 merged.requests += 1;

@@ -37,6 +37,7 @@ mod loopback_semantic_retriever;
 mod observed_judgement;
 #[cfg(test)]
 mod observed_judgement_tests;
+mod openrouter_model_check;
 mod passage_judgement;
 pub(crate) mod process_frozen_recalls;
 mod rerank_config;

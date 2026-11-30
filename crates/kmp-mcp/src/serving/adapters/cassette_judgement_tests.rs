@@ -113,6 +113,46 @@ async fn two_recorders_on_one_file_keep_each_other_s_answers() {
     replay.evaluate(&request("b")).await.expect("second kept");
 }
 
+/// A store whose `typesafe.json` holds `config`.
+fn store(config: &str) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("store");
+    std::fs::write(dir.path().join("typesafe.json"), config).expect("config");
+    dir
+}
+
+#[test]
+fn shipped_cassettes_replay_for_typesafe_stores_and_never_for_openrouter_ones() {
+    let shipped = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/cross_language_judge/jev.cassette.json");
+    let replay = |dir: &tempfile::TempDir| {
+        super::judgement_source::load_judgement(
+            dir.path(),
+            |_| panic!("a replay reads no key"),
+            Some(shipped.display().to_string()),
+            Some("replay".into()),
+        )
+    };
+    for typesafe in [
+        r#"{"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-1.14.0","timeout_ms":20000}"#,
+        r#"{"provider":"typesafe","endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-1.14.0","timeout_ms":20000}"#,
+    ] {
+        let loaded = replay(&store(typesafe))
+            .expect("replays")
+            .expect("configured");
+        assert_eq!(loaded.model(), "jev-1.14.0");
+    }
+    let openrouter = store(
+        r#"{"provider":"openrouter","endpoint":"https://openrouter.ai/api/v1/systemone","model":"jev-1.14","timeout_ms":20000}"#,
+    );
+    let error = replay(&openrouter)
+        .err()
+        .expect("recorded through TypeSafe");
+    assert_eq!(
+        error,
+        "judgement cassette was recorded for `jev-1.14.0`, not `jev-1.14`"
+    );
+}
+
 #[test]
 fn a_cassette_answers_only_for_the_model_it_was_recorded_for() {
     let dir = tempfile::tempdir().expect("dir");

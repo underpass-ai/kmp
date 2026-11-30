@@ -10,7 +10,7 @@ vulnerability, see [SECURITY.md](../SECURITY.md).
 
 | What | Leaves the machine? | When |
 |:--|:--|:--|
-| Your memory (stored text, evidence, relations) | **No**, by default. | Only if you opt a store into TypeSafe Jev (below), or commit and push a project bundle yourself. |
+| Your memory (stored text, evidence, relations) | **No**, by default. | Only if you opt a store into TypeSafe Jev (below; through OpenRouter if the store chooses it, then OpenRouter sees it too), or commit and push a project bundle yourself. |
 | The question an agent asks | No, by default. | Only with a Jev opt-in that judges asks (`rerank.json`, `ask-judge.json`, `ask-cross-language.json`). |
 | A release check | **Yes**, on by default with the Claude Code plugin. | At most once a day, from the plugin's session hook. It sends no memory. `KMP_VERSION_CHECK=off` stops it. |
 | Downloads | Yes. | Only when you run `kmp-mcp setup`, `kmp-mcp update` or `/kmp:setup`. |
@@ -28,6 +28,16 @@ found (`TYPESAFE_API_KEY`, else `$XDG_CONFIG_HOME/typesafe.env`, which must
 not be readable by group or others). Without `typesafe.json` the key is never
 read. The endpoint must be `https://api.typesafe.ai/v1/systemone`; the model
 must be a pinned release such as `jev-1.14.0`.
+
+**Through OpenRouter.** A store whose `typesafe.json` names
+`"provider":"openrouter"` sends the same requests to
+`https://openrouter.ai/api/v1/systemone` instead, with `OPENROUTER_API_KEY`
+(else `$XDG_CONFIG_HOME/openrouter.env`, same rules) and a model such as
+`jev-1.14`. OpenRouter routes them to TypeSafe, so **the judged text passes
+through OpenRouter as well as TypeSafe**, under both services' data
+policies. Everything below holds for both providers; "sent to TypeSafe"
+then means sent to OpenRouter, which forwards it to TypeSafe. Each key goes
+only to its own provider. [Configuration](embedded/configuration.md#jev-through-openrouter).
 
 | Tool | Opt-in file | Text sent to TypeSafe |
 |:--|:--|:--|
@@ -73,7 +83,17 @@ page.
 | Carries | No body: no memory, no question, no store path. Reads the model names only. |
 | Result | The pinned model served (ok), not listed among the releases TypeSafe lists (a warning, before judgements fail), or "not checked" when the service cannot be reached or lists aliases only (as it did on 2026-11-21: `jev-latest`, `jev-preview`). |
 
-Source: `crates/kmp-mcp/src/serving/adapters/typesafe_model_check.rs`.
+For a store that reaches Jev through OpenRouter, `doctor` asks OpenRouter
+instead, and only when `OPENROUTER_API_KEY` (or `openrouter.env`) is found:
+
+| Fact | Value |
+|:--|:--|
+| Request | `GET https://openrouter.ai/api/v1/models/typesafe/<model>/endpoints`, with no key and no other header of yours; 3 s timeout. |
+| Carries | The pinned model name, in the path. No body, no key, no memory, no question, no store path. |
+| Result | Served (200 and a page that lists endpoints), not served (404, or a page that lists none: a warning), or "not checked" for anything else. The key is reported as found, not verified: only a judgement proves it. |
+
+Source: `crates/kmp-mcp/src/serving/adapters/typesafe_model_check.rs` and
+`openrouter_model_check.rs` beside it.
 
 ### Release check
 

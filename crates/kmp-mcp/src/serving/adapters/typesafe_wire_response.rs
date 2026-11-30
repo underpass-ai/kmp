@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::serving::jev_provider::JevProvider;
 use crate::serving::judgement_answer::JudgementAnswer;
 use crate::serving::judgement_question::JudgementQuestion;
 use crate::serving::judgement_response::JudgementResponse;
@@ -18,13 +19,21 @@ pub(super) struct TypeSafeWireResponse {
 }
 
 impl TypeSafeWireResponse {
+    /// The answers to `questions` from `model`, reached through `provider`.
+    /// An answer naming another model is refused: TypeSafe must name the
+    /// model asked; OpenRouter may name its routed id of it
+    /// ([`JevProvider::answered_by`]).
     pub(super) fn into_response(
         self,
+        provider: JevProvider,
         model: &str,
         questions: &BTreeMap<String, JudgementQuestion>,
     ) -> Result<JudgementResponse, String> {
-        if self.model != model {
-            return Err("TypeSafe answered with a different model than configured".into());
+        if !provider.answered_by(model, &self.model) {
+            return Err(format!(
+                "{} answered with a different model than configured",
+                provider.label()
+            ));
         }
         if self.answers.len() != questions.len()
             || !questions.keys().all(|key| self.answers.contains_key(key))
@@ -175,7 +184,7 @@ mod tests {
     #[test]
     fn valid_answers_are_typed_and_usage_is_kept() {
         let response = wire(valid())
-            .into_response("jev-1.14.0", &questions())
+            .into_response(JevProvider::TypeSafe, "jev-1.14.0", &questions())
             .expect("valid");
         assert_eq!(response.input_tokens, 296);
         assert_eq!(response.requests, 1);
@@ -213,7 +222,7 @@ mod tests {
     #[test]
     fn a_score_keeps_its_levels_in_the_order_asked() {
         let response = wire(valid_score())
-            .into_response("jev-1.14.0", &scored())
+            .into_response(JevProvider::TypeSafe, "jev-1.14.0", &scored())
             .expect("valid");
         assert_eq!(
             response.answers["s"],
@@ -239,11 +248,56 @@ mod tests {
         for case in cases {
             assert!(
                 wire(case.clone())
-                    .into_response("jev-1.14.0", &scored())
+                    .into_response(JevProvider::TypeSafe, "jev-1.14.0", &scored())
                     .is_err(),
                 "accepted {case}"
             );
         }
+    }
+
+    #[test]
+    fn an_openrouter_answer_may_name_the_routed_snapshot_of_the_model_asked() {
+        // OpenRouter adds `id`, `provider` and `usage.cost`; they are read past.
+        let routed = |answered: &str| {
+            let mut body = valid();
+            body["model"] = json!(answered);
+            body["id"] = json!("gen-1");
+            body["provider"] = json!("TypeSafe");
+            body["usage"]["cost"] = json!(0.0001);
+            wire(body)
+        };
+        for answered in [
+            "jev-1.14",
+            "typesafe/jev-1.14",
+            "typesafe/jev-1.14-20261014",
+        ] {
+            let response = routed(answered)
+                .into_response(JevProvider::OpenRouter, "jev-1.14", &questions())
+                .expect(answered);
+            assert_eq!(response.input_tokens, 296, "{answered}");
+        }
+        for answered in [
+            "typesafe/jev-1.13-20260917",
+            "typesafe/jev-1.14.0",
+            "typesafe/jev-1.14-2026101",
+            "other/jev-1.14",
+        ] {
+            let error = routed(answered)
+                .into_response(JevProvider::OpenRouter, "jev-1.14", &questions())
+                .expect_err(answered);
+            assert_eq!(
+                error, "OpenRouter answered with a different model than configured",
+                "{answered}"
+            );
+        }
+        // The TypeSafe route keeps its exact rule.
+        let error = routed("typesafe/jev-1.14.0")
+            .into_response(JevProvider::TypeSafe, "jev-1.14.0", &questions())
+            .expect_err("TypeSafe names the model asked");
+        assert_eq!(
+            error,
+            "TypeSafe answered with a different model than configured"
+        );
     }
 
     #[test]
@@ -282,7 +336,7 @@ mod tests {
         for case in cases {
             assert!(
                 wire(case.clone())
-                    .into_response("jev-1.14.0", &questions())
+                    .into_response(JevProvider::TypeSafe, "jev-1.14.0", &questions())
                     .is_err(),
                 "accepted {case}"
             );

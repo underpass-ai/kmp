@@ -6,6 +6,7 @@ use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, RETRY_AFTER};
 use super::typesafe_api_key::TypeSafeApiKey;
 use super::typesafe_batches::REQUEST_BYTES;
 use super::typesafe_wire_response::TypeSafeWireResponse;
+use crate::serving::jev_provider::JevProvider;
 use crate::serving::judgement_failure::JudgementFailure;
 
 const MAX_RETRIES: u32 = 2;
@@ -18,14 +19,16 @@ const OVERLOADED: u16 = 529;
 /// How much of a refusal's body is read for its reason.
 const REFUSAL_BYTES: usize = 4 * 1024;
 
-/// One HTTP exchange with TypeSafe: the bearer key, bounded bodies, and a
+/// One HTTP exchange with TypeSafe, directly or through OpenRouter (the
+/// same request and answer shapes): the bearer key, bounded bodies, and a
 /// 429 (rate limited) or 529 (overloaded) retried twice, after the delay the
 /// provider announces (`Retry-After`, at most five seconds) or else after
 /// 0.5 s then 1 s. A caller with a deadline stops waiting at its deadline;
-/// the retries never outlast it on the page. Failures carry no key and no
-/// provider body.
+/// the retries never outlast it on the page. Failures name the service the
+/// request went to and carry no key and no provider body.
 #[derive(Debug)]
 pub(super) struct TypeSafeTransport {
+    pub(super) provider: JevProvider,
     pub(super) endpoint: reqwest::Url,
     pub(super) key: TypeSafeApiKey,
     pub(super) client: reqwest::Client,
@@ -33,8 +36,9 @@ pub(super) struct TypeSafeTransport {
 
 impl TypeSafeTransport {
     pub(super) async fn send(&self, body: Vec<u8>) -> Result<TypeSafeWireResponse, String> {
+        let service = self.provider.label();
         if body.len() > REQUEST_BYTES {
-            return Err("TypeSafe request exceeds 256 KiB".into());
+            return Err(format!("{service} request exceeds 256 KiB"));
         }
         let mut attempt = 0;
         loop {
@@ -48,9 +52,9 @@ impl TypeSafeTransport {
                 .await
                 .map_err(|error| {
                     if error.is_timeout() {
-                        "TypeSafe timed out"
+                        format!("{service} timed out")
                     } else {
-                        "TypeSafe unavailable"
+                        format!("{service} unavailable")
                     }
                 })?;
             let status = response.status();
@@ -68,35 +72,38 @@ impl TypeSafeTransport {
                 200..=299 => {}
                 401 | 403 => {
                     return Err(format!(
-                        "TypeSafe rejected the API key ({})",
+                        "{service} rejected the API key ({})",
                         status.as_u16()
                     ));
                 }
-                429 => return Err("TypeSafe rate limit persisted after retries".into()),
-                OVERLOADED => return Err("TypeSafe stayed overloaded (529) after retries".into()),
+                429 => return Err(format!("{service} rate limit persisted after retries")),
+                OVERLOADED => {
+                    return Err(format!("{service} stayed overloaded (529) after retries"));
+                }
                 code @ (400 | 413 | 422) => {
                     let reason = refusal_reason(&bounded_body(&mut response).await);
                     return Err(JudgementFailure::refused(&match reason {
-                        Some(reason) => format!("TypeSafe HTTP {code} {reason}"),
-                        None => format!("TypeSafe HTTP {code}"),
+                        Some(reason) => format!("{service} HTTP {code} {reason}"),
+                        None => format!("{service} HTTP {code}"),
                     }));
                 }
-                code => return Err(format!("TypeSafe returned HTTP {code}")),
+                code => return Err(format!("{service} returned HTTP {code}")),
             }
             let mut bytes = Vec::new();
             while let Some(chunk) = response.chunk().await.map_err(|error| {
                 if error.is_timeout() {
-                    "TypeSafe timed out"
+                    format!("{service} timed out")
                 } else {
-                    "TypeSafe response interrupted"
+                    format!("{service} response interrupted")
                 }
             })? {
                 if bytes.len() + chunk.len() > REQUEST_BYTES {
-                    return Err("TypeSafe response exceeds 256 KiB".into());
+                    return Err(format!("{service} response exceeds 256 KiB"));
                 }
                 bytes.extend_from_slice(&chunk);
             }
-            return serde_json::from_slice(&bytes).map_err(|_| "invalid TypeSafe response".into());
+            return serde_json::from_slice(&bytes)
+                .map_err(|_| format!("invalid {service} response"));
         }
     }
 }

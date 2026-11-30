@@ -105,6 +105,12 @@ ends with `Help: kmp_guide {"topic":"…"}`.
 
 Every switch with its accepted values: [configuration reference](embedded/configuration.md#environment-switches).
 
+## Within 1.x
+
+| Release | What changes | What to do |
+|:--|:--|:--|
+| Unreleased (next minor) | `typesafe.json` accepts an optional `provider`: `typesafe` (the default, as before) or `openrouter`, with `OPENROUTER_API_KEY` and a model such as `jev-1.14` ([Jev through OpenRouter](embedded/configuration.md#jev-through-openrouter)). A file without `provider` means what it always did. | Nothing, unless you switch a store to OpenRouter. An older 1.x engine refuses a file that names `provider` (unknown field), so Jev stays off on it rather than judging some other way: upgrade every engine that opens the store before adding it. Switching re-judges each question once. |
+
 ## From older releases
 
 Upgrade a store of format 3 (0.15.0 – 0.18.7) by opening it with 1.0: it
