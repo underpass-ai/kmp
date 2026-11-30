@@ -33,6 +33,9 @@ mod bundle_lifecycle_links;
 mod bundle_node_index;
 mod bundle_views;
 mod candidate_temporal_state;
+mod clause_partial;
+#[cfg(test)]
+mod compound_question_tests;
 mod concept_coverage;
 mod confidence_branch;
 mod confidence_calibration;
@@ -79,6 +82,7 @@ mod ingest_search_expansions;
 mod judged_core;
 mod judged_selection;
 mod language_signals;
+mod leading_clause;
 mod lexical_bridge;
 mod lexical_bridge_table;
 mod lexical_collection;

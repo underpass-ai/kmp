@@ -4,6 +4,7 @@ use kmp_domain::language::identifier_terms;
 
 use super::anchor_strength::AnchorStrength;
 use super::identifier_aliases::is_year;
+use super::leading_clause::LeadingClause;
 use super::morphology::Morphology;
 use super::question_anchor::QuestionAnchor;
 use super::question_contract_vocabulary::QuestionContractVocabulary;
@@ -11,7 +12,8 @@ use super::question_form::QuestionForm;
 use super::question_time::QuestionTime;
 use super::question_vocabulary::QuestionVocabulary;
 use super::search_terms::{
-    CONTEXT_BOUNDARIES, concept_key, fold_search_term, informative_tokens, search_key,
+    CONTEXT_BOUNDARIES, concept_count, concept_key, fold_search_term, informative_tokens,
+    search_key, strict_answer_focus_terms,
 };
 use super::subject_concept::SubjectConcept;
 
@@ -36,6 +38,8 @@ pub(super) struct QuestionContract {
     asked: Option<String>,
     /// See [`Self::anchored_asked`].
     anchored_asked: Option<String>,
+    /// See [`Self::leading_clause`].
+    leading: Option<LeadingClause>,
 }
 
 /// One whitespace token of the question as the contract reads it.
@@ -222,6 +226,7 @@ impl QuestionContract {
                 .collect::<Vec<_>>()
                 .join(" ")
         };
+        let leading = leading_clause(&words, main_end, &negated, vocabulary, morphology);
         let asked = (negated.iter().any(|negated| *negated) || !aliased.is_empty())
             .then(|| read_as(&|index| negated[index]));
         let anchored_asked = (asked.is_some() || facet_words.iter().any(|facet| *facet))
@@ -235,7 +240,14 @@ impl QuestionContract {
             time,
             asked,
             anchored_asked,
+            leading,
         }
+    }
+
+    /// What a compound question asks first, when it asks something after
+    /// it too ([`LeadingClause`]).
+    pub(super) fn leading_clause(&self) -> Option<&LeadingClause> {
+        self.leading.as_ref()
     }
 
     /// The question as the ranker reads it under the gate, when that is not
@@ -329,6 +341,102 @@ fn derived_onto_a_table_word(
     !word
         .strip_prefix(key)
         .is_some_and(|ending| vocabulary.is_inflection(ending))
+}
+
+/// The leading clause of a question whose main clause asks two things: the
+/// words before the first comma or coordination that a clause opener
+/// follows (`, and is`, `and who`, `, I need`), when the question opens as a
+/// question or a request does (`What …`, `Tell me …`) rather than with a
+/// framing phrase (`In the staging database, what …`). The clause is read
+/// as a strict policy reads a question, without the filler words a request
+/// is made with (`tell`, `please`) and without what the question excluded;
+/// every other word counts, so the clause bar is never lower than the
+/// clause asked in those words alone.
+fn leading_clause(
+    words: &[Word],
+    main_end: usize,
+    negated: &[bool],
+    vocabulary: &QuestionContractVocabulary,
+    morphology: &Morphology,
+) -> Option<LeadingClause> {
+    let opening = &words.first()?.folded;
+    if !(vocabulary.opens_clause(opening) || vocabulary.is_filler(opening)) {
+        return None;
+    }
+    let (lead_end, rest_start) = (1..main_end).find_map(|index| {
+        if !vocabulary.opens_clause(&words[index].folded) {
+            return None;
+        }
+        let previous = &words[index - 1];
+        if vocabulary.is_coordination(&previous.folded) {
+            Some((index - 1, index))
+        } else if previous.ends_clause {
+            Some((index, index))
+        } else {
+            None
+        }
+    })?;
+    let counted = |range: std::ops::Range<usize>| {
+        range
+            .filter(|index| {
+                let word = &words[*index].folded;
+                !negated[*index] && !vocabulary.is_coordination(word) && !vocabulary.is_filler(word)
+            })
+            .collect::<Vec<_>>()
+    };
+    let lead_words = counted(0..lead_end);
+    let rest_words = counted(rest_start..main_end);
+    let text = |indices: &[usize]| {
+        indices
+            .iter()
+            .map(|index| words[*index].written.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let focus = strict_answer_focus_terms(&text(&lead_words), morphology);
+    let concepts = concept_count(&focus);
+    if concepts < 2 {
+        return None;
+    }
+    let lead = clause_concepts(words, &lead_words, &focus, &BTreeSet::new(), morphology);
+    let rest_focus = strict_answer_focus_terms(&text(&rest_words), morphology);
+    let rest = clause_concepts(words, &rest_words, &rest_focus, &focus, morphology);
+    if rest.is_empty() {
+        return None;
+    }
+    let required = (concepts * 2).div_ceil(3);
+    Some(LeadingClause::new((focus, required), lead, rest))
+}
+
+/// The concepts of one clause's `focus`, in the reader's words and in the
+/// order the clause asks them, leaving out those of `known`.
+fn clause_concepts(
+    words: &[Word],
+    indices: &[usize],
+    focus: &BTreeSet<String>,
+    known: &BTreeSet<String>,
+    morphology: &Morphology,
+) -> Vec<SubjectConcept> {
+    let mut concepts = Vec::<SubjectConcept>::new();
+    for index in indices {
+        let word = &words[*index];
+        let parts = informative_tokens(&word.written).collect::<Vec<_>>();
+        let whole = parts.len() == 1;
+        for part in parts {
+            let key = search_key(&part, morphology);
+            if focus.contains(&key)
+                && !known.contains(&key)
+                && !concepts.iter().any(|concept| concept.key == key)
+            {
+                concepts.push(SubjectConcept {
+                    written: if whole { word.written.clone() } else { part },
+                    key,
+                    literal: false,
+                });
+            }
+        }
+    }
+    concepts
 }
 
 /// Which words stand in a negated stretch: from a negation to the end of

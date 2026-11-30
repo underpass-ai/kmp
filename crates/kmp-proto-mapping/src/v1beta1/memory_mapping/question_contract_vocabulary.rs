@@ -19,6 +19,9 @@ pub(super) struct QuestionContractVocabulary {
     negations: BTreeSet<String>,
     /// Words that end a negated stretch the way punctuation does.
     clause_breaks: BTreeSet<String>,
+    /// Words that open a clause of their own after a comma or a
+    /// coordination: `, and who changed it`, `y quién lo cambió`.
+    clause_openers: BTreeSet<String>,
     coordinations: BTreeSet<String>,
     /// Words that say the number after them is an identifier: `issue 18`.
     guide_words: BTreeSet<String>,
@@ -70,6 +73,18 @@ impl QuestionContractVocabulary {
 
     pub(super) fn breaks_clause(&self, word: &str) -> bool {
         self.clause_breaks.contains(word)
+    }
+
+    /// Whether `word`, after a comma or a coordination, opens a clause of
+    /// its own rather than continuing a list.
+    pub(super) fn opens_clause(&self, word: &str) -> bool {
+        self.clause_openers.contains(word)
+    }
+
+    /// Whether `word` only frames a request (`tell`, `please`): it asks
+    /// nothing of a memory.
+    pub(super) fn is_filler(&self, word: &str) -> bool {
+        self.filler_words.contains(word)
     }
 
     pub(super) fn is_coordination(&self, word: &str) -> bool {
@@ -150,6 +165,7 @@ mod tests {
             &vocabulary.unit_words,
             &vocabulary.existence_predicates,
             &vocabulary.filler_words,
+            &vocabulary.clause_openers,
         ] {
             for word in list {
                 assert_eq!(
@@ -205,6 +221,9 @@ mod tests {
         assert!(vocabulary.is_guide_word("issue"));
         assert!(vocabulary.is_coordination("and"));
         assert!(vocabulary.breaks_clause("but"));
+        assert!(vocabulary.opens_clause("who"));
+        assert!(!vocabulary.opens_clause("backoff"));
+        assert!(vocabulary.carries_no_subject("please"));
         assert!(vocabulary.asks_existence("stored"));
         assert!(vocabulary.asks_state("current"));
         assert!(vocabulary.carries_no_subject("exact"));

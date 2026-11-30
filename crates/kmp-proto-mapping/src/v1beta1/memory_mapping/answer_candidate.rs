@@ -129,17 +129,20 @@ impl AnswerCandidate {
 /// in another language is about the same thing; the focus it must answer
 /// counts a concept the table translated onto it as answered. Inside one
 /// language the table vouches for nothing ([`Lexicon::focus_matches`]).
+///
+/// A compound question's leading clause is a focus of its own (#955): a
+/// candidate that answers the clause as the clause asked alone would be
+/// answered is not refused for what the question asked after it.
 pub(super) fn answers_focus(
     focus: RankingFocus<'_>,
     lexicon: &Lexicon,
     item: &MemoryEvidence,
     terms: &AnswerCandidateTerms,
 ) -> bool {
-    focus
-        .strict
-        .is_none_or(|(focus_terms, required_focus_matches)| {
-            lexicon.focus_matches(focus_terms, item, terms) >= *required_focus_matches
-        })
+    let answers = |(focus_terms, required_focus_matches): &(BTreeSet<String>, usize)| {
+        lexicon.focus_matches(focus_terms, item, terms) >= *required_focus_matches
+    };
+    focus.strict.is_none_or(answers) || focus.clause.is_some_and(answers)
 }
 
 /// Whether the question reaches a candidate on its own words, whatever its

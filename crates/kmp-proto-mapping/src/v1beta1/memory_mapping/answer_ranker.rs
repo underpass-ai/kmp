@@ -50,6 +50,10 @@ pub(super) const ANSWER_CORE_LIMIT: usize = 5;
 /// A candidate with the terms the ranker read it with.
 type ReadCandidate = (MemoryEvidence, AnswerCandidateTerms);
 
+/// A focus a strict policy requires: its concepts, and how many of them a
+/// candidate must answer.
+type FocusBar = (BTreeSet<String>, usize);
+
 /// How far retrieval may walk from something the question actually matched.
 /// Two hops covers `symptom → decision → constraint`, the shape a root-cause
 /// question needs, without opening the whole neighbourhood.
@@ -114,6 +118,9 @@ pub(super) struct AnswerEvidenceRanker<'a> {
     prepared_cache: Option<(&'a super::prepared_terms_cache::PreparedTermsCache, bool)>,
     /// How many eligible candidates make the head (P14, [`RankedEvidence`]).
     head_window: usize,
+    /// Whether a compound question's leading clause is a focus of its own
+    /// (#955): under a gate that answers part of a question.
+    clause_focus: bool,
 }
 
 impl Default for AnswerEvidenceRanker<'_> {
@@ -132,6 +139,7 @@ impl Default for AnswerEvidenceRanker<'_> {
             expansion_focus: true,
             prepared_cache: None,
             head_window: HEAD_WINDOW,
+            clause_focus: false,
         }
     }
 }
@@ -253,6 +261,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             expansion_focus: true,
             prepared_cache: None,
             head_window: HEAD_WINDOW,
+            clause_focus: false,
         }
     }
 
@@ -344,6 +353,20 @@ impl<'a> AnswerEvidenceRanker<'a> {
         terms.iter().all(|term| read.content_counts.count(term) > 0)
     }
 
+    /// Whether a candidate states this concept (a search key) in its own
+    /// words: its text or its search summary, never its refs or metadata.
+    pub(super) fn memory_states(&self, item: &MemoryEvidence, concept: &str) -> bool {
+        let read = AnswerCandidateTerms::from_evidence(item, &self.context);
+        !matching_terms(&BTreeSet::from([concept.to_string()]), &read.content).is_empty()
+    }
+
+    /// Reads a compound question's leading clause as a focus of its own
+    /// (#955), as a gate that answers part of a question does.
+    pub(super) fn with_clause_focus(mut self) -> Self {
+        self.clause_focus = true;
+        self
+    }
+
     /// Ranks with a head of `window` eligible candidates (P14).
     pub(super) fn with_head_window(mut self, window: usize) -> Self {
         self.head_window = window.max(1);
@@ -401,6 +424,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             return (RankedEvidence::whole(evidence), ContentScores::default());
         }
         let strict_focus = self.strict_focus(question, policy);
+        let clause_focus = self.clause_focus(question, policy);
         let prepared = self.prepare(evidence);
         let collection = self.collection(&prepared);
         let lexicon = Lexicon::build(
@@ -416,7 +440,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
         self.rank_prepared(
             question,
             &question_terms,
-            strict_focus,
+            (strict_focus, clause_focus),
             None,
             prepared,
             &lexicon,
@@ -436,6 +460,25 @@ impl<'a> AnswerEvidenceRanker<'a> {
                 Some((terms, required_matches))
             }
             MemoryAnswerPolicy::BestEffort => None,
+        }
+    }
+
+    /// The focus of a compound question's leading clause, when this ranker
+    /// reads clauses and a strict policy requires a focus at all.
+    fn clause_focus(
+        &self,
+        question: &str,
+        policy: MemoryAnswerPolicy,
+    ) -> Option<(BTreeSet<String>, usize)> {
+        match policy {
+            MemoryAnswerPolicy::EvidenceOrUnknown | MemoryAnswerPolicy::ShowConflicts
+                if self.clause_focus =>
+            {
+                QuestionContract::read(question, &self.context.morphology)
+                    .leading_clause()
+                    .map(|clause| clause.focus().clone())
+            }
+            _ => None,
         }
     }
 
@@ -539,7 +582,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
         &self,
         question: &str,
         question_terms: &BTreeSet<String>,
-        strict_focus: Option<(BTreeSet<String>, usize)>,
+        (strict_focus, clause_focus): (Option<FocusBar>, Option<FocusBar>),
         anchored: Option<(&BTreeSet<String>, &BTreeSet<String>)>,
         prepared: Vec<ReadCandidate>,
         lexicon: &Lexicon,
@@ -563,6 +606,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
                 question_terms,
                 RankingFocus {
                     strict: strict_focus.as_ref(),
+                    clause: clause_focus.as_ref(),
                     facet_kinds,
                 },
                 lexicon,
@@ -610,6 +654,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             question,
             focus: RankingFocus {
                 strict: strict_focus.as_ref(),
+                clause: clause_focus.as_ref(),
                 facet_kinds,
             },
             anchors: anchored.map(|(_, anchors)| anchors),
@@ -705,7 +750,10 @@ impl<'a> AnswerEvidenceRanker<'a> {
                 let (evidence, scores) = self.rank_prepared(
                     question,
                     &question_terms,
-                    self.strict_focus(question, policy),
+                    (
+                        self.strict_focus(question, policy),
+                        self.clause_focus(question, policy),
+                    ),
                     None,
                     prepared,
                     &lexicon,
@@ -753,7 +801,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
         let (ranked, scores) = self.rank_prepared(
             question,
             &question_terms,
-            unfiltered,
+            (unfiltered, None),
             Some((contract.facet_entry_kinds(), &anchors)),
             prepared,
             &lexicon,
@@ -1351,6 +1399,7 @@ mod tests {
             expansion_focus: true,
             prepared_cache: None,
             head_window: HEAD_WINDOW,
+            clause_focus: false,
             context: AnswerRecallContext {
                 details_by_ref: BTreeMap::new(),
                 relationships_by_ref: BTreeMap::from([(
@@ -2074,6 +2123,7 @@ mod tests {
             expansion_focus: true,
             prepared_cache: None,
             head_window: HEAD_WINDOW,
+            clause_focus: false,
             context,
             bridge: &SILENT_BRIDGE,
         };
@@ -2512,6 +2562,7 @@ mod tests {
             expansion_focus: true,
             prepared_cache: None,
             head_window: HEAD_WINDOW,
+            clause_focus: false,
             context: AnswerRecallContext::default(),
             bridge,
         }
