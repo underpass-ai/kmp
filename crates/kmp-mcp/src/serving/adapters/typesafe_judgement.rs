@@ -3,6 +3,10 @@ use std::{path::Path, pin::Pin, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
+use super::jev_key_source::JevKeySource;
+use super::jev_opt_in::JevOptIn;
+use super::jev_pin::JevPin;
+use super::jev_service::service_label;
 use super::typesafe_api_key::TypeSafeApiKey;
 use super::typesafe_batches::TypeSafeBatches;
 use super::typesafe_config::TypeSafeConfig;
@@ -19,12 +23,13 @@ pub(super) const CONCURRENT_REQUESTS: usize = 4;
 
 /// TypeSafe Jev behind an explicit per-store opt-in, reached directly or
 /// through OpenRouter as the store's `typesafe.json` says. Answers are
-/// validated against the questions sent; failures carry no key and no
-/// provider body. The batches of one judgement go out in parallel, at most
-/// `CONCURRENT_REQUESTS` at a time for the whole process.
+/// validated against the questions sent; failures name the service the
+/// store reaches and carry no key and no provider body. The batches of one
+/// judgement go out in parallel, at most `CONCURRENT_REQUESTS` at a time
+/// for the whole process.
 #[derive(Debug)]
 pub(super) struct TypeSafeJudgement {
-    model: String,
+    pin: JevPin,
     transport: Arc<TypeSafeTransport>,
     permits: Arc<Semaphore>,
 }
@@ -36,7 +41,7 @@ impl TypeSafeJudgement {
     pub(super) fn load(
         data_dir: &Path,
         env: impl Fn(&str) -> Option<String>,
-    ) -> Result<Option<Arc<dyn JudgementModel>>, String> {
+    ) -> Result<Option<Self>, String> {
         Self::load_with(data_dir, env, TypeSafeApiKey::load)
     }
 
@@ -45,20 +50,14 @@ impl TypeSafeJudgement {
     pub(super) fn load_with(
         data_dir: &Path,
         env: impl Fn(&str) -> Option<String>,
-        resolve: impl FnOnce(JevProvider, Option<String>) -> Result<TypeSafeApiKey, String>,
-    ) -> Result<Option<Arc<dyn JudgementModel>>, String> {
-        let Some(config) = read_config(data_dir)? else {
+        resolve: impl FnOnce(JevKeySource, Option<String>) -> Result<TypeSafeApiKey, String>,
+    ) -> Result<Option<Self>, String> {
+        let Some(opt_in) = read_opt_in(data_dir)? else {
             return Ok(None);
         };
-        let (provider, endpoint, timeout) = config.validate()?;
-        let key = resolve(provider, env(provider.key_env()))?;
-        Ok(Some(Arc::new(Self::new(
-            provider,
-            endpoint,
-            config.model,
-            key,
-            timeout,
-        )?)))
+        let source = JevKeySource::of(opt_in.provider());
+        let key = resolve(source, env(source.variable()))?;
+        Ok(Some(Self::new(opt_in, key)?))
     }
 
     /// The pinned model the store opted into, validated like a live load but
@@ -66,49 +65,45 @@ impl TypeSafeJudgement {
     /// Each provider spells its pins its own way (`jev-1.14.0`, `jev-1.14`),
     /// so a cassette recorded through one never replays for the other.
     #[cfg(any(debug_assertions, feature = "eval-hooks"))]
-    pub(super) fn configured_model(data_dir: &Path) -> Result<Option<String>, String> {
-        let Some(config) = read_config(data_dir)? else {
-            return Ok(None);
-        };
-        config.validate()?;
-        Ok(Some(config.model))
+    pub(super) fn configured_pin(data_dir: &Path) -> Result<Option<JevPin>, String> {
+        Ok(read_opt_in(data_dir)?.map(|opt_in| opt_in.pin().clone()))
     }
 
-    pub(super) fn new(
-        provider: JevProvider,
-        endpoint: reqwest::Url,
-        model: String,
-        key: TypeSafeApiKey,
-        timeout: Duration,
-    ) -> Result<Self, String> {
+    pub(super) fn new(opt_in: JevOptIn, key: TypeSafeApiKey) -> Result<Self, String> {
+        let service = service_label(opt_in.provider());
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(3))
-            .timeout(timeout)
+            .timeout(opt_in.timeout())
             .build()
-            .map_err(|_| "cannot create TypeSafe client")?;
+            .map_err(|_| format!("cannot create {service} client"))?;
         Ok(Self {
-            model,
+            pin: opt_in.pin().clone(),
             transport: Arc::new(TypeSafeTransport {
-                provider,
-                endpoint,
+                service,
+                endpoint: opt_in.endpoint().clone(),
                 key,
                 client,
             }),
             permits: Arc::new(Semaphore::new(CONCURRENT_REQUESTS)),
         })
     }
+
+    /// The provider the store reaches Jev through.
+    pub(super) fn provider(&self) -> JevProvider {
+        self.pin.provider()
+    }
 }
 
-/// The provider a store's valid opt-in names, for the acknowledgement of
-/// what took effect; `None` without a valid `typesafe.json`.
-pub(super) fn configured_provider(data_dir: &Path) -> Option<JevProvider> {
-    let config = read_config(data_dir).ok()??;
-    config.validate().ok().map(|(provider, _, _)| provider)
+/// The store's validated opt-in, `None` without `typesafe.json`.
+pub(super) fn read_opt_in(data_dir: &Path) -> Result<Option<JevOptIn>, String> {
+    read_config(data_dir)?
+        .map(|config| config.validate())
+        .transpose()
 }
 
-pub(super) fn read_config(data_dir: &Path) -> Result<Option<TypeSafeConfig>, String> {
+fn read_config(data_dir: &Path) -> Result<Option<TypeSafeConfig>, String> {
     let bytes = match std::fs::read(data_dir.join("typesafe.json")) {
         Ok(bytes) if bytes.len() <= 8192 => bytes,
         Ok(_) => return Err("TypeSafe configuration exceeds 8192 bytes".into()),
@@ -124,7 +119,7 @@ pub(super) fn read_config(data_dir: &Path) -> Result<Option<TypeSafeConfig>, Str
 
 impl JudgementModel for TypeSafeJudgement {
     fn model(&self) -> &str {
-        &self.model
+        self.pin.as_str()
     }
 
     fn evaluate<'a>(
@@ -133,32 +128,35 @@ impl JudgementModel for TypeSafeJudgement {
     ) -> Pin<Box<dyn std::future::Future<Output = Result<JudgementResponse, String>> + Send + 'a>>
     {
         Box::pin(async move {
-            let mut merged = JudgementResponse::empty(&self.model);
+            let service = self.transport.service;
+            let model = self.pin.as_str();
+            let mut merged = JudgementResponse::empty(model);
             let mut sent = JoinSet::new();
             let TypeSafeBatches { state, batches, .. } = TypeSafeBatches::plan(request)?;
             for (index, batch) in batches.iter().enumerate() {
-                let body = serde_json::to_vec(&typesafe_request_body(&self.model, &state, batch))
-                    .map_err(|_| "cannot encode TypeSafe request")?;
+                let body = serde_json::to_vec(&typesafe_request_body(model, &state, batch))
+                    .map_err(|_| format!("cannot encode {service} request"))?;
                 let transport = Arc::clone(&self.transport);
                 let permits = Arc::clone(&self.permits);
                 sent.spawn(async move {
                     let _permit = permits
                         .acquire_owned()
                         .await
-                        .map_err(|_| "TypeSafe requests closed".to_string())?;
+                        .map_err(|_| format!("{service} requests closed"))?;
                     Ok::<_, String>((index, transport.send(body).await))
                 });
             }
             let mut replies = (0..batches.len()).map(|_| None).collect::<Vec<_>>();
             while let Some(joined) = sent.join_next().await {
-                let (index, reply) = joined.map_err(|_| "TypeSafe request task failed")??;
+                let (index, reply) =
+                    joined.map_err(|_| format!("{service} request task failed"))??;
                 replies[index] = Some(reply);
             }
             // Merged in batch order, and the first failing batch in that
             // order names the failure, however the replies interleaved.
             for (batch, reply) in batches.iter().zip(replies) {
-                let reply = reply.ok_or("TypeSafe request task lost")?;
-                let part = reply?.into_response(self.transport.provider, &self.model, batch)?;
+                let reply = reply.ok_or_else(|| format!("{service} request task lost"))?;
+                let part = reply?.into_response(&self.pin, batch)?;
                 merged.answers.extend(part.answers);
                 merged.input_tokens += part.input_tokens;
                 merged.requests += 1;

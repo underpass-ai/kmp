@@ -3,6 +3,9 @@ use std::time::Duration;
 
 use serde_json::json;
 
+use super::jev_key_source::JevKeySource;
+use super::jev_opt_in::JevOptIn;
+use super::jev_pin::JevPin;
 use super::typesafe_api_key::TypeSafeApiKey;
 use super::typesafe_fixture::{Reply, serve};
 use super::typesafe_judgement::TypeSafeJudgement;
@@ -33,28 +36,39 @@ fn status(code: u16, headers: Vec<(&'static str, String)>) -> Reply {
     }
 }
 
+/// The adapter of a store pinned to `model` through `provider`, against the
+/// endpoint at `url`.
+fn opted_in(
+    provider: JevProvider,
+    model: &str,
+    url: reqwest::Url,
+    timeout: Duration,
+    key: TypeSafeApiKey,
+) -> TypeSafeJudgement {
+    let pin = JevPin::parse(provider, model).expect("pin");
+    TypeSafeJudgement::new(JevOptIn::new(pin, url, timeout), key).expect("adapter")
+}
+
+fn key_for(provider: JevProvider) -> TypeSafeApiKey {
+    TypeSafeApiKey::from_env(JevKeySource::of(provider), Some(KEY.into())).expect("key")
+}
+
 fn adapter(url: reqwest::Url, timeout: Duration) -> TypeSafeJudgement {
-    TypeSafeJudgement::new(
-        JevProvider::TypeSafe,
-        url,
-        "jev-1.14.0".into(),
-        TypeSafeApiKey::from_env(JevProvider::TypeSafe, Some(KEY.into())).expect("key"),
-        timeout,
-    )
-    .expect("adapter")
+    let provider = JevProvider::TypeSafe;
+    opted_in(provider, "jev-1.14.0", url, timeout, key_for(provider))
 }
 
 /// The adapter of a store that reaches Jev through OpenRouter, pinned to
 /// `jev-1.14`, against the stub at `url`.
 fn routed_adapter(url: reqwest::Url) -> TypeSafeJudgement {
-    TypeSafeJudgement::new(
-        JevProvider::OpenRouter,
+    let provider = JevProvider::OpenRouter;
+    opted_in(
+        provider,
+        "jev-1.14",
         url,
-        "jev-1.14".into(),
-        TypeSafeApiKey::from_env(JevProvider::OpenRouter, Some(KEY.into())).expect("key"),
         Duration::from_secs(5),
+        key_for(provider),
     )
-    .expect("adapter")
 }
 
 /// OpenRouter's answer: TypeSafe's shape, the routed snapshot as `model`,
@@ -332,15 +346,15 @@ fn loading_is_off_without_a_file_and_refused_without_a_key() {
     let error = TypeSafeJudgement::load_with(
         dir.path(),
         |_| None,
-        |provider, key| TypeSafeApiKey::load_from(provider, key, Some(absent)),
+        |source, key| TypeSafeApiKey::load_from(source, key, Some(absent)),
     )
-    .err()
-    .expect("no key");
+    .expect_err("no key");
     assert!(error.contains("TYPESAFE_API_KEY"));
     let loaded = TypeSafeJudgement::load(dir.path(), only("TYPESAFE_API_KEY"))
         .expect("loads")
         .expect("configured");
     assert_eq!(loaded.model(), "jev-1.14.0");
+    assert_eq!(loaded.provider(), JevProvider::TypeSafe);
 }
 
 #[test]
@@ -354,11 +368,10 @@ fn an_openrouter_store_reads_only_the_openrouter_key() {
     let absent = dir.path().join("absent-openrouter.env");
     // TYPESAFE_API_KEY set is no key for OpenRouter: nothing falls back.
     let error =
-        TypeSafeJudgement::load_with(dir.path(), only("TYPESAFE_API_KEY"), |provider, key| {
-            TypeSafeApiKey::load_from(provider, key, Some(absent))
+        TypeSafeJudgement::load_with(dir.path(), only("TYPESAFE_API_KEY"), |source, key| {
+            TypeSafeApiKey::load_from(source, key, Some(absent))
         })
-        .err()
-        .expect("no OpenRouter key");
+        .expect_err("no OpenRouter key");
     assert!(
         error.starts_with("OPENROUTER_API_KEY is not set"),
         "{error}"
@@ -367,6 +380,7 @@ fn an_openrouter_store_reads_only_the_openrouter_key() {
         .expect("loads")
         .expect("configured");
     assert_eq!(loaded.model(), "jev-1.14");
+    assert_eq!(loaded.provider(), JevProvider::OpenRouter);
 }
 
 #[test]
@@ -379,11 +393,10 @@ fn a_typesafe_store_never_reads_the_openrouter_key() {
     .expect("config");
     let absent = dir.path().join("absent-typesafe.env");
     let error =
-        TypeSafeJudgement::load_with(dir.path(), only("OPENROUTER_API_KEY"), |provider, key| {
-            TypeSafeApiKey::load_from(provider, key, Some(absent))
+        TypeSafeJudgement::load_with(dir.path(), only("OPENROUTER_API_KEY"), |source, key| {
+            TypeSafeApiKey::load_from(source, key, Some(absent))
         })
-        .err()
-        .expect("no TypeSafe key");
+        .expect_err("no TypeSafe key");
     assert!(error.starts_with("TYPESAFE_API_KEY is not set"), "{error}");
 }
 
@@ -392,18 +405,18 @@ fn a_typesafe_store_never_reads_the_openrouter_key() {
 #[tokio::test]
 #[ignore = "calls the real TypeSafe API with TYPESAFE_API_KEY"]
 async fn typesafe_live_answers_a_harmless_question() {
-    let adapter = TypeSafeJudgement::new(
-        JevProvider::TypeSafe,
+    let provider = JevProvider::TypeSafe;
+    let adapter = opted_in(
+        provider,
+        "jev-1.14.0",
         reqwest::Url::parse("https://api.typesafe.ai/v1/systemone").expect("url"),
-        "jev-1.14.0".into(),
+        Duration::from_secs(20),
         TypeSafeApiKey::from_env(
-            JevProvider::TypeSafe,
+            JevKeySource::of(provider),
             std::env::var("TYPESAFE_API_KEY").ok(),
         )
         .expect("key"),
-        Duration::from_secs(20),
-    )
-    .expect("adapter");
+    );
     let response = adapter.evaluate(&request()).await.expect("live answer");
     match &response.answers["animal"] {
         JudgementAnswer::Noul { yes } => assert!(*yes > 0.5),

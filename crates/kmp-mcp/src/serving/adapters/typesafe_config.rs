@@ -2,6 +2,9 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use super::jev_opt_in::JevOptIn;
+use super::jev_pin::JevPin;
+use super::jev_service::service_label;
 use crate::serving::jev_provider::JevProvider;
 
 /// Explicit per-store opt-in for TypeSafe judgement. Holds no credential.
@@ -20,7 +23,10 @@ pub(super) struct TypeSafeConfig {
 const OPENROUTER_ENDPOINT: &str = "https://openrouter.ai/api/v1/systemone";
 
 impl TypeSafeConfig {
-    pub(super) fn validate(&self) -> Result<(JevProvider, reqwest::Url, Duration), String> {
+    /// The opt-in this file describes, or the first value it refuses: the
+    /// provider, then its endpoint, then the pinned model as that provider
+    /// spells it, then the timeout. The file's shape stays here.
+    pub(super) fn validate(&self) -> Result<JevOptIn, String> {
         let provider = match self.provider.as_deref() {
             None => JevProvider::TypeSafe,
             Some(name) => {
@@ -31,23 +37,18 @@ impl TypeSafeConfig {
             JevProvider::TypeSafe => typesafe_endpoint(&self.endpoint)?,
             JevProvider::OpenRouter => openrouter_endpoint(&self.endpoint)?,
         };
-        let model = self.model.as_str();
-        if model.len() > 64
-            || !model
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_'))
-            || !provider.pins(model)
-        {
+        let pin = JevPin::parse(provider, &self.model)?;
+        if !(1_000..=60_000).contains(&self.timeout_ms) {
             return Err(format!(
-                "{} model must be a pinned version such as {}",
-                provider.label(),
-                provider.pinned_example()
+                "{} timeout_ms must be between 1000 and 60000",
+                service_label(provider)
             ));
         }
-        if !(1_000..=60_000).contains(&self.timeout_ms) {
-            return Err("TypeSafe timeout_ms must be between 1000 and 60000".into());
-        }
-        Ok((provider, url, Duration::from_millis(self.timeout_ms)))
+        Ok(JevOptIn::new(
+            pin,
+            url,
+            Duration::from_millis(self.timeout_ms),
+        ))
     }
 }
 
@@ -107,12 +108,17 @@ mod tests {
 
     #[test]
     fn only_the_provider_host_a_pinned_model_and_a_bounded_timeout_validate() {
-        let (provider, url, timeout) = config(ENDPOINT, "jev-1.14.0", 20_000)
+        let opt_in = config(ENDPOINT, "jev-1.14.0", 20_000)
             .validate()
             .expect("valid");
-        assert_eq!(provider, JevProvider::TypeSafe, "no provider is TypeSafe");
-        assert_eq!(url.as_str(), ENDPOINT);
-        assert_eq!(timeout, Duration::from_millis(20_000));
+        assert_eq!(
+            opt_in.provider(),
+            JevProvider::TypeSafe,
+            "no provider is TypeSafe"
+        );
+        assert_eq!(opt_in.pin().as_str(), "jev-1.14.0");
+        assert_eq!(opt_in.endpoint().as_str(), ENDPOINT);
+        assert_eq!(opt_in.timeout(), Duration::from_millis(20_000));
         for pinned in ["jev-1.13.0", "jev-10.0.12"] {
             assert!(
                 config(ENDPOINT, pinned, 20_000).validate().is_ok(),
@@ -152,12 +158,49 @@ mod tests {
         }
     }
 
+    /// The refusals of a store without a provider, word for word as before
+    /// the provider existed.
+    #[test]
+    fn a_store_without_a_provider_is_refused_in_the_same_words_as_before() {
+        let refusal = |config: TypeSafeConfig| config.validate().expect_err("refused");
+        assert_eq!(
+            refusal(config(ENDPOINT, "jev-1.14.0", 999)),
+            "TypeSafe timeout_ms must be between 1000 and 60000"
+        );
+        assert_eq!(
+            refusal(config(ENDPOINT, "jev-latest", 20_000)),
+            "TypeSafe model must be a pinned version such as jev-1.14.0"
+        );
+        assert_eq!(
+            refusal(config(
+                "https://example.com/v1/systemone",
+                "jev-1.14.0",
+                20_000
+            )),
+            "TypeSafe endpoint must be https://api.typesafe.ai without credentials, port, query or fragment"
+        );
+        assert_eq!(
+            refusal(config("not a url", "jev-1.14.0", 20_000)),
+            "invalid TypeSafe endpoint"
+        );
+        assert_eq!(
+            refusal(TypeSafeConfig {
+                timeout_ms: 999,
+                ..routed("openrouter", OPENROUTER_ENDPOINT, "jev-1.14")
+            }),
+            "OpenRouter timeout_ms must be between 1000 and 60000"
+        );
+    }
+
     #[test]
     fn naming_typesafe_is_the_same_as_naming_nothing() {
-        let (provider, url, _) = routed("typesafe", ENDPOINT, "jev-1.14.0")
+        let opt_in = routed("typesafe", ENDPOINT, "jev-1.14.0")
             .validate()
             .expect("valid");
-        assert_eq!((provider, url.as_str()), (JevProvider::TypeSafe, ENDPOINT));
+        assert_eq!(
+            (opt_in.provider(), opt_in.endpoint().as_str()),
+            (JevProvider::TypeSafe, ENDPOINT)
+        );
         assert_eq!(
             routed("typesafe", ENDPOINT, "jev-1.14")
                 .validate()
@@ -168,11 +211,12 @@ mod tests {
 
     #[test]
     fn openrouter_takes_its_own_endpoint_and_its_own_pin() {
-        let (provider, url, _) = routed("openrouter", OPENROUTER_ENDPOINT, "jev-1.14")
+        let opt_in = routed("openrouter", OPENROUTER_ENDPOINT, "jev-1.14")
             .validate()
             .expect("valid");
-        assert_eq!(provider, JevProvider::OpenRouter);
-        assert_eq!(url.as_str(), OPENROUTER_ENDPOINT);
+        assert_eq!(opt_in.provider(), JevProvider::OpenRouter);
+        assert_eq!(opt_in.pin().as_str(), "jev-1.14");
+        assert_eq!(opt_in.endpoint().as_str(), OPENROUTER_ENDPOINT);
         for model in [
             "jev-1.14.0",
             "jev-latest",

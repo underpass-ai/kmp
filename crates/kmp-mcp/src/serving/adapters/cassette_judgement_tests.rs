@@ -139,7 +139,11 @@ fn shipped_cassettes_replay_for_typesafe_stores_and_never_for_openrouter_ones() 
         let loaded = replay(&store(typesafe))
             .expect("replays")
             .expect("configured");
-        assert_eq!(loaded.model(), "jev-1.14.0");
+        assert_eq!(loaded.model.model(), "jev-1.14.0");
+        assert_eq!(
+            loaded.provider,
+            crate::serving::jev_provider::JevProvider::TypeSafe
+        );
     }
     let openrouter = store(
         r#"{"provider":"openrouter","endpoint":"https://openrouter.ai/api/v1/systemone","model":"jev-1.14","timeout_ms":20000}"#,

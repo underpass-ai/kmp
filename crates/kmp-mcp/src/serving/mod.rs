@@ -20,6 +20,7 @@ mod guide_dispatch;
 #[cfg(test)]
 pub(crate) use guide_dispatch::guide_error_codes;
 mod guide_repair;
+pub(crate) mod jev_model_check;
 pub(crate) mod jev_provider;
 pub(crate) mod json_rpc;
 pub(crate) mod judgement_answer;

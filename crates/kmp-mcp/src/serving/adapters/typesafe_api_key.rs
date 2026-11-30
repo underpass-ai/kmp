@@ -1,12 +1,11 @@
 use reqwest::header::HeaderValue;
 
-use crate::serving::jev_provider::JevProvider;
+use super::jev_key_source::JevKeySource;
 
-/// The bearer credential of the route a store reaches Jev through:
-/// `TYPESAFE_API_KEY` for TypeSafe, `OPENROUTER_API_KEY` for OpenRouter.
-/// Read from the environment, or from the route's owner-only key file in
-/// the user's config directory (`typesafe.env`, `openrouter.env`); never
-/// serialized, and redacted from `Debug`. A route never reads the other's.
+/// The bearer credential of the provider a store reaches Jev through, found
+/// where its [`JevKeySource`] says: the environment variable, or the
+/// owner-only key file in the user's config directory. Never serialized,
+/// and redacted from `Debug`.
 pub(super) struct TypeSafeApiKey(HeaderValue);
 
 /// The most a key file may hold: a key and a comment or two.
@@ -17,15 +16,15 @@ impl TypeSafeApiKey {
     /// launched from a desktop session never reads a shell profile, so the
     /// file is how such a host finds the key without it being copied into
     /// every host's configuration.
-    pub(super) fn load(provider: JevProvider, value: Option<String>) -> Result<Self, String> {
-        Self::load_from(provider, value, default_key_file(provider))
+    pub(super) fn load(source: JevKeySource, value: Option<String>) -> Result<Self, String> {
+        Self::load_from(source, value, default_key_file(source))
     }
 
     /// `load` with the key file named: the default one in production, a
     /// temporary one in a test, so a key on the developer's machine never
     /// changes what a test sees.
     pub(super) fn load_from(
-        provider: JevProvider,
+        source: JevKeySource,
         value: Option<String>,
         key_file: Option<std::path::PathBuf>,
     ) -> Result<Self, String> {
@@ -33,11 +32,11 @@ impl TypeSafeApiKey {
             .as_deref()
             .is_some_and(|value| !value.trim().is_empty())
         {
-            return Self::from_env(provider, value);
+            return Self::from_env(source, value);
         }
-        let variable = provider.key_env();
+        let variable = source.variable();
         match key_file {
-            Some(path) if path.exists() => Self::from_file(provider, &path),
+            Some(path) if path.exists() => Self::from_file(source, &path),
             // Name the file that was actually looked for: with
             // XDG_CONFIG_HOME set it is not under ~/.config.
             Some(path) => Err(format!(
@@ -47,15 +46,15 @@ impl TypeSafeApiKey {
             None => Err(format!(
                 "{variable} is not set, and neither XDG_CONFIG_HOME nor HOME names a \
                  directory for {}",
-                provider.key_file()
+                source.file()
             )),
         }
     }
 
     /// `<VARIABLE>=<key>` from a file only its owner can read, the shape a
     /// shell `set -a; . file` also loads. Other lines are ignored.
-    pub(super) fn from_file(provider: JevProvider, path: &std::path::Path) -> Result<Self, String> {
-        let label = provider.label();
+    pub(super) fn from_file(source: JevKeySource, path: &std::path::Path) -> Result<Self, String> {
+        let label = source.service();
         let metadata = std::fs::metadata(path)
             .map_err(|_| format!("cannot read the {label} key file {}", path.display()))?;
         #[cfg(unix)]
@@ -76,7 +75,7 @@ impl TypeSafeApiKey {
         }
         let text = std::fs::read_to_string(path)
             .map_err(|_| format!("cannot read the {label} key file {}", path.display()))?;
-        let assignment = format!("{}=", provider.key_env());
+        let assignment = format!("{}=", source.variable());
         let value = text.lines().find_map(|line| {
             let line = line.trim();
             let line = line.strip_prefix("export ").unwrap_or(line).trim_start();
@@ -87,11 +86,11 @@ impl TypeSafeApiKey {
                     .to_string()
             })
         });
-        Self::from_env(provider, value).map_err(|error| format!("{error} in {}", path.display()))
+        Self::from_env(source, value).map_err(|error| format!("{error} in {}", path.display()))
     }
 
-    pub(super) fn from_env(provider: JevProvider, value: Option<String>) -> Result<Self, String> {
-        let variable = provider.key_env();
+    pub(super) fn from_env(source: JevKeySource, value: Option<String>) -> Result<Self, String> {
+        let variable = source.variable();
         let key = value
             .map(|value| value.trim().to_string())
             .filter(|value| !value.is_empty())
@@ -111,12 +110,12 @@ impl TypeSafeApiKey {
 }
 
 /// `$XDG_CONFIG_HOME/<key file>`, else `~/.config/<key file>`.
-fn default_key_file(provider: JevProvider) -> Option<std::path::PathBuf> {
+fn default_key_file(source: JevKeySource) -> Option<std::path::PathBuf> {
     let non_empty = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
     non_empty("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
         .or_else(|| non_empty("HOME").map(|home| std::path::PathBuf::from(home).join(".config")))
-        .map(|config| config.join(provider.key_file()))
+        .map(|config| config.join(source.file()))
 }
 
 impl std::fmt::Debug for TypeSafeApiKey {
@@ -128,9 +127,10 @@ impl std::fmt::Debug for TypeSafeApiKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::serving::jev_provider::JevProvider;
 
-    const TYPESAFE: JevProvider = JevProvider::TypeSafe;
-    const OPENROUTER: JevProvider = JevProvider::OpenRouter;
+    const TYPESAFE: JevKeySource = JevKeySource::of(JevProvider::TypeSafe);
+    const OPENROUTER: JevKeySource = JevKeySource::of(JevProvider::OpenRouter);
 
     #[test]
     fn a_missing_or_malformed_key_is_refused_without_echoing_it() {

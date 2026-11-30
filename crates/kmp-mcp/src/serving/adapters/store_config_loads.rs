@@ -23,7 +23,6 @@ use super::loopback_semantic_retriever::LoopbackSemanticRetriever;
 use super::observed_judgement::ObservedJudgement;
 use super::store_config_report::StoreConfigReport;
 use super::store_file_verdict::StoreFileVerdict;
-use super::typesafe_judgement::configured_provider;
 use super::verdict_book_access::VerdictBookAccess;
 use super::verdict_book_config::{VERDICT_BOOK_CONFIG_FILE, VerdictBookConfig};
 use super::verdict_ledger::VerdictLedger;
@@ -43,6 +42,8 @@ use crate::serving::store_config_entry::StoreConfigEntry;
 /// Which files a store opened with, as loaded values.
 pub(super) struct StoreConfigLoads {
     pub(super) judgement: Result<Option<Arc<dyn JudgementModel>>, String>,
+    /// The provider of the judgement model that loaded, if one did.
+    pub(super) jev_provider: Option<JevProvider>,
     pub(super) ledger: Result<Option<Arc<VerdictLedger>>, String>,
     pub(super) rerank: Result<Option<Arc<JudgementReranker>>, String>,
     pub(super) wake_focus: Result<Option<Arc<WakeFocusJudge>>, String>,
@@ -66,7 +67,13 @@ impl StoreConfigLoads {
         // The key variable is the one of the provider `typesafe.json` names
         // (`TYPESAFE_API_KEY` unless it names OpenRouter), read only once
         // the file is there.
-        let judgement = load_judgement(data_dir, optional_env_string, cassette, cassette_mode);
+        let loaded = load_judgement(data_dir, optional_env_string, cassette, cassette_mode);
+        let jev_provider = loaded
+            .as_ref()
+            .ok()
+            .and_then(Option::as_ref)
+            .map(|loaded| loaded.provider);
+        let judgement = loaded.map(|loaded| loaded.map(|loaded| loaded.model));
         let ledger = match book {
             VerdictBookAccess::Open => VerdictLedger::load(data_dir, &judgement, behind_cassette),
             VerdictBookAccess::ConfigurationOnly => VerdictBookConfig::load(data_dir).map(|_| None),
@@ -93,6 +100,7 @@ impl StoreConfigLoads {
             curate: CurateConfig::load(data_dir),
             index_limits: LexicalIndexConfig::load(data_dir),
             judgement,
+            jev_provider,
             ledger,
         }
     }
@@ -159,7 +167,7 @@ impl StoreConfigLoads {
             report = report.effective("typesafe.json", format!("model {}", model.model()));
             // Named only when it is not the default, so a TypeSafe store
             // reads as it always did.
-            if let Some(provider @ JevProvider::OpenRouter) = configured_provider(data_dir) {
+            if let Some(provider @ JevProvider::OpenRouter) = self.jev_provider {
                 report = report.effective("typesafe.json", format!("provider {}", provider.name()));
             }
         }

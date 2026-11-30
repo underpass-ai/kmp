@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::serving::jev_provider::JevProvider;
+use super::jev_pin::JevPin;
+use super::jev_service::service_label;
 use crate::serving::judgement_answer::JudgementAnswer;
 use crate::serving::judgement_question::JudgementQuestion;
 use crate::serving::judgement_response::JudgementResponse;
@@ -19,30 +20,31 @@ pub(super) struct TypeSafeWireResponse {
 }
 
 impl TypeSafeWireResponse {
-    /// The answers to `questions` from `model`, reached through `provider`.
-    /// An answer naming another model is refused: TypeSafe must name the
-    /// model asked; OpenRouter may name its routed id of it
-    /// ([`JevProvider::answered_by`]).
+    /// The answers to `questions` from the pinned model `pin`. An answer
+    /// naming another model is refused: TypeSafe must name the model asked;
+    /// OpenRouter may name its routed id of it ([`JevPin::answered_by`]).
+    /// Every refusal names the service the store reaches.
     pub(super) fn into_response(
         self,
-        provider: JevProvider,
-        model: &str,
+        pin: &JevPin,
         questions: &BTreeMap<String, JudgementQuestion>,
     ) -> Result<JudgementResponse, String> {
-        if !provider.answered_by(model, &self.model) {
+        let service = service_label(pin.provider());
+        if !pin.answered_by(&self.model) {
             return Err(format!(
-                "{} answered with a different model than configured",
-                provider.label()
+                "{service} answered with a different model than configured"
             ));
         }
         if self.answers.len() != questions.len()
             || !questions.keys().all(|key| self.answers.contains_key(key))
         {
-            return Err("TypeSafe answers do not match the questions sent".into());
+            return Err(format!("{service} answers do not match the questions sent"));
         }
         let mut answers = BTreeMap::new();
         for (key, question) in questions {
-            answers.insert(key.clone(), typed_answer(&self.answers[key], question)?);
+            let answer = typed_answer(&self.answers[key], question)
+                .map_err(|defect| format!("{service} {defect}"))?;
+            answers.insert(key.clone(), answer);
         }
         Ok(JudgementResponse {
             model: self.model,
@@ -62,14 +64,16 @@ fn probability(value: Option<&Value>) -> Result<f64, String> {
     value
         .and_then(Value::as_f64)
         .filter(|p| p.is_finite() && (0.0..=1.0).contains(p))
-        .ok_or_else(|| "TypeSafe returned a probability outside [0, 1]".to_string())
+        .ok_or_else(|| "returned a probability outside [0, 1]".to_string())
 }
 
+/// `raw` read as the answer to `question`, or what is wrong with it, worded
+/// to follow the service's name (`returned a score outside its scale`).
 fn typed_answer(raw: &Value, question: &JudgementQuestion) -> Result<JudgementAnswer, String> {
     match question {
         JudgementQuestion::Noul { .. } | JudgementQuestion::CriteriaNoul { .. } => {
             if raw.get("type").and_then(Value::as_str) != Some("noul") {
-                return Err("TypeSafe answered a noul with another type".into());
+                return Err("answered a noul with another type".into());
             }
             Ok(JudgementAnswer::Noul {
                 yes: probability(raw.get("noul"))?,
@@ -77,19 +81,19 @@ fn typed_answer(raw: &Value, question: &JudgementQuestion) -> Result<JudgementAn
         }
         JudgementQuestion::Choice { options, .. } => {
             if raw.get("type").and_then(Value::as_str) != Some("choice") {
-                return Err("TypeSafe answered a choice with another type".into());
+                return Err("answered a choice with another type".into());
             }
             let choice = raw
                 .get("choice")
                 .and_then(Value::as_str)
                 .filter(|choice| options.iter().any(|option| option == choice))
-                .ok_or("TypeSafe chose an option that was not offered")?
+                .ok_or("chose an option that was not offered")?
                 .to_string();
             let listed = raw
                 .get("probabilities")
                 .and_then(Value::as_object)
                 .filter(|listed| listed.len() == options.len())
-                .ok_or("TypeSafe probabilities do not cover the options offered")?;
+                .ok_or("probabilities do not cover the options offered")?;
             let mut probabilities = BTreeMap::new();
             for option in options {
                 probabilities.insert(option.clone(), probability(listed.get(option))?);
@@ -102,7 +106,7 @@ fn typed_answer(raw: &Value, question: &JudgementQuestion) -> Result<JudgementAn
         }
         JudgementQuestion::Score { levels, .. } => {
             if raw.get("type").and_then(Value::as_str) != Some("score") {
-                return Err("TypeSafe answered a score with another type".into());
+                return Err("answered a score with another type".into());
             }
             // The legend names each level by its index; it must be the
             // scale that was asked, in its order.
@@ -116,12 +120,12 @@ fn typed_answer(raw: &Value, question: &JudgementQuestion) -> Result<JudgementAn
                                 == Some(level.as_str())
                         })
                 })
-                .ok_or("TypeSafe scored on another scale than the one asked")?;
+                .ok_or("scored on another scale than the one asked")?;
             let listed = raw
                 .get("probabilities")
                 .and_then(Value::as_object)
                 .filter(|listed| listed.len() == legend.len())
-                .ok_or("TypeSafe probabilities do not cover the levels asked")?;
+                .ok_or("probabilities do not cover the levels asked")?;
             let probabilities = (0..levels.len())
                 .map(|index| probability(listed.get(&index.to_string())))
                 .collect::<Result<Vec<_>, _>>()?;
@@ -131,7 +135,7 @@ fn typed_answer(raw: &Value, question: &JudgementQuestion) -> Result<JudgementAn
                 .filter(|score| {
                     score.is_finite() && (0.0..=(levels.len() - 1) as f64).contains(score)
                 })
-                .ok_or("TypeSafe returned a score outside its scale")?;
+                .ok_or("returned a score outside its scale")?;
             Ok(JudgementAnswer::Score {
                 score,
                 probabilities,
@@ -144,7 +148,16 @@ fn typed_answer(raw: &Value, question: &JudgementQuestion) -> Result<JudgementAn
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::serving::jev_provider::JevProvider;
     use serde_json::json;
+
+    fn typesafe() -> JevPin {
+        JevPin::parse(JevProvider::TypeSafe, "jev-1.14.0").expect("pin")
+    }
+
+    fn openrouter() -> JevPin {
+        JevPin::parse(JevProvider::OpenRouter, "jev-1.14").expect("pin")
+    }
 
     fn questions() -> BTreeMap<String, JudgementQuestion> {
         BTreeMap::from([
@@ -184,7 +197,7 @@ mod tests {
     #[test]
     fn valid_answers_are_typed_and_usage_is_kept() {
         let response = wire(valid())
-            .into_response(JevProvider::TypeSafe, "jev-1.14.0", &questions())
+            .into_response(&typesafe(), &questions())
             .expect("valid");
         assert_eq!(response.input_tokens, 296);
         assert_eq!(response.requests, 1);
@@ -222,7 +235,7 @@ mod tests {
     #[test]
     fn a_score_keeps_its_levels_in_the_order_asked() {
         let response = wire(valid_score())
-            .into_response(JevProvider::TypeSafe, "jev-1.14.0", &scored())
+            .into_response(&typesafe(), &scored())
             .expect("valid");
         assert_eq!(
             response.answers["s"],
@@ -248,7 +261,7 @@ mod tests {
         for case in cases {
             assert!(
                 wire(case.clone())
-                    .into_response(JevProvider::TypeSafe, "jev-1.14.0", &scored())
+                    .into_response(&typesafe(), &scored())
                     .is_err(),
                 "accepted {case}"
             );
@@ -272,7 +285,7 @@ mod tests {
             "typesafe/jev-1.14-20261014",
         ] {
             let response = routed(answered)
-                .into_response(JevProvider::OpenRouter, "jev-1.14", &questions())
+                .into_response(&openrouter(), &questions())
                 .expect(answered);
             assert_eq!(response.input_tokens, 296, "{answered}");
         }
@@ -283,7 +296,7 @@ mod tests {
             "other/jev-1.14",
         ] {
             let error = routed(answered)
-                .into_response(JevProvider::OpenRouter, "jev-1.14", &questions())
+                .into_response(&openrouter(), &questions())
                 .expect_err(answered);
             assert_eq!(
                 error, "OpenRouter answered with a different model than configured",
@@ -292,7 +305,7 @@ mod tests {
         }
         // The TypeSafe route keeps its exact rule.
         let error = routed("typesafe/jev-1.14.0")
-            .into_response(JevProvider::TypeSafe, "jev-1.14.0", &questions())
+            .into_response(&typesafe(), &questions())
             .expect_err("TypeSafe names the model asked");
         assert_eq!(
             error,
@@ -336,9 +349,84 @@ mod tests {
         for case in cases {
             assert!(
                 wire(case.clone())
-                    .into_response(JevProvider::TypeSafe, "jev-1.14.0", &questions())
+                    .into_response(&typesafe(), &questions())
                     .is_err(),
                 "accepted {case}"
+            );
+        }
+    }
+
+    /// Each defect with the refusal a TypeSafe store reads, word for word as
+    /// before the provider existed.
+    fn defects() -> Vec<(Value, &'static str)> {
+        let mut cases = Vec::new();
+        let mut other_model = valid();
+        other_model["model"] = json!("jev-1.13.0");
+        cases.push((
+            other_model,
+            "TypeSafe answered with a different model than configured",
+        ));
+        let mut missing = valid();
+        missing["answers"]
+            .as_object_mut()
+            .expect("answers")
+            .remove("n");
+        cases.push((missing, "TypeSafe answers do not match the questions sent"));
+        let mut extra = valid();
+        extra["answers"]["x"] = json!({"type": "noul", "noul": 0.1});
+        cases.push((extra, "TypeSafe answers do not match the questions sent"));
+        let mut out_of_range = valid();
+        out_of_range["answers"]["n"]["noul"] = json!(1.2);
+        cases.push((
+            out_of_range,
+            "TypeSafe returned a probability outside [0, 1]",
+        ));
+        let mut wrong_type = valid();
+        wrong_type["answers"]["n"] = valid()["answers"]["c"].clone();
+        cases.push((wrong_type, "TypeSafe answered a noul with another type"));
+        let mut not_offered = valid();
+        not_offered["answers"]["c"]["choice"] = json!("z");
+        cases.push((not_offered, "TypeSafe chose an option that was not offered"));
+        let mut partial = valid();
+        partial["answers"]["c"]["probabilities"] = json!({"a": 1.0});
+        cases.push((
+            partial,
+            "TypeSafe probabilities do not cover the options offered",
+        ));
+        cases
+    }
+
+    #[test]
+    fn a_typesafe_store_reads_each_refusal_in_the_same_words_as_before() {
+        for (case, refusal) in defects() {
+            let error = wire(case.clone())
+                .into_response(&typesafe(), &questions())
+                .expect_err("refused");
+            assert_eq!(error, refusal, "{case}");
+        }
+        let mut outside = valid_score();
+        outside["answers"]["s"]["score"] = json!(2.5);
+        let error = wire(outside)
+            .into_response(&typesafe(), &scored())
+            .expect_err("outside");
+        assert_eq!(error, "TypeSafe returned a score outside its scale");
+    }
+
+    #[test]
+    fn an_openrouter_store_reads_the_same_refusals_naming_openrouter() {
+        for (mut case, refusal) in defects() {
+            if case["model"] == "jev-1.14.0" {
+                case["model"] = json!("typesafe/jev-1.14-20261014");
+            } else {
+                case["model"] = json!("typesafe/jev-1.13-20260917");
+            }
+            let error = wire(case.clone())
+                .into_response(&openrouter(), &questions())
+                .expect_err("refused");
+            assert_eq!(
+                error,
+                refusal.replacen("TypeSafe", "OpenRouter", 1),
+                "{case}"
             );
         }
     }

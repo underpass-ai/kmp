@@ -6,7 +6,6 @@ use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, RETRY_AFTER};
 use super::typesafe_api_key::TypeSafeApiKey;
 use super::typesafe_batches::REQUEST_BYTES;
 use super::typesafe_wire_response::TypeSafeWireResponse;
-use crate::serving::jev_provider::JevProvider;
 use crate::serving::judgement_failure::JudgementFailure;
 
 const MAX_RETRIES: u32 = 2;
@@ -28,7 +27,8 @@ const REFUSAL_BYTES: usize = 4 * 1024;
 /// request went to and carry no key and no provider body.
 #[derive(Debug)]
 pub(super) struct TypeSafeTransport {
-    pub(super) provider: JevProvider,
+    /// The service the endpoint belongs to, as failures name it.
+    pub(super) service: &'static str,
     pub(super) endpoint: reqwest::Url,
     pub(super) key: TypeSafeApiKey,
     pub(super) client: reqwest::Client,
@@ -36,7 +36,7 @@ pub(super) struct TypeSafeTransport {
 
 impl TypeSafeTransport {
     pub(super) async fn send(&self, body: Vec<u8>) -> Result<TypeSafeWireResponse, String> {
-        let service = self.provider.label();
+        let service = self.service;
         if body.len() > REQUEST_BYTES {
             return Err(format!("{service} request exceeds 256 KiB"));
         }
