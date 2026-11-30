@@ -9,6 +9,9 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Fixed
+- Compound questions now answer their leading clause as PARTIAL instead of UNKNOWN (#956).
+
 ## [1.0.0] - 2026-11-21
 
 1.0 is the first release covered by [stability and support](docs/stability.md).
