@@ -9,6 +9,9 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Changed
+- The doctor layout-refusal test now reads the report with wrapping removed (#959).
+
 ## [1.0.1] - 2026-11-30
 
 ### Fixed
