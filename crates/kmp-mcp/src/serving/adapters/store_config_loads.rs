@@ -32,7 +32,8 @@ use super::write_relations_config::WriteRelationsConfig;
 use crate::curate::domain::partner_cap::PartnerCap;
 use crate::curate::domain::partner_filter::PartnerFilter;
 use crate::curate::domain::paths_corridor::PathsCorridor;
-use crate::serving::environment::{TYPESAFE_API_KEY_ENV, optional_env_string};
+use crate::serving::environment::optional_env_string;
+use crate::serving::jev_provider::JevProvider;
 use crate::serving::judgement_site::JudgementSite;
 use crate::serving::ports::judgement_model::JudgementModel;
 use crate::serving::ports::semantic_candidate_provider::SemanticCandidateProvider;
@@ -41,6 +42,8 @@ use crate::serving::store_config_entry::StoreConfigEntry;
 /// Which files a store opened with, as loaded values.
 pub(super) struct StoreConfigLoads {
     pub(super) judgement: Result<Option<Arc<dyn JudgementModel>>, String>,
+    /// The provider of the judgement model that loaded, if one did.
+    pub(super) jev_provider: Option<JevProvider>,
     pub(super) ledger: Result<Option<Arc<VerdictLedger>>, String>,
     pub(super) rerank: Result<Option<Arc<JudgementReranker>>, String>,
     pub(super) wake_focus: Result<Option<Arc<WakeFocusJudge>>, String>,
@@ -61,12 +64,16 @@ impl StoreConfigLoads {
         // reads no cassette (`crate::environment::eval_hooks`).
         let (cassette, cassette_mode) = crate::environment::eval_hooks::typesafe_cassette();
         let behind_cassette = cassette.is_some();
-        let judgement = load_judgement(
-            data_dir,
-            optional_env_string(TYPESAFE_API_KEY_ENV),
-            cassette,
-            cassette_mode,
-        );
+        // The key variable is the one of the provider `typesafe.json` names
+        // (`TYPESAFE_API_KEY` unless it names OpenRouter), read only once
+        // the file is there.
+        let loaded = load_judgement(data_dir, optional_env_string, cassette, cassette_mode);
+        let jev_provider = loaded
+            .as_ref()
+            .ok()
+            .and_then(Option::as_ref)
+            .map(|loaded| loaded.provider);
+        let judgement = loaded.map(|loaded| loaded.map(|loaded| loaded.model));
         let ledger = match book {
             VerdictBookAccess::Open => VerdictLedger::load(data_dir, &judgement, behind_cassette),
             VerdictBookAccess::ConfigurationOnly => VerdictBookConfig::load(data_dir).map(|_| None),
@@ -93,6 +100,7 @@ impl StoreConfigLoads {
             curate: CurateConfig::load(data_dir),
             index_limits: LexicalIndexConfig::load(data_dir),
             judgement,
+            jev_provider,
             ledger,
         }
     }
@@ -157,6 +165,11 @@ impl StoreConfigLoads {
             );
         if let Ok(Some(model)) = &self.judgement {
             report = report.effective("typesafe.json", format!("model {}", model.model()));
+            // Named only when it is not the default, so a TypeSafe store
+            // reads as it always did.
+            if let Some(provider @ JevProvider::OpenRouter) = self.jev_provider {
+                report = report.effective("typesafe.json", format!("provider {}", provider.name()));
+            }
         }
         if let Ok(Some(rerank)) = &self.rerank {
             report = report.effective("rerank.json", format!("pool {}", rerank.pool_size()));

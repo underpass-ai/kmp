@@ -8,7 +8,7 @@ use super::on_off::{ON_OFF_ACCEPTED, parse_on_off};
 use crate::serving::environment::{
     GRPC_ENDPOINT_ENV, GRPC_TLS_CA_PATH_ENV, GRPC_TLS_CERT_PATH_ENV, GRPC_TLS_DOMAIN_NAME_ENV,
     GRPC_TLS_KEY_PATH_ENV, GRPC_TLS_MODE_ENV, LEXICAL_INDEX_ENV, MCP_BACKEND_ENV,
-    TYPESAFE_API_KEY_ENV,
+    OPENROUTER_API_KEY_ENV, TYPESAFE_API_KEY_ENV,
 };
 
 /// Words of `KMP_MCP_BACKEND`, as a refusal names them.
@@ -138,6 +138,15 @@ pub fn switches() -> Vec<EnvironmentSwitch> {
         )
         .secret(),
         EnvironmentSwitch::new(
+            OPENROUTER_API_KEY_ENV,
+            "unset, then openrouter.env",
+            "a token of at most 512 characters, no whitespace",
+            "key for Jev through OpenRouter; read only when the store's typesafe.json names \
+             provider openrouter",
+            any_text,
+        )
+        .secret(),
+        EnvironmentSwitch::new(
             crate::plugin_notice::adapters::cached_github_latest_release_source::VERSION_CHECK_ENV,
             "on",
             ON_OFF_ACCEPTED,
@@ -162,4 +171,20 @@ pub fn switches() -> Vec<EnvironmentSwitch> {
     ];
     switches.extend(eval_hooks::switches());
     switches
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn both_jev_keys_are_catalogued_as_secrets() {
+        for name in [TYPESAFE_API_KEY_ENV, OPENROUTER_API_KEY_ENV] {
+            let switch = switches()
+                .into_iter()
+                .find(|switch| switch.name() == name)
+                .unwrap_or_else(|| panic!("{name} is not catalogued"));
+            assert!(switch.is_secret(), "{name} would be printed");
+        }
+    }
 }

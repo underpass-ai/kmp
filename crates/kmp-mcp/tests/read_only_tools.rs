@@ -35,7 +35,11 @@ fn command(scratch: &Path) -> Command {
         .env("XDG_CONFIG_HOME", scratch.join("home/.config"))
         .env("KMP_MCP_BACKEND", "embedded")
         .env("KMP_MCP_DATA_DIR", scratch.join("store"))
-        .env("KMP_VIEWER_ADDR", "off");
+        .env("KMP_VIEWER_ADDR", "off")
+        // A Jev key of the developer's never reaches a test: each test that
+        // needs one sets a fake one.
+        .env_remove("TYPESAFE_API_KEY")
+        .env_remove("OPENROUTER_API_KEY");
     command
 }
 
@@ -465,4 +469,41 @@ fn a_store_opted_into_jev_marks_the_tools_that_send_text_open_world() {
             "{tool}"
         );
     }
+}
+
+#[test]
+fn a_store_opted_into_jev_through_openrouter_needs_the_openrouter_key() {
+    let (_dir, root) = scratch();
+    seeded(&root);
+    std::fs::write(
+        root.join("store/typesafe.json"),
+        r#"{"provider":"openrouter","endpoint":"https://openrouter.ai/api/v1/systemone","model":"jev-1.14","timeout_ms":5000}"#,
+    )
+    .expect("typesafe.json");
+    let curate_and_audit = |tool: &str| matches!(tool, "kmp_curate" | "kmp_summaries_audit");
+    let listed = &session_with(
+        &root,
+        &[("OPENROUTER_API_KEY", "test-key-not-used")],
+        &[("tools/list", Value::Null)],
+    )[0];
+    for (tool, open) in open_world(listed) {
+        assert_eq!(open, curate_and_audit(&tool), "{tool}");
+    }
+    // TYPESAFE_API_KEY is no key for OpenRouter: Jev stays off.
+    let listed = &session_with(
+        &root,
+        &[("TYPESAFE_API_KEY", "test-key-not-used")],
+        &[("tools/list", Value::Null)],
+    )[0];
+    assert!(open_world(listed).values().all(|open| !open), "{listed}");
+    // `info` never calls out, and acknowledges the provider.
+    let info = command(&root)
+        .arg("info")
+        .env("OPENROUTER_API_KEY", "test-key-not-used")
+        .output()
+        .expect("info");
+    let printed = String::from_utf8_lossy(&info.stdout);
+    assert!(printed.contains("model jev-1.14"), "{printed}");
+    assert!(printed.contains("provider openrouter"), "{printed}");
+    assert!(!printed.contains("test-key-not-used"), "{printed}");
 }

@@ -139,6 +139,8 @@ impl EmbeddedKernelMcpBackend {
         loads.report(data_dir).emit();
         let StoreConfigLoads {
             judgement,
+            // Reported above; no judging site needs it.
+            jev_provider: _,
             ledger,
             rerank,
             wake_focus,

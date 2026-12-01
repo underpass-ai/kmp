@@ -38,7 +38,8 @@ See [store selection](README.md#where-memory-lives) for the full rules.
 
 No external service is required for default embedded retrieval. Enabling a
 TypeSafe integration sends the selected question or memory text needed by
-that feature to the configured service; [Security and privacy](../security-privacy.md#typesafe-jev-opt-in-per-store)
+that feature to the configured service (TypeSafe, or OpenRouter and through
+it TypeSafe when the store names `"provider":"openrouter"`); [Security and privacy](../security-privacy.md#typesafe-jev-opt-in-per-store)
 lists what each one sends. A cloud agent also receives the evidence returned
 to it under that host's data policy.
 
@@ -56,7 +57,7 @@ its store.
 | `lexical-index.json` | Index limits as shipped | `max_candidate_share_percent`, `min_about_entries`, `head_window`, `continuation_chunk`. [Index contract](../development/lexical-sidecar.md). | No |
 | `lexical-bridge.kmpb` | The machine table `<data home>/kmp/lexical-bridge.kmpb`, if any | A bridge table for this store only. `KMP_LEXICAL_BRIDGE` names another file or `none`. [Languages](languages.md). | No |
 | `semantic-retrieval.json` | Off | Experimental: a local encoder on a loopback address. [Adapter contract](../development/semantic-retrieval.md). | No |
-| `typesafe.json` | Off: nothing is sent | Opt this store into TypeSafe Jev: `{"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-1.14.0","timeout_ms":20000}`. Only a pinned model is accepted. Turns on `kmp_curate` and `kmp_summaries_audit` judgements. `kmp-mcp doctor` asks TypeSafe whether the pinned model is still served (`GET /v1/models`, the key and no store text). | — |
+| `typesafe.json` | Off: nothing is sent | Opt this store into TypeSafe Jev: `{"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-1.14.0","timeout_ms":20000}`. Only a pinned model is accepted. Turns on `kmp_curate` and `kmp_summaries_audit` judgements. `kmp-mcp doctor` asks TypeSafe whether the pinned model is still served (`GET /v1/models`, the key and no store text). To reach Jev through OpenRouter instead, add `"provider":"openrouter"`: [Jev through OpenRouter](#jev-through-openrouter). | — |
 | `rerank.json` | Off | Re-rank Ask candidates with Jev (`pool_size` 1–400 is required). [Configuration](../development/evidence-rerank.md). | Yes |
 | `wake-focus.json` | Off | Focus a Wake with an `intent` through Jev. Same shape as `rerank.json`. | Yes |
 | `ask-judge.json` | Off | The doubt band: Jev judges asks the gate settled in doubt. `{}` takes the defaults. [Doubt band](README.md#the-doubt-band-opt-in-sends-text-to-typesafe). | Yes |
@@ -70,6 +71,33 @@ The TypeSafe key is read from `TYPESAFE_API_KEY`, else from the line
 `TYPESAFE_API_KEY=…` in `$XDG_CONFIG_HOME/typesafe.env` (`~/.config/typesafe.env`
 without `XDG_CONFIG_HOME`). That file is refused when group or others can read
 it. Without `typesafe.json` the key is never read.
+
+### Jev through OpenRouter
+
+A store can reach the same Jev through OpenRouter, which routes the request
+to TypeSafe. It is chosen per store, in `typesafe.json`:
+
+```json
+{"provider":"openrouter","endpoint":"https://openrouter.ai/api/v1/systemone","model":"jev-1.14","timeout_ms":20000}
+```
+
+| Field | `typesafe` (the default when `provider` is absent) | `openrouter` |
+|:--|:--|:--|
+| `endpoint` | `https://api.typesafe.ai/…` | exactly `https://openrouter.ai/api/v1/systemone` |
+| `model` | a pinned release such as `jev-1.14.0` | a pinned release as OpenRouter names it, such as `jev-1.14` (OpenRouter has no `jev-1.14.0`) |
+| Key | `TYPESAFE_API_KEY`, else `typesafe.env` | `OPENROUTER_API_KEY`, else the line `OPENROUTER_API_KEY=…` in `$XDG_CONFIG_HOME/openrouter.env` (same rules as `typesafe.env`) |
+| An answer is accepted from | the model asked | the model asked, `typesafe/` + it, or `typesafe/` + it + `-` + an 8-digit snapshot date (`typesafe/jev-1.14-20261014`) |
+| `doctor` asks | `GET /v1/models` with the key | `GET https://openrouter.ai/api/v1/models/typesafe/<model>/endpoints`, without the key; it says the key was found, not that it works |
+
+Any other `provider` is refused like any other bad value of the file, and Jev
+stays off. A model id is never translated between the two: an alias
+(`jev-latest`) and the other provider's spelling are refused. Each key is
+read only for its own provider; `TYPESAFE_API_KEY` is never sent to
+OpenRouter, nor `OPENROUTER_API_KEY` to TypeSafe. Switching a store from one
+provider to the other changes its pinned model id, so each question is judged
+again once, then answered from the verdict book. **With OpenRouter, the
+judged text passes through OpenRouter as well as TypeSafe**: see
+[Security and privacy](../security-privacy.md#typesafe-jev-opt-in-per-store).
 
 ## The user config file
 
@@ -110,6 +138,7 @@ for all of them:
 | `KMP_LEXICAL_INDEX` | on | on/off | Whether asks are answered from the lexical index; `off` is the kill switch. |
 | `KMP_LEXICAL_BRIDGE` | `<store>/lexical-bridge.kmpb`, then `<data home>/kmp/lexical-bridge.kmpb` | a file path, or `none` | The cross-language word table `kmp_ask` uses. |
 | `TYPESAFE_API_KEY` | unset, then `typesafe.env` | a token of at most 512 characters | Key for TypeSafe Jev; read only when the store has `typesafe.json`. Its value is never printed. |
+| `OPENROUTER_API_KEY` | unset, then `openrouter.env` | a token of at most 512 characters | Key for Jev through OpenRouter; read only when the store's `typesafe.json` names `"provider":"openrouter"`. Its value is never printed. |
 | `KMP_VERSION_CHECK` | on | on/off | Whether `plugin notice` asks GitHub for the latest release, at most once a day: the only network call KMP makes by default. |
 | `KMP_PLUGIN_ROOT` | set by the plugin launchers | a directory | The plugin tree `guide sync` installs the longer guide from. |
 | `KMP_INSTALL_DIR` | `~/.local/bin` | a directory | Default of `setup`/`update --engine-dir`. |

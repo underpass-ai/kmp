@@ -186,7 +186,7 @@ KMP, turns returned evidence into conversational prose.
 | Memory | Stored on your machine, normally in the repository's `.kernel/`. |
 | MCP transport | Local stdio between the agent host and `kmp-mcp`. |
 | Viewer | Read-only loopback HTTP, normally rooted at `http://127.0.0.1:7317/`, behind a random per-session capability; nothing listens until the viewer is requested. |
-| External services | None required; optional TypeSafe Jev integrations, opted into per store, send selected text to TypeSafe. [What each sends](docs/security-privacy.md). |
+| External services | None required; optional TypeSafe Jev integrations, opted into per store, send selected text to TypeSafe, or through OpenRouter to TypeSafe when the store chooses OpenRouter. [What each sends](docs/security-privacy.md). |
 | Underpass | Receives no memory and operates no service in this path. |
 | Updates | Setup and updates download checksummed packages from GitHub Releases; the Claude Code session hook checks for a new release at most once a day (`KMP_VERSION_CHECK=off` stops it). It sends no memory. |
 | Local metadata | Retained reads, a search index, logs and a quality journal live beside the store; logs never hold stored text, questions or answers. |

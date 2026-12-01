@@ -56,7 +56,10 @@ crate's README says how stable its API is.
 
 TypeSafe Jev is optional. It is off unless a store opts in with
 `typesafe.json` and a key, and it is pinned to `jev-1.14.0`. A store keeps
-the model its own `typesafe.json` names; KMP never rewrites that file. What
+the model its own `typesafe.json` names; KMP never rewrites that file. A
+store may reach Jev through OpenRouter instead by naming
+`"provider":"openrouter"` there (pinned as `jev-1.14`, key
+`OPENROUTER_API_KEY`); a file without `provider` keeps meaning TypeSafe. What
 each opt-in sends is in [Security and privacy](security-privacy.md).
 
 ## Known limits of 1.0

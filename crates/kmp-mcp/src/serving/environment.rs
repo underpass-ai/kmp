@@ -12,6 +12,9 @@ pub const GRPC_TLS_KEY_PATH_ENV: &str = "KMP_KERNEL_GRPC_TLS_KEY_PATH";
 pub const GRPC_TLS_DOMAIN_NAME_ENV: &str = "KMP_KERNEL_GRPC_TLS_DOMAIN_NAME";
 /// Bearer key for the optional TypeSafe judgement adapter. Never logged.
 pub const TYPESAFE_API_KEY_ENV: &str = "TYPESAFE_API_KEY";
+/// Bearer key for Jev reached through OpenRouter, read only for a store
+/// whose `typesafe.json` names `"provider": "openrouter"`. Never logged.
+pub const OPENROUTER_API_KEY_ENV: &str = "OPENROUTER_API_KEY";
 
 /// The lexical sidecar (`lexical-index.sqlite3`, DESIGN L6): on (the
 /// default) answers every ask it can hold from its postings; off keeps it

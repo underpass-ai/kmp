@@ -1,16 +1,16 @@
-//! `doctor`'s check that a store's pinned TypeSafe model is still served.
-//! It sends the key and nothing else: no state, no question, no store text.
+//! `doctor`'s check that a store's pinned TypeSafe model is still served,
+//! asked of TypeSafe's model list. It sends the key and nothing else: no
+//! state, no question, no store text. Which provider a store is checked
+//! with is decided in [`super::pinned_model_check`].
 
-use std::path::Path;
 use std::time::Duration;
 
 use reqwest::header::AUTHORIZATION;
 use serde_json::Value;
 
+use super::jev_pin::JevPin;
 use super::typesafe_api_key::TypeSafeApiKey;
-use super::typesafe_config::names_a_pinned_version;
-use super::typesafe_judgement::read_config;
-use crate::serving::environment::TYPESAFE_API_KEY_ENV;
+use crate::serving::jev_provider::JevProvider;
 use crate::serving::model_check::ModelCheck;
 
 /// How long the check waits, at most: a slow service is "not checked".
@@ -18,20 +18,11 @@ const TIMEOUT: Duration = Duration::from_secs(3);
 /// The most of the list that is read.
 const LIST_BYTES: usize = 64 * 1024;
 
-/// The check for the store at `data_dir`: `None` when it has no
-/// `typesafe.json` or the file does not validate (the store config section
-/// already says why).
-pub(crate) fn pinned_model_check(data_dir: &Path) -> Option<ModelCheck> {
-    let config = read_config(data_dir).ok()??;
-    let (endpoint, _) = config.validate().ok()?;
-    let model = config.model;
-    let key = match TypeSafeApiKey::load(std::env::var(TYPESAFE_API_KEY_ENV).ok()) {
-        Ok(key) => key,
-        Err(reason) => return Some(ModelCheck::NotChecked { model, reason }),
-    };
-    let mut models = endpoint;
-    models.set_path("/v1/models");
-    Some(check_models(models, key, model))
+/// TypeSafe's model list on the host of `endpoint`.
+pub(super) fn models_url(endpoint: &reqwest::Url) -> reqwest::Url {
+    let mut url = endpoint.clone();
+    url.set_path("/v1/models");
+    url
 }
 
 /// Asks `url` for the served models with `key` and reads whether `model` is
@@ -46,7 +37,11 @@ pub(super) fn check_models(url: reqwest::Url, key: TypeSafeApiKey, model: String
         Ok(served) if served.contains(&asked) => ModelCheck::Served { model },
         // A list of aliases only (`jev-latest`, `jev-preview`, as TypeSafe
         // answered on 2026-11-21) says nothing about a pinned release.
-        Ok(served) if !served.iter().any(|name| names_a_pinned_version(name)) => {
+        Ok(served)
+            if !served
+                .iter()
+                .any(|name| JevPin::is_release(JevProvider::TypeSafe, name)) =>
+        {
             ModelCheck::NotChecked {
                 model,
                 reason: format!(
@@ -101,6 +96,7 @@ fn list_models(url: reqwest::Url, key: &TypeSafeApiKey) -> Result<Vec<String>, S
 
 #[cfg(test)]
 mod tests {
+    use super::super::jev_key_source::JevKeySource;
     use super::super::typesafe_fixture::{Reply, serve};
     use super::*;
 
@@ -117,10 +113,9 @@ mod tests {
 
     fn check(replies: Vec<Reply>) -> (ModelCheck, Vec<(String, Value)>) {
         let (url, fixture) = serve(replies);
-        let mut models = url;
-        models.set_path("/v1/models");
-        let key = TypeSafeApiKey::from_env(Some(KEY.into())).expect("key");
-        let checked = check_models(models, key, "jev-1.14.0".into());
+        let source = JevKeySource::of(JevProvider::TypeSafe);
+        let key = TypeSafeApiKey::from_env(source, Some(KEY.into())).expect("key");
+        let checked = check_models(models_url(&url), key, "jev-1.14.0".into());
         (checked, fixture.join().expect("fixture"))
     }
 
@@ -179,8 +174,12 @@ mod tests {
     }
 
     #[test]
-    fn a_store_without_typesafe_json_is_not_asked() {
-        let directory = tempfile::tempdir().expect("store");
-        assert_eq!(pinned_model_check(directory.path()), None);
+    fn the_list_asked_is_on_the_endpoints_host() {
+        let endpoint =
+            reqwest::Url::parse("https://api.typesafe.ai/v1/systemone").expect("endpoint");
+        assert_eq!(
+            models_url(&endpoint).as_str(),
+            "https://api.typesafe.ai/v1/models"
+        );
     }
 }

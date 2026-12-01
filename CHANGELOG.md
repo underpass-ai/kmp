@@ -9,6 +9,16 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Added
+- Jev through OpenRouter: a store opts in with `"provider":"openrouter"` in
+  `typesafe.json`, the endpoint `https://openrouter.ai/api/v1/systemone`, a
+  model as OpenRouter names it (`jev-1.14`) and the new switch
+  `OPENROUTER_API_KEY` (else `openrouter.env`). The judged text then passes
+  through OpenRouter as well as TypeSafe. An answer must name the model asked,
+  as `typesafe/<model>` or with OpenRouter's 8-digit snapshot date. `doctor`
+  checks the pin on OpenRouter's page of the model, without the key. A
+  `typesafe.json` without `provider` behaves exactly as before (#961).
+
 ## [1.0.2] - 2026-11-30
 
 ### Changed

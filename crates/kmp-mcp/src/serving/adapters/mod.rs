@@ -24,6 +24,11 @@ pub(crate) mod expansion_judge;
 #[cfg(any(debug_assertions, feature = "eval-hooks"))]
 pub(crate) mod fixture_backend;
 pub(crate) mod grpc;
+mod jev_endpoint;
+mod jev_key_source;
+mod jev_opt_in;
+mod jev_pin;
+mod jev_service;
 mod judgement_key;
 mod judgement_reranker;
 #[cfg(test)]
@@ -33,11 +38,14 @@ mod ledgered_judgement;
 pub(crate) mod lexical_bridge_file;
 pub(crate) mod lexical_index;
 mod lexical_index_config;
+mod loaded_judgement;
 mod loopback_semantic_retriever;
 mod observed_judgement;
 #[cfg(test)]
 mod observed_judgement_tests;
+mod openrouter_model_check;
 mod passage_judgement;
+mod pinned_model_check;
 pub(crate) mod process_frozen_recalls;
 mod rerank_config;
 pub(crate) mod retrying_embedded_backend;
@@ -46,8 +54,9 @@ mod semantic_retriever_config;
 mod shared_outcomes;
 mod sqlite_verdict_book;
 mod store_config_loads;
+pub(crate) use jev_service::service_label;
+pub(crate) use pinned_model_check::pinned_model_check;
 pub(crate) use store_config_loads::inspect_store_config;
-pub(crate) use typesafe_model_check::pinned_model_check;
 mod store_config_report;
 #[cfg(test)]
 mod store_config_report_tests;
@@ -57,6 +66,7 @@ pub(crate) mod tool_request_mapping;
 mod typesafe_api_key;
 mod typesafe_batches;
 mod typesafe_config;
+mod typesafe_config_file;
 #[cfg(test)]
 mod typesafe_fixture;
 mod typesafe_judgement;
