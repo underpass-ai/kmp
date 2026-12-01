@@ -9,6 +9,8 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
 ### Added
 - Jev through OpenRouter: a store opts in with `"provider":"openrouter"` in
   `typesafe.json`, the endpoint `https://openrouter.ai/api/v1/systemone`, a
@@ -3560,7 +3562,8 @@ The initial agent schema that expands with use and persistent consultation profi
 - First public KMP release: crates.io packages, prebuilt MCP binaries, plugin
   bundles, container image, Helm chart and release automation.
 
-[Unreleased]: https://github.com/underpass-ai/kmp/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/underpass-ai/kmp/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/underpass-ai/kmp/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/underpass-ai/kmp/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/underpass-ai/kmp/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/underpass-ai/kmp/compare/v0.27.1...v1.0.0
