@@ -22,9 +22,10 @@ from ..runtime.jev_fault_proxy import (Fault, FaultPlan, FaultProxy, LocalUpstre
                                        check_upstream)
 from ..runtime.layout import public_layout
 
-# The client (typesafe_judgement.rs) and its HTTP exchange with retries (typesafe_transport.rs).
+# The client (typesafe_judgement.rs), its HTTP exchange with retries (typesafe_transport.rs) and
+# the name each failure gives the service it reached (jev_service.rs).
 RUST = tuple(REPO_ROOT / f'crates/kmp-mcp/src/serving/adapters/{name}.rs'
-             for name in ('typesafe_judgement', 'typesafe_transport'))
+             for name in ('typesafe_judgement', 'typesafe_transport', 'jev_service'))
 STAND_IN = 'stand-in-key-7f3a9c'
 
 
@@ -45,9 +46,11 @@ class RetryPolicyMirrorTest(unittest.TestCase):
                          jev_tail.FIRST_BACKOFF_MS)
         self.assertEqual(int(re.search(r'const OVERLOADED: u16 = (\d+);', source).group(1)), 529)
         self.assertIn('.no_proxy()', source)  # why the proxy cannot sit in front of the binary
+        # The binary names the service it reached; the bench only ever reaches TypeSafe.
+        self.assertIn('JevProvider::TypeSafe => "TypeSafe"', source)
         for message in ('TypeSafe timed out', 'TypeSafe unavailable', 'TypeSafe rate limit persisted after retries',
                         'TypeSafe rejected the API key', 'TypeSafe returned HTTP {code}'):
-            self.assertIn(message, source)
+            self.assertIn(message.replace('TypeSafe', '{service}'), source)
             self.assertIn(message, jev_tail.MESSAGES.values())
 
     def test_retry_after_is_capped_and_defaults_to_a_doubling_backoff(self):
