@@ -139,7 +139,7 @@ struct ViewerCapability {
 impl ViewerCapability {
     fn generate() -> io::Result<Self> {
         let mut bytes = [0u8; 32];
-        getrandom::getrandom(&mut bytes).map_err(|error| {
+        getrandom::fill(&mut bytes).map_err(|error| {
             io::Error::other(format!(
                 "viewer capability could not be generated from the operating system: {error}"
             ))

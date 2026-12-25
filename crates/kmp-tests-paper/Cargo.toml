@@ -17,7 +17,7 @@ container-tests = []
 [dependencies]
 
 [dev-dependencies]
-async-nats = "0.50.0"
+async-nats = "0.53.0"
 kmp-proto.workspace = true
 kmp-testkit.workspace = true
 kmp-tests-shared.workspace = true

@@ -1,7 +1,7 @@
 [
   {
     "about": "guide:kmp-agent",
-    "idempotency_key": "ingest:guide-sync:1:agent:0465a70437b56060664b",
+    "idempotency_key": "ingest:guide-sync:1:agent:d1942c022ffe49fb56d7",
     "memory": {
       "dimensions": [
         {
@@ -51,7 +51,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -82,7 +82,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Choose and continue a memory route",
             "guide_version": "1",
             "source": "editorial"
@@ -114,7 +114,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Resume known work",
             "guide_version": "1",
             "source": "editorial"
@@ -146,7 +146,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Ask a semantic question",
             "guide_version": "1",
             "source": "editorial"
@@ -178,7 +178,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Compare memories across abouts",
             "guide_version": "1",
             "source": "editorial"
@@ -210,7 +210,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Navigate and zoom in time",
             "guide_version": "1",
             "source": "editorial"
@@ -242,7 +242,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Inspect evidence and trace a connection",
             "guide_version": "1",
             "source": "editorial"
@@ -274,7 +274,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Condense: write a compact card bound to one body version",
             "guide_version": "1",
             "source": "editorial"
@@ -306,7 +306,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Curate: find missing and doubtful relations with Jev, then write them yourself",
             "guide_version": "1",
             "source": "editorial"
@@ -338,7 +338,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Write evidence, change labels, audit what summaries owe",
             "guide_version": "1",
             "source": "editorial"
@@ -370,7 +370,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Frame and share ChronoLoom",
             "guide_version": "1",
             "source": "editorial"
@@ -402,7 +402,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Synchronize guide assets",
             "guide_version": "1",
             "source": "editorial"
@@ -434,7 +434,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Install an optional lexical bridge",
             "guide_version": "1",
             "source": "editorial"
@@ -466,7 +466,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Cross abouts, labels and selectors",
             "guide_version": "1",
             "source": "editorial"
@@ -498,7 +498,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Choose a relation and justify it",
             "guide_version": "1",
             "source": "editorial"
@@ -530,7 +530,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Retry one logical write",
             "guide_version": "1",
             "source": "editorial"
@@ -562,7 +562,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Complete a bounded read",
             "guide_version": "1",
             "source": "editorial"
@@ -594,7 +594,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Choose a byte ceiling",
             "guide_version": "1",
             "source": "editorial"
@@ -626,12 +626,12 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Replace, contradict or expire",
             "guide_version": "1",
             "source": "editorial"
           },
-          "text": "## Undoing is a write, not a delete\n\nThere is no delete, on purpose: a memory that can be quietly edited is a\nmemory nobody can trust as evidence later. A decision that stopped being right\nis reverted by recording that it was — a new entry saying what is true now,\nconnected with `supersedes` (evidential) carrying **why** the earlier one\nstopped holding, and the evidence that showed it.\n\nWrite the new entry so it stands on its own. \"Reverting X\" is not a summary;\nsomeone reading it a year from now may never see X. And never write a\nsupersession without a reason — a supersession with no why is a deletion with\nextra steps, and it destroys the one thing the record was for.\n\nWhat this buys is visible only if you show it: after reverting, the current\nanswer leads with the new state, and a `kmp_time` rewind to before the\nreversal still returns the old decision with the evidence it had. Both are true, at\ndifferent times, and that is the whole point of keeping a log.\n\nA replaced entry comes back **marked**. `kmp_wake` and `kmp_ask` carry\n`proof.superseded`, one line per entry that a later one replaced:\n\n```json\n\"superseded\": [\n  {\n    \"ref\": \"project:kmp:decision:usar-almacen-anterior\",\n    \"superseded_by\": \"project:kmp:decision:usar-sqlite\",\n    \"why\": \"two agent hosts need to share the store\"\n  }\n]\n```\n\nIt is kept apart from `proof.conflicts` on purpose. `contradicts` says two\nentries disagree and both may still be live — the tension is the information.\nOnce an endpoint is superseded at the selected time, that contradiction no\nlonger appears as a live `proof.conflicts` marker. Its original edge remains\nin audit paths. An observed recall before the replacement still exposes the\nearlier conflict; do not apply today's resolution to that earlier question.\n\n`supersedes` says one replaced the other: no tension, a lifecycle, and the\nolder entry is history rather than advice. Read the older one as what was\ntrue then, not as what to do now.\n\nValidity expiry is a different lifecycle. Time-cursor moves on the explicit\n`validity` axis exclude every interval whose `valid_until` is at or before the\ninstant. A `goto` returns only intervals that hold then\n(`valid_from <= cursor < valid_until`); `rewind`, `near` and `forward` keep\ntheir directional placement without reviving ended intervals. Ref-cursor\nhistorical moves can deliberately return an entry whose interval ended; those\nentries appear in `proof.expired` with their exclusive `valid_until`. Expiry\nis kept apart from `proof.superseded` because a lease or constraint can simply\nend without another entry replacing it.\n"
+          "text": "## Undoing is a write, not a delete\n\nThere is no delete, on purpose: a memory that can be quietly edited is a\nmemory nobody can trust as evidence later. A decision that stopped being right\nis reverted by recording that it was — a new entry saying what is true now,\nconnected with `supersedes` (evidential) carrying **why** the earlier one\nstopped holding, and the evidence that showed it.\n\nWrite the new entry so it stands on its own. \"Reverting X\" is not a summary;\nsomeone reading it a year from now may never see X. And never write a\nsupersession without a reason — a supersession with no why is a deletion with\nextra steps, and it destroys the one thing the record was for.\n\nWhat this buys is visible only if you show it: after reverting, the current\nanswer leads with the new state, and a `kmp_time` rewind to before the\nreversal still returns the old decision with the evidence it had. Both are true, at\ndifferent times, and that is the whole point of keeping a log.\n\nA replaced entry comes back **marked**. `kmp_wake` and `kmp_ask` carry\n`proof.superseded`, one line per entry that a later one replaced:\n\n```json\n\"superseded\": [\n  {\n    \"ref\": \"project:kmp:decision:usar-almacen-anterior\",\n    \"superseded_by\": \"project:kmp:decision:usar-sqlite\",\n    \"why\": \"two agent hosts need to share the store\"\n  }\n]\n```\n\nIt is kept apart from `proof.conflicts` on purpose. `contradicts` says two\nentries disagree and both may still be live — the tension is the information.\nOnce an endpoint is superseded at the selected time, that contradiction no\nlonger appears as a live `proof.conflicts` marker. Its original edge remains\nin audit paths. An observed recall before the replacement still exposes the\nearlier conflict; do not apply today's resolution to that earlier question.\n\n`supersedes` says one replaced the other: no tension, a lifecycle, and the\nolder entry is history rather than advice. Read the older one as what was\ntrue then, not as what to do now.\n\nValidity expiry is a different lifecycle. Time-cursor moves on the explicit\n`validity` axis exclude every interval whose `valid_until` is at or before the\ninstant. A `goto` returns only intervals that hold then\n(`valid_from <= cursor < valid_until`); `rewind`, `near` and `forward` keep\ntheir directional placement without reviving ended intervals. Ref-cursor\nhistorical moves can deliberately return an entry whose interval ended; those\nentries appear in `proof.expired` with their exclusive `valid_until`. Expiry\nis kept apart from `proof.superseded` because a lease or constraint can simply\nend without another entry replacing it.\n\nWhen two memories open with the same words, end in another value and carry\ndifferent times, and nobody declared `supersedes`, `kmp_ask` puts the later\none first and still returns both: that is an order, not a lifecycle. Declare\n`supersedes` to retire the older one.\n"
         },
         {
           "coordinates": [
@@ -658,7 +658,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Interpret retrieved proof",
             "guide_version": "1",
             "source": "editorial"
@@ -690,7 +690,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Search language and literal evidence",
             "guide_version": "1",
             "source": "editorial"
@@ -722,7 +722,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Write or repair search summaries",
             "guide_version": "1",
             "source": "editorial"
@@ -755,7 +755,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Start here: one decision and its stated reason",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -787,7 +787,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Decision history and past validity",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -818,7 +818,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -850,7 +850,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Aliases, unresolved names and account assignment",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -881,7 +881,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Repository bundles and snapshots",
             "guide_version": "1",
             "source": "editorial"
@@ -913,7 +913,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Diagnose missing tools and errors",
             "guide_version": "1",
             "source": "editorial"
@@ -946,7 +946,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Distributed incident, proposed identity and late reports",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -978,7 +978,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Four clocks, interval boundaries and zoom to proof",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1010,7 +1010,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Quantities, corrections, duplicates and exclusions",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1042,7 +1042,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Conflicting assignments and evidence received late",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1074,7 +1074,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Multiple aliases, distinct facets and late memberships",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1106,7 +1106,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Labels, synonyms and negation under explicit conditions",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1138,7 +1138,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Budgeted pages, incomplete proof and terminal UNKNOWN",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1170,7 +1170,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Read deep paths under a body budget, then condense what you read",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1202,7 +1202,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Review two abouts' relations, page the frozen review, and declare one yourself",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1234,7 +1234,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Fresh-session handoff and shared-view revision conflicts",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1266,7 +1266,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Preference and explicit policy delta",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1298,7 +1298,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Authorization, dependency and measured constraints",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1330,7 +1330,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Structure, membership and included contributions",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1362,7 +1362,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Validated canonical ingest and exact retry",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1393,7 +1393,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Find a concrete example for a tool, kind or relation",
             "guide_version": "1",
             "source": "editorial"
@@ -1426,7 +1426,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Atomic semantic packet with local proof links",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1457,7 +1457,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1488,7 +1488,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1519,7 +1519,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1550,7 +1550,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1581,7 +1581,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1612,7 +1612,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1643,7 +1643,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1674,7 +1674,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1705,7 +1705,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Read a topic card, or repair the stored guide",
             "guide_version": "1",
             "source": "editorial"
@@ -1738,7 +1738,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "One report, separate execution and verification events",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1770,7 +1770,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Trace several destinations under one work budget",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1802,7 +1802,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Discover compatible evidence paths from a seed",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1833,7 +1833,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Audit reference: pagination, routes, dimensions and evidence joins",
             "guide_version": "1",
             "source": "editorial"
@@ -1865,7 +1865,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1896,7 +1896,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1927,7 +1927,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1958,7 +1958,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1989,7 +1989,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -2020,7 +2020,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -2051,7 +2051,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -2082,7 +2082,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_title": "Use optional consolidated memory views",
             "guide_version": "1",
             "source": "editorial"
@@ -2115,7 +2115,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:ask",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_ask"
@@ -2148,7 +2148,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:condense",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_condense"
@@ -2181,7 +2181,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:curate",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_curate"
@@ -2214,7 +2214,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:guide",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_guide"
@@ -2247,7 +2247,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_ingest"
@@ -2280,7 +2280,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:audit",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_inspect"
@@ -2313,7 +2313,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_relabel"
@@ -2346,7 +2346,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:relate",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_relate"
@@ -2379,7 +2379,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_summaries_audit"
@@ -2412,7 +2412,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:time",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_time"
@@ -2445,7 +2445,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:audit",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_trace"
@@ -2478,7 +2478,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:view",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_view_apply_intent"
@@ -2511,7 +2511,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:view",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_view_get_state"
@@ -2544,7 +2544,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:view",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_view_open"
@@ -2577,7 +2577,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:wake",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_wake"
@@ -2610,7 +2610,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "0465a70437b56060664b96c8b8858fd31149e8dddd4383e4e57c2b2f9b30fe10",
+            "guide_revision": "d1942c022ffe49fb56d73c1daed85c123139e0011ce10aa4bce5384841fe814b",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_write_memory"

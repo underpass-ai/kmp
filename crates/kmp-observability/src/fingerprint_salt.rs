@@ -96,8 +96,7 @@ fn normalized_text(text: &str) -> String {
 
 fn random_key() -> Result<[u8; SALT_BYTES], String> {
     let mut key = [0u8; SALT_BYTES];
-    getrandom::getrandom(&mut key)
-        .map_err(|error| format!("telemetry salt: no randomness: {error}"))?;
+    getrandom::fill(&mut key).map_err(|error| format!("telemetry salt: no randomness: {error}"))?;
     Ok(key)
 }
 

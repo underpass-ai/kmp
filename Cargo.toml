@@ -44,10 +44,12 @@ repository = "https://github.com/underpass-ai/kmp"
 
 [workspace.dependencies]
 axum = "0.8.9"
-base64 = "0.22.1"
+base64 = "0.23.1"
 flate2 = "1.1.10"
-getrandom = "0.2.17"
-jsonwebtoken = { version = "11.0.0", default-features = false, features = ["aws_lc_rs"] }
+getrandom = "0.4.4"
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
+# rc.12 retries a failed connection inside the driver for up to 60 s, on top of
+# the bounded retry in kmp-adapter-neo4j: a Neo4j that is down stops failing fast.
 neo4rs = "=0.9.0-rc.11"
 rust-stemmers = "1.2.0"
 # Internal crates. The ones carrying a `version` are the twelve published to
@@ -78,29 +80,31 @@ kmp-testkit = { path = "crates/kmp-testkit" }
 kmp-tests-shared = { path = "crates/kmp-tests-shared" }
 kmp-transport-grpc = { path = "crates/kmp-transport-grpc" }
 kmp-viewer = { path = "crates/kmp-viewer", version = "1.1.0" }
-prost = "0.13.5"
-prost-types = "0.13.5"
-reqwest = { version = "0.12.28", default-features = false, features = ["json", "rustls-tls"] }
-sha2 = "0.10"
+prost = "0.14.6"
+prost-types = "0.14.6"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+# 0.11 drops `{:x}` on a digest, which every stored digest here is written with.
+sha2 = "0.10.9"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
-serde-saphyr = { version = "2.2.0", default-features = false, features = ["deserialize"] }
+serde-saphyr = { version = "3.1.0", default-features = false, features = ["deserialize"] }
 tokio = { version = "1.50.0", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 tokio-stream = { version = "0.1.18", features = ["net"] }
-tiktoken-rs = "0.9.1"
+tiktoken-rs = "0.12.1"
 tar = { version = "0.4.46", default-features = false }
-tonic = { version = "0.13.1", features = ["transport", "tls-aws-lc", "tls-webpki-roots"] }
-tonic-build = "0.13.1"
+tonic = { version = "0.14.11", features = ["transport", "tls-aws-lc", "tls-webpki-roots"] }
+tonic-prost = "0.14.11"
+tonic-prost-build = "0.14.11"
 unicode-normalization = "0.1.25"
-opentelemetry = "0.32.0"
-opentelemetry-otlp = { version = "0.32.0", features = ["grpc-tonic", "metrics", "tls"] }
-opentelemetry_sdk = { version = "0.32.1", features = ["rt-tokio"] }
+opentelemetry = "0.33.1"
+opentelemetry-otlp = { version = "0.33.1", features = ["grpc-tonic", "metrics", "tls-aws-lc"] }
+opentelemetry_sdk = { version = "0.33.1", features = ["rt-tokio"] }
 tracing = "0.1.44"
-tracing-opentelemetry = "0.33.0"
+tracing-opentelemetry = "0.34.0"
 tracing-subscriber = { version = "0.3.19", features = ["env-filter", "json"] }
 url = "2.5.8"
 wait-timeout = "0.2.1"
-zip = { version = "9.4.2", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

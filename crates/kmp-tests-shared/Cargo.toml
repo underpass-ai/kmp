@@ -15,7 +15,7 @@ default = []
 container-tests = []
 
 [dependencies]
-async-nats = "0.50.0"
+async-nats = "0.53.0"
 neo4rs.workspace = true
 kmp-adapter-nats.workspace = true
 kmp-adapter-neo4j.workspace = true
