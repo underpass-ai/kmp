@@ -157,7 +157,10 @@ impl IndexedPlan {
         // MaxScore against the floor (P14): a candidate no reading of the
         // question lets clear it, and that carries no association or bridged
         // word, is ranked by nobody and rescued by nobody; it is left unread.
-        let bound = prune
+        // `best_effort` holds back nothing that says a word of the question,
+        // so no floor bounds it; its top-k reads the best of them.
+        let open = matches!(ask, Some((MemoryAnswerPolicy::BestEffort, _)));
+        let bound = (prune && !open)
             .then(|| {
                 FloorBound::read(
                     &question,

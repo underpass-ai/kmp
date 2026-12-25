@@ -8,6 +8,8 @@ use kmp_proto_mapping::v1beta1::{
     LexicalShadowWitness, RankPrefixes,
 };
 
+use kmp_proto_mapping::v1beta1::recall_projection::ask_head_window;
+
 use super::catch_up_report::CatchUpReport;
 use super::index_limits::IndexLimits;
 use super::indexed_parts::IndexedParts;
@@ -271,7 +273,10 @@ impl LexicalSidecar {
                     .map(|prefixes| Arc::new(prefixes.unanswerable().clone()))
             })
             .flatten();
-        let mut limit = self.limits.head_window + depth + TOP_K_SLACK;
+        let head = ask.map_or(self.limits.head_window, |(policy, _)| {
+            ask_head_window(policy, self.limits.head_window)
+        });
+        let mut limit = head + depth + TOP_K_SLACK;
         let mut bridged_limit = BRIDGED_FIRST_READ;
         // Leads are read only once a round found nothing that answers.
         let mut lead_limit = 0;
@@ -395,7 +400,7 @@ impl LexicalSidecar {
             if !ranked {
                 limit = next_limit(
                     limit,
-                    self.limits.head_window + depth,
+                    head + depth,
                     response.more_ranked,
                     RankPrefixes::carried(&response),
                 );

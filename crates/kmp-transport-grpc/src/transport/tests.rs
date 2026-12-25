@@ -1591,7 +1591,7 @@ async fn memory_service_ask_reads_the_stores_head_window_as_mcp_does() {
     let request = || AskRequest {
         about: "question:evidence-answer".to_string(),
         question: "What is the explicit answer?".to_string(),
-        answer_policy: AnswerPolicy::BestEffort as i32,
+        answer_policy: AnswerPolicy::EvidenceOrUnknown as i32,
         budget: Some(MemoryBudget {
             tokens: 1024,
             detail: MemoryDetailLevel::Full as i32,
@@ -1670,11 +1670,13 @@ async fn memory_service_ask_strict_policies_require_the_requested_subject() {
         .expect("best-effort ask should complete")
         .into_inner();
 
+    // The memory that says most of the question leads; the entry that shares
+    // one word with it follows.
     assert_eq!(
         best_effort.answer,
-        "Retrieved for this question by term overlap; read proof.evidence and judge whether it answers: claim:ci-complete [detail:evidence:ci-complete]"
+        "Retrieved for this question by term overlap; read proof.evidence and judge whether it answers:\n- claim:ci-complete [detail:evidence:ci-complete]\n- claim:ci-complete [entry:claim:ci-complete]"
     );
-    assert_eq!(best_effort.because.len(), 1);
+    assert_eq!(best_effort.because.len(), 2);
     assert!(best_effort.because[0].evidence.is_empty());
     assert!(
         best_effort

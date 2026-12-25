@@ -17,6 +17,16 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- `kmp_ask` with `answer_policy:"best_effort"` brings more of what was asked
+  into the same room. It left out every memory that shared only a common word
+  with the question, however much room was left; now one word of the question
+  is enough. It also ranks a head of 128 memories instead of 64 and, after the
+  five it cites, puts a short memory ahead of a long one ranked close to it,
+  because several short ones fit where one long one does. Nothing is cut or
+  dropped. In 7,000 tokens, every memory an answer needs is there for 91.9% of
+  470 LongMemEval questions (84.9% before) and 80.8% of 1,536 LoCoMo questions
+  (74.3%), with no model. `evidence_or_unknown` and `show_conflicts` do not
+  change.
 - The write tool and its guide say when an English memory gains from
   `summary_en`. They said to omit it, and a memory that leans on its context
   ("she got it there last Friday") was then found by nobody. A rendering that

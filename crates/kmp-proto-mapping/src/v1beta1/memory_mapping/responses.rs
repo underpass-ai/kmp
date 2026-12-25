@@ -475,7 +475,7 @@ pub fn ask_response_from_result(
         retrieval.indexed.as_ref(),
     )?
     .with_gate(retrieval.gate)
-    .with_head_window(retrieval.head_window)
+    .reading_for(policy, retrieval.head_window)
     .with_prepared_cache(&retrieval.prepared, false);
     let doubt = retrieval.doubt.as_ref();
     let ranker = &setup.ranker;

@@ -1,8 +1,24 @@
 //! How deep into an ask's ranking a page reads (P14, `kmp2` lazy pages).
 
+use kmp_application::MemoryAnswerPolicy;
+
 /// How many of the best eligible candidates make an ask's head (P14): the
 /// window novelty reorders and every rescue walks from.
 pub const RANK_HEAD_WINDOW: usize = 64;
+
+/// How many times wider the head of a `best_effort` ask is: its caller reads
+/// what its budget holds, and the head is what a page orders by the room each
+/// memory takes.
+const BEST_EFFORT_WIDER: usize = 2;
+
+/// The head an ask under `policy` ranks with, in a store whose head is
+/// `window` ([`RANK_HEAD_WINDOW`] by default).
+pub fn ask_head_window(policy: MemoryAnswerPolicy, window: usize) -> usize {
+    match policy {
+        MemoryAnswerPolicy::BestEffort => window.saturating_mul(BEST_EFFORT_WIDER),
+        MemoryAnswerPolicy::EvidenceOrUnknown | MemoryAnswerPolicy::ShowConflicts => window,
+    }
+}
 
 /// How many tail items a continuation reads beyond the offset it resumes
 /// at: more than a page can carry, so a page never ends for want of them.
@@ -25,6 +41,14 @@ pub fn ask_rank_depth(cursor: Option<&str>, chunk: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_best_effort_ranks_with_a_wider_head() {
+        let head = |policy| ask_head_window(policy, RANK_HEAD_WINDOW);
+        assert_eq!(head(MemoryAnswerPolicy::BestEffort), 128);
+        assert_eq!(head(MemoryAnswerPolicy::EvidenceOrUnknown), 64);
+        assert_eq!(head(MemoryAnswerPolicy::ShowConflicts), 64);
+    }
 
     #[test]
     fn a_continuation_reads_past_its_offset() {

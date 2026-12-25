@@ -14,6 +14,7 @@ use super::lexical_reach::LexicalReach;
 use super::lexical_row::LexicalRow;
 use super::lexicon::Lexicon;
 use super::morphology::Morphology;
+use super::open_reading::OpenReading;
 use super::question_contract::QuestionContract;
 use super::row_field::RowField;
 use super::search_terms::{
@@ -48,6 +49,10 @@ pub struct RankPrefixes {
     /// the floor, or short of the focus a strict policy requires even with
     /// every word their graph can lend them ([`LexicalReach`]).
     ineligible: BTreeSet<String>,
+    /// Whether the ask reads openly: a restatement it marks may then stand in
+    /// the window on its own word, and bounds what was left unread as any
+    /// other does.
+    open: bool,
 }
 
 impl RankPrefixes {
@@ -117,6 +122,11 @@ impl RankPrefixes {
             indexed.vocabulary.as_deref().map(Vec::as_slice),
             seed.as_deref(),
         );
+        let lexicon = if OpenReading::applies(policy) {
+            lexicon.open()
+        } else {
+            lexicon
+        };
         let focus = match policy {
             MemoryAnswerPolicy::EvidenceOrUnknown | MemoryAnswerPolicy::ShowConflicts => {
                 Some(strict_answer_focus_terms(asked, &morphology))
@@ -202,6 +212,7 @@ impl RankPrefixes {
             prefixes,
             anchors,
             ineligible,
+            open: OpenReading::applies(policy),
         })
     }
 
@@ -307,7 +318,8 @@ impl RankPrefixes {
             // What a name brought forward from the tail stands apart from
             // the depth read: the names say so, and its read held it.
             if was_reached_indirectly(item)
-                || item.metadata.contains_key(RESTATED_FROM_KEY)
+                || (item.metadata.contains_key(RESTATED_FROM_KEY)
+                    && !(self.open && !self.cannot_answer(&item.id)))
                 || item.metadata.contains_key(RAISED_BY_KEY)
             {
                 continue;

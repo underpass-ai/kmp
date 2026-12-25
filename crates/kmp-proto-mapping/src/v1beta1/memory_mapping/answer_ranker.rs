@@ -39,6 +39,7 @@ use super::memory_lifecycle::MemoryLifecycle;
 use super::morphology::Morphology;
 use super::nearest_leads::{MAX_NEAREST_LEADS, NearestLeads};
 use super::newer_statement::NewerStatement;
+use super::open_reading::OpenReading;
 use super::question_contract::QuestionContract;
 use super::question_intent::QuestionIntent;
 use super::question_time::QuestionTime;
@@ -132,6 +133,8 @@ pub(super) struct AnswerEvidenceRanker<'a> {
     /// Whether a compound question's leading clause is a focus of its own
     /// (#955): under a gate that answers part of a question.
     clause_focus: bool,
+    /// Whether the caller asked for the nearest memories ([`OpenReading`]).
+    open: bool,
 }
 
 impl Default for AnswerEvidenceRanker<'_> {
@@ -153,6 +156,7 @@ impl Default for AnswerEvidenceRanker<'_> {
             prepared_cache: None,
             head_window: HEAD_WINDOW,
             clause_focus: false,
+            open: false,
         }
     }
 }
@@ -280,6 +284,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             prepared_cache: None,
             head_window: HEAD_WINDOW,
             clause_focus: false,
+            open: false,
         }
     }
 
@@ -385,9 +390,12 @@ impl<'a> AnswerEvidenceRanker<'a> {
         self
     }
 
-    /// Ranks with a head of `window` eligible candidates (P14).
-    pub(super) fn with_head_window(mut self, window: usize) -> Self {
-        self.head_window = window.max(1);
+    /// Reads as `policy` asks, in a store whose head is `window` eligible
+    /// candidates (P14).
+    pub(super) fn reading_for(mut self, policy: MemoryAnswerPolicy, window: usize) -> Self {
+        self.head_window =
+            crate::v1beta1::recall_projection::ask_head_window(policy, window).max(1);
+        self.open = OpenReading::applies(policy);
         self
     }
 
@@ -454,6 +462,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             self.indexed_vocabulary.as_deref().map(Vec::as_slice),
             self.indexed_seed_documents.as_deref(),
         );
+        let lexicon = if self.open { lexicon.open() } else { lexicon };
         self.observe(&prepared, &collection, &lexicon);
         self.rank_prepared(
             question,
@@ -648,7 +657,13 @@ impl<'a> AnswerEvidenceRanker<'a> {
         // A rejected candidate keeps the terms it was read with: every
         // rescue below reads the same item, so it reads the same terms.
         let mut rejected = Vec::new();
+        // What an open reading lets in without the question's words singling
+        // it out: matched, and no more than that.
+        let mut scant = BTreeSet::new();
         for (item, terms) in prepared {
+            if self.open && !lexicon.stands_out(&terms.direct_counts) {
+                scant.insert(item.id.clone());
+            }
             match AnswerCandidate::eligible(
                 item,
                 terms,
@@ -692,12 +707,18 @@ impl<'a> AnswerEvidenceRanker<'a> {
         }
         let ranked = diversify_candidates(question_terms, &diversity_focus_terms, candidates);
         let ranked = NewerStatement::read(question).first(ranked, &self.context.occurrences);
-        let mut answer = prioritize_distinct_claims(ranked)
+        let ranked = prioritize_distinct_claims(ranked);
+        let ranked = if self.open {
+            OpenReading::order(ranked)
+        } else {
+            ranked
+        };
+        let mut answer = ranked
             .into_iter()
             .map(|candidate| candidate.into_item(question, morphology))
             .collect::<Vec<_>>();
 
-        let (restated, rejected) = self.restated_candidates(&answer, rejected);
+        let (restated, rejected) = self.restated_candidates(&mut answer, &scant, rejected);
         answer.extend(restated);
         let (lifecycle, rejected) = LifecycleRescue {
             context: &self.context,
@@ -1049,16 +1070,24 @@ impl<'a> AnswerEvidenceRanker<'a> {
     /// question reached on its own, carrying the ref it restates and the
     /// relation that says so; the lifecycles still apply, so a replaced or
     /// expired restatement stays out.
+    ///
+    /// An open reading already holds the restatement when it shares a word
+    /// with the question. It keeps its place there, and says what it restates
+    /// all the same: a `scant` match neither stands on its own nor brings
+    /// restatements of its own.
     fn restated_candidates(
         &self,
-        eligible: &[MemoryEvidence],
+        eligible: &mut [MemoryEvidence],
+        scant: &BTreeSet<String>,
         rejected: Vec<ReadCandidate>,
     ) -> (Vec<MemoryEvidence>, Vec<ReadCandidate>) {
-        if rejected.is_empty() || !self.context.reach_graph.has_equivalences() {
+        if (rejected.is_empty() && scant.is_empty()) || !self.context.reach_graph.has_equivalences()
+        {
             return (Vec::new(), rejected);
         }
         let seeds = eligible
             .iter()
+            .filter(|item| !scant.contains(&item.id))
             .flat_map(answer_context_refs)
             .collect::<BTreeSet<_>>();
         let mut blocked = self.context.lifecycle.superseded_refs().clone();
@@ -1069,17 +1098,27 @@ impl<'a> AnswerEvidenceRanker<'a> {
             return (Vec::new(), rejected);
         }
 
+        let strongest = |item: &MemoryEvidence| {
+            answer_context_refs(item)
+                .iter()
+                .filter_map(|item_ref| equivalents.get(item_ref))
+                .max_by_key(|hop| hop.weight)
+                .cloned()
+        };
+        for item in eligible {
+            if scant.contains(&item.id)
+                && let Some(hop) = strongest(item)
+            {
+                *item = mark_restated(item.clone(), &hop);
+            }
+        }
+
         let mut restated = Vec::new();
         let mut still_rejected = Vec::new();
         for (item, terms) in rejected {
             let current =
                 self.context.temporal_state(&item) == CandidateTemporalState::CurrentOrUnspecified;
-            let hop = answer_context_refs(&item)
-                .iter()
-                .filter_map(|item_ref| equivalents.get(item_ref))
-                .max_by_key(|hop| hop.weight)
-                .cloned();
-            match hop {
+            match strongest(&item) {
                 Some(hop) if current => restated.push((hop, item)),
                 _ => still_rejected.push((item, terms)),
             }
@@ -1479,6 +1518,7 @@ mod tests {
             prepared_cache: None,
             head_window: HEAD_WINDOW,
             clause_focus: false,
+            open: false,
             context: AnswerRecallContext {
                 details_by_ref: BTreeMap::new(),
                 relationships_by_ref: BTreeMap::from([(
@@ -2205,6 +2245,7 @@ mod tests {
             prepared_cache: None,
             head_window: HEAD_WINDOW,
             clause_focus: false,
+            open: false,
             context,
             bridge: &SILENT_BRIDGE,
         };
@@ -2701,6 +2742,7 @@ mod tests {
             prepared_cache: None,
             head_window: HEAD_WINDOW,
             clause_focus: false,
+            open: false,
             context: AnswerRecallContext::default(),
             bridge,
         }
@@ -3024,6 +3066,41 @@ mod tests {
         );
 
         assert!(ranked.is_empty());
+    }
+
+    #[test]
+    fn an_open_reading_reaches_a_memory_that_shares_only_a_common_word() {
+        let memories = || {
+            vec![
+                claim_ev(
+                    "gala",
+                    "claim:gala",
+                    "The charity gala raised money for the shelter.",
+                ),
+                claim_ev(
+                    "run",
+                    "claim:run",
+                    "I ran the charity marathon in the rain.",
+                ),
+                claim_ev("bake", "claim:bake", "The charity bake sale was on Sunday."),
+                claim_ev("cat", "claim:cat", "The cat slept all afternoon."),
+            ]
+        };
+        let question = "How much did the gala raise for the shelter charity?";
+        let ids = |ranker: AnswerEvidenceRanker<'_>| {
+            ranker
+                .rank(question, MemoryAnswerPolicy::BestEffort, memories())
+                .into_iter()
+                .map(|item| item.id)
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(ids(AnswerEvidenceRanker::default()), ["detail:gala"]);
+        let open = ids(AnswerEvidenceRanker::default()
+            .reading_for(MemoryAnswerPolicy::BestEffort, HEAD_WINDOW));
+        assert_eq!(open[0], "detail:gala");
+        assert_eq!(open.len(), 3, "nothing in common stays out: {open:?}");
+        assert!(!open.contains(&"detail:cat".to_string()));
     }
 
     #[test]
