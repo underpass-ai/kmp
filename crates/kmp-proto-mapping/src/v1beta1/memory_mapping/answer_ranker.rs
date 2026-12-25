@@ -14,7 +14,8 @@ use super::answer_recall_context::AnswerRecallContext;
 use super::answer_selection::{
     REACHED_BY_ASSOCIATION, answer_context_refs, diversify_candidates, mark_anchor_rescued,
     mark_bridged, mark_reached, mark_reached_by, mark_restated, prioritize_distinct_claims,
-    stable_evidence_key, was_reached_along_a_lifecycle, was_reached_indirectly,
+    stable_evidence_key, was_among_the_nearest, was_reached_along_a_lifecycle,
+    was_reached_indirectly,
 };
 use super::ask_gate::AskGate;
 use super::bridged_key::BridgedKey;
@@ -192,7 +193,10 @@ impl<'a> AnswerEvidenceRanker<'a> {
         use sha2::{Digest, Sha256};
         let mut seen = BTreeSet::new();
         let mut pool = Vec::new();
-        for item in ranked.iter().chain(candidates.iter()) {
+        // The nearest leads are what is shown when nothing answers, not an
+        // order the words gave: the judge reads them where it always did.
+        let ordered = ranked.iter().filter(|item| !was_among_the_nearest(item));
+        for item in ordered.chain(candidates.iter()) {
             if pool.len() >= limit {
                 break;
             }
