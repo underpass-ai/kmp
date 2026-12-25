@@ -11,6 +11,9 @@ pub(super) struct TopKSelection {
     pub(super) candidates: BTreeSet<String>,
     pub(super) unread: Option<RankPrefix>,
     pub(super) unread_bridged: Option<i64>,
+    /// The best rank prefix left unread among those no reading can find
+    /// eligible: they are shown only when nothing answers, as its nearest.
+    pub(super) unread_lead: Option<RankPrefix>,
     /// How many carriers of a bridged word it reads.
     pub(super) bridged_read: usize,
 }
@@ -22,12 +25,13 @@ impl TopKSelection {
             candidates,
             unread: None,
             unread_bridged: None,
+            unread_lead: None,
             bridged_read: 0,
         }
     }
 
     /// Whether this round reads every candidate left: the last one.
     pub(super) fn reads_everything(&self) -> bool {
-        self.unread.is_none() && self.unread_bridged.is_none()
+        self.unread.is_none() && self.unread_bridged.is_none() && self.unread_lead.is_none()
     }
 }

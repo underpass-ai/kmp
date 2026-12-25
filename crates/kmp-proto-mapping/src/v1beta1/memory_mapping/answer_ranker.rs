@@ -34,6 +34,7 @@ use super::lifecycle_anchors::LifecycleAnchors;
 use super::lifecycle_rescue::LifecycleRescue;
 use super::memory_lifecycle::MemoryLifecycle;
 use super::morphology::Morphology;
+use super::nearest_leads::{MAX_NEAREST_LEADS, NearestLeads};
 use super::question_contract::QuestionContract;
 use super::question_intent::QuestionIntent;
 use super::question_time::QuestionTime;
@@ -618,6 +619,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             }
         }
 
+        let unanswered = candidates.is_empty();
         candidates.sort_by(|left, right| {
             right
                 .relevance
@@ -669,6 +671,21 @@ impl<'a> AnswerEvidenceRanker<'a> {
             strict: strict_focus.as_ref().filter(|_| self.expansion_focus),
         }
         .rescue(rejected);
+        // Nothing answers: the nearest of what the focus refused are shown
+        // for what they are, after what every rescue brings.
+        let nearest = match &strict_focus {
+            Some(strict) if unanswered => NearestLeads {
+                context: &self.context,
+                question,
+                question_terms,
+                strict,
+                facet_kinds,
+                lexicon,
+                intent: &intent,
+            }
+            .read(&rejected),
+            _ => Vec::new(),
+        };
         let (associated, rejected) = self.associated_candidates(rejected, lexicon);
         let (bridged, rejected) = self.bridged_candidates(rejected, lexicon);
         let rejected = rejected.into_iter().map(|(item, _)| item).collect();
@@ -679,6 +696,16 @@ impl<'a> AnswerEvidenceRanker<'a> {
         answer.extend(reached);
         answer.extend(associated);
         answer.extend(bridged);
+        let rescued = answer
+            .iter()
+            .map(|item| item.id.clone())
+            .collect::<BTreeSet<_>>();
+        answer.extend(
+            nearest
+                .into_iter()
+                .filter(|item| !rescued.contains(&item.id))
+                .take(MAX_NEAREST_LEADS),
+        );
         let head = answer.len();
         answer.extend(
             tail.into_iter()
@@ -1334,7 +1361,7 @@ mod tests {
 
     use super::super::answer_selection::{
         BRIDGED_TERMS_KEY, MATCHED_VIA_KEY, REACHED_BY_BRIDGE, REACHED_BY_KEY, RESTATED_FROM_KEY,
-        RESTATED_VIA_KEY, SUMMARY_TERMS_KEY, was_reached_indirectly,
+        RESTATED_VIA_KEY, SUMMARY_TERMS_KEY, was_among_the_nearest, was_reached_indirectly,
     };
     use super::super::lexical_bridge::tests::spanish_english_toy;
     use super::super::morphology::Morphology;
@@ -2271,6 +2298,61 @@ mod tests {
         );
     }
 
+    /// Whether a strict reading left the question unanswered: what it carries
+    /// at most is the nearest it refused.
+    fn answers_nothing(ranked: &[MemoryEvidence]) -> bool {
+        ranked.iter().all(was_reached_indirectly)
+    }
+
+    #[test]
+    fn what_a_question_nearly_reached_is_shown_and_never_answers() {
+        let question = "Which sqlite engine replaced the previous store in March?";
+        let near = (0..12)
+            .map(|n| {
+                claim_ev(
+                    &format!("near{n}"),
+                    "claim:adr",
+                    &format!("the previous sqlite engine of node {n}"),
+                )
+            })
+            .chain(
+                (0..60).map(|n| claim_ev(&format!("far{n}"), "claim:adr", "lunch with the team")),
+            )
+            .collect::<Vec<_>>();
+        let strict = AnswerEvidenceRanker::default().rank(
+            question,
+            MemoryAnswerPolicy::EvidenceOrUnknown,
+            near.clone(),
+        );
+
+        assert!(answers_nothing(&strict));
+        let nearest = strict
+            .iter()
+            .filter(|item| was_among_the_nearest(item))
+            .collect::<Vec<_>>();
+        assert_eq!(nearest.len(), 8, "{strict:?}");
+        assert!(
+            strict
+                .iter()
+                .all(|item| !item.text.contains("lunch") && !item.id.ends_with("long"))
+        );
+
+        // One memory that answers, and nothing stands in for an answer.
+        let mut answered = near;
+        answered.push(claim_ev(
+            "answer",
+            "claim:adr",
+            "sqlite engine replaced the previous store in March",
+        ));
+        let ranked = AnswerEvidenceRanker::default().rank(
+            question,
+            MemoryAnswerPolicy::EvidenceOrUnknown,
+            answered,
+        );
+        assert!(ranked[0].id.ends_with("answer"));
+        assert!(!ranked.iter().any(was_among_the_nearest));
+    }
+
     #[test]
     fn structural_bundle_relationships_never_supply_answer_vocabulary() {
         let ranker = ranker_from_relationship(
@@ -2284,7 +2366,7 @@ mod tests {
             vec![claim_ev("weak", "claim:adr", "sqlite engine documentation")],
         );
 
-        assert!(ranked.is_empty());
+        assert!(answers_nothing(&ranked));
         assert!(ranker.context.relationships_by_ref.is_empty());
     }
 
@@ -2302,7 +2384,7 @@ mod tests {
             vec![claim_ev("weak", "claim:adr", "sqlite engine documentation")],
         );
 
-        assert!(ranked.is_empty());
+        assert!(answers_nothing(&ranked));
         assert!(
             ranker.context.relationships_by_ref["claim:adr"][0]
                 .why_terms
@@ -2381,7 +2463,7 @@ mod tests {
             )],
         );
 
-        assert!(ranked.is_empty());
+        assert!(answers_nothing(&ranked));
     }
 
     #[test]
@@ -2419,7 +2501,7 @@ mod tests {
             let ranked =
                 AnswerEvidenceRanker::default().rank(question, policy, vec![contextual.clone()]);
             assert!(
-                ranked.is_empty(),
+                answers_nothing(&ranked),
                 "strict policy {policy:?} answered from context alone"
             );
         }
@@ -2507,7 +2589,7 @@ mod tests {
             )],
         );
 
-        assert!(ranked.is_empty());
+        assert!(answers_nothing(&ranked));
     }
 
     #[test]

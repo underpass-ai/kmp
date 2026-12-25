@@ -23,6 +23,9 @@ pub(super) const REACHED_BY_BRIDGE: &str = "bridge";
 /// `updates_state`) from a memory the question matched: the current head of
 /// a replaced memory, or, for a question about history, the chain.
 pub(super) const REACHED_BY_LIFECYCLE: &str = "lifecycle";
+/// Among the nearest to a question no memory answered: it states some of the
+/// question's words and too few of its concepts. Proof, never the answer.
+pub(super) const REACHED_BY_NEAREST: &str = "nearest";
 /// Reached only through the expansions a writer proposed and a judge
 /// accepted (questions, paraphrases, keys in the other language), with the
 /// question's words they supplied. Cited by the memory's own text.
@@ -296,6 +299,11 @@ pub(super) fn is_retrieval_provenance(key: &str) -> bool {
 /// words — a proven relation, this memory's own vocabulary, or the table.
 pub(super) fn was_reached_indirectly(item: &MemoryEvidence) -> bool {
     item.metadata.contains_key(REACHED_BY_KEY)
+}
+
+/// Whether a candidate stands in for an answer nothing gave.
+pub(super) fn was_among_the_nearest(item: &MemoryEvidence) -> bool {
+    item.metadata.get(REACHED_BY_KEY).map(String::as_str) == Some(REACHED_BY_NEAREST)
 }
 
 /// Whether a candidate arrived along a declared lifecycle.

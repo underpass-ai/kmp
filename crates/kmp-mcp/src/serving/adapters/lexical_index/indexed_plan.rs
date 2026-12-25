@@ -255,11 +255,14 @@ impl IndexedPlan {
     /// could find eligible, ties at both cuts included, so an unread
     /// candidate always ranks strictly below every one read with a lower
     /// prefix, or is ranked by nobody, and an unread carrier scores no more
-    /// than the best carrier left unread.
+    /// than the best carrier left unread. The best `lead_limit` of those no
+    /// reading can find eligible are read the same way: the nearest leads of
+    /// a question nothing answers.
     pub(super) fn select(
         &self,
         limit: usize,
         bridged_limit: usize,
+        lead_limit: usize,
     ) -> Result<TopKSelection, &'static str> {
         let selection = match &self.prefixes {
             None => TopKSelection::everything(self.candidates.clone()),
@@ -298,9 +301,26 @@ impl IndexedPlan {
                 let mut unread = None;
                 let mut taken = 0usize;
                 let mut last = None;
-                for (prefix, doc) in prefixes.ordered() {
+                let mut unread_lead = None;
+                let mut leads = 0usize;
+                let mut last_lead = None;
+                let ordered = prefixes.ordered();
+                for (prefix, doc) in &ordered {
+                    if chosen.contains(doc) || !prefixes.cannot_answer(doc) {
+                        continue;
+                    }
+                    if leads < lead_limit || (leads > 0 && last_lead == Some(*prefix)) {
+                        chosen.insert(doc.clone());
+                        leads += 1;
+                        last_lead = Some(*prefix);
+                    } else {
+                        unread_lead = Some(*prefix);
+                        break;
+                    }
+                }
+                for (prefix, doc) in ordered {
                     // What top-k must read is read; what no reading can
-                    // find eligible is neither read nor waited for.
+                    // find eligible is read only as a lead.
                     if chosen.contains(&doc) || prefixes.cannot_answer(&doc) {
                         continue;
                     }
@@ -321,6 +341,7 @@ impl IndexedPlan {
                     candidates: chosen,
                     unread,
                     unread_bridged,
+                    unread_lead,
                     bridged_read,
                 }
             }

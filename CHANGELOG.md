@@ -17,6 +17,15 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- `kmp_ask` no longer leaves an unanswered question with nothing to go on.
+  When no memory states enough of the question to answer it, up to eight of the
+  nearest come in `proof.evidence` marked `reached_by=nearest`, after what the
+  other routes brought. They are proof to read and never the answer: the answer
+  stays UNKNOWN. One longer than 4,096 bytes is passed over, so the leads share
+  a page. A question that used to answer `no_candidates` with such a memory in
+  the store now says `no_bearing`. On 90 LongMemEval questions the passages
+  needed are among the first five 57 % of the time instead of 54 %, and KMP
+  says UNKNOWN exactly as often.
 - `kmp_wake` pages labels that name one memory each (run ids and the like: one
   entry, under a key mostly made of such values) after everything else, so a
   page spends its room on memories first. No label is dropped or hidden.

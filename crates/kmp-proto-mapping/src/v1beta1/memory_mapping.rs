@@ -106,6 +106,7 @@ mod lifecycle_rescue_tests;
 mod memory_catalog;
 mod memory_lifecycle;
 mod morphology;
+mod nearest_leads;
 mod pair_scope;
 mod partner_shortlist;
 mod paths_proposals;
