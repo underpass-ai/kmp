@@ -26,7 +26,10 @@ Detailed notes from the early release cycle remain available in the
   or kept out by it, and UNKNOWN comes as often as before. Label the turns of
   one conversation, or the steps of one run, with a value of their own to use
   it; a store whose labels hold everything, and an ask that names an
-  identifier, answer as before. @@NUM@@
+  identifier, answer as before. With their sessions labelled, the passages
+  needed are among the first five 55 % of the time instead of 51 % (LoCoMo,
+  1,536 questions) and 58 % instead of 55 % (LongMemEval, 500). On LoCoMo the
+  needed one is the very first slightly less often, 29 % instead of 30 %.
 - `kmp_ask` no longer leaves an unanswered question with nothing to go on.
   When no memory states enough of the question to answer it, up to eight of the
   nearest come in `proof.evidence` marked `reached_by=nearest`, after what the
