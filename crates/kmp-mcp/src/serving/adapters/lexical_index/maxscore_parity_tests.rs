@@ -114,14 +114,45 @@ fn sentence(draw: &mut Draw, index: usize, spanish: usize) -> String {
     format!("Entry {index}: {}.", words.join(" "))
 }
 
+/// A name of two words, one of `names`.
+fn person(index: usize) -> String {
+    const GIVEN: [&str; 7] = ["Ada", "Bruno", "Carla", "Dario", "Elsa", "Fabio", "Greta"];
+    const FAMILY: [&str; 9] = [
+        "Alba", "Bosch", "Conde", "Duarte", "Egea", "Ferrer", "Gallo", "Haro", "Ibarra",
+    ];
+    format!(
+        "{} {}",
+        GIVEN[index % GIVEN.len()],
+        FAMILY[(index / GIVEN.len()) % FAMILY.len()]
+    )
+}
+
+/// The sentence of a memory about one of `names` people, who met another:
+/// a chain of names the question's words do not follow.
+fn named(draw: &mut Draw, sentence: String, names: usize) -> String {
+    if names == 0 {
+        return sentence;
+    }
+    let (subject, other) = (person(draw.below(names)), person(draw.below(names)));
+    format!("{subject} met {other}. {sentence}")
+}
+
 /// A randomized about: memories, supports between them, a replacement and
 /// an expiry, written in two batches; one memory in `spanish` says a word
 /// in Spanish.
-async fn seed(server: &KernelMcpServer, draw: &mut Draw, memories: usize, spanish: usize) {
+async fn seed(
+    server: &KernelMcpServer,
+    draw: &mut Draw,
+    memories: usize,
+    spanish: usize,
+    names: usize,
+) {
     let first = (0..memories)
         .map(|index| {
+            let said = sentence(draw, index, spanish);
+            let said = named(draw, said, names);
             let mut memory = json!({"id":format!("m{index}"),"kind":"observation",
-                "summary":sentence(draw, index, spanish),
+                "summary":said,
                 "evidence":format!("Log {index}: {}", sentence(draw, index + memories, spanish))});
             if draw.below(15) == 0 {
                 memory["valid_from"] = json!(AT);
@@ -142,10 +173,12 @@ async fn seed(server: &KernelMcpServer, draw: &mut Draw, memories: usize, spanis
                 1 => ("depends_on", "causal"),
                 _ => ("supports", "evidential"),
             };
+            let said = sentence(draw, index + 2 * memories, spanish);
+            let said = named(draw, said, names);
             // A relation's words count toward a strict focus (P14's reach):
             // they name words the questions ask for.
             json!({"id":format!("later{index}"),"kind":"decision",
-                "summary":sentence(draw, index + 2 * memories, spanish),
+                "summary":said,
                 "evidence":format!("Order {index} follows up."),
                 "connect_to":[{"ref":refs[format!("m{target}")],"rel":rel,"class":class,
                     "why":format!("Follow-up {index} of entry {target}: the {} {}.",
@@ -195,8 +228,9 @@ async fn assert_pruned_asks_equal_the_about(
     seed_value: u64,
     memories: usize,
     spanish: usize,
+    names: usize,
     bridge: LexicalBridge,
-) -> (usize, usize, usize) {
+) -> (usize, usize, usize, usize) {
     let mut draw = Draw(seed_value);
     let directory = tempfile::tempdir().expect("store");
     seed(
@@ -204,6 +238,7 @@ async fn assert_pruned_asks_equal_the_about(
         &mut draw,
         memories,
         spanish,
+        names,
     )
     .await;
     let kernel = EmbeddedKernel::open(directory.path()).expect("kernel");
@@ -214,7 +249,7 @@ async fn assert_pruned_asks_equal_the_about(
     let sidecar =
         LexicalSidecar::open(directory.path(), LexicalIndexMode::On, limits).with_maxscore(true);
     let service = kernel.service();
-    let (mut asks, mut pruned, mut lazy, mut led) = (0, 0, 0, 0);
+    let (mut asks, mut pruned, mut lazy, mut led, mut walked) = (0, 0, 0, 0, 0);
     for round in 0..10 {
         // The last two ask of words no memory holds together: nothing
         // answers, and the nearest stand in.
@@ -239,6 +274,15 @@ async fn assert_pruned_asks_equal_the_about(
                 "{} in {}?",
                 question.trim_end_matches('?'),
                 draw.pick(&ANCHORS)
+            )
+        } else {
+            question
+        };
+        let question = if names > 0 {
+            format!(
+                "{} for {}?",
+                question.trim_end_matches('?'),
+                person(draw.below(names))
             )
         } else {
             question
@@ -306,6 +350,15 @@ async fn assert_pruned_asks_equal_the_about(
                 &TemporalSelection::Frontier,
             )
             .expect("about answer");
+            let by_name = |key: &str| {
+                about.proof.as_ref().is_some_and(|proof| {
+                    proof
+                        .evidence
+                        .iter()
+                        .any(|item| item.metadata.get(key).map(String::as_str) == Some("name"))
+                })
+            };
+            walked += usize::from(by_name("reached_by") || by_name("raised_by"));
             assert_eq!(
                 indexed, about,
                 "{question} ({policy:?}, depth {depth}, tail {tail})"
@@ -313,26 +366,38 @@ async fn assert_pruned_asks_equal_the_about(
         }
     }
     assert!(asks >= 16, "{asks} asks answered from the index");
-    (pruned, lazy, led)
+    (pruned, lazy, led, walked)
+}
+
+/// Names lead an ask past the candidates its postings reached; the index
+/// then reads them too and answers as the whole about does.
+#[tokio::test]
+async fn an_ask_that_follows_names_answers_as_the_whole_about() {
+    for (seed, memories, names) in [(23, 90, 30), (29, 260, 60)] {
+        let (_, _, _, walked) =
+            assert_pruned_asks_equal_the_about(seed, memories, 6, names, LexicalBridge::none())
+                .await;
+        assert!(walked > 0, "no ask followed a name (seed {seed})");
+    }
 }
 
 #[tokio::test]
 async fn maxscore_and_top_k_answer_as_the_whole_about_on_randomized_stores() {
     let (mut pruned, mut lazy, mut led) = (0, 0, 0);
     for (seed, memories) in [(7, 90), (11, 260)] {
-        let (p, l, near) =
-            assert_pruned_asks_equal_the_about(seed, memories, 6, LexicalBridge::none()).await;
+        let (p, l, near, _) =
+            assert_pruned_asks_equal_the_about(seed, memories, 6, 0, LexicalBridge::none()).await;
         pruned += p;
         lazy += l;
         led += near;
     }
     let bytes = std::fs::read(shipped_bridge()).expect("the shipped table is committed");
     let bridge = LexicalBridge::from_owned_bytes(bytes).expect("table");
-    let (p, l, near) = assert_pruned_asks_equal_the_about(13, 90, 6, bridge.clone()).await;
+    let (p, l, near, _) = assert_pruned_asks_equal_the_about(13, 90, 6, 0, bridge.clone()).await;
     // Many carriers of a bridged word, more than top-k reads at first for
     // the bridged rescue: half the memories say a word in Spanish, some of
     // them replaced or expired, with ties in their scores.
-    let (bp, bl, bnear) = assert_pruned_asks_equal_the_about(19, 260, 2, bridge).await;
+    let (bp, bl, bnear, _) = assert_pruned_asks_equal_the_about(19, 260, 2, 0, bridge).await;
     assert!(pruned + p + bp > 0, "the floor left nothing unread");
     assert!(led + near + bnear > 0, "no question was left to its leads");
     assert!(lazy + l > 0, "top-k never read fewer than the floor left");
@@ -383,7 +448,7 @@ async fn lazy_pages_concatenate_to_the_exhaustive_ranking() {
     )
     .expect("index limits");
     let off = server(directory.path(), LexicalIndexMode::Off);
-    seed(&off, &mut draw, 260, 6).await;
+    seed(&off, &mut draw, 260, 6, 0).await;
     let on = server(directory.path(), LexicalIndexMode::On);
     let (mut pages, mut deep) = (0, 0);
     for _ in 0..4 {

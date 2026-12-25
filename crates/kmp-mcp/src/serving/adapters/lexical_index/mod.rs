@@ -29,6 +29,7 @@ pub(crate) mod shadow_report;
 mod shadow_scope;
 mod sidecar_candidates;
 mod sidecar_meta;
+mod sidecar_names;
 mod sqlite_lexical_sidecar;
 mod term_postings;
 mod top_k_selection;

@@ -186,6 +186,7 @@ impl IndexedPlan {
             rows: Some(std::sync::Arc::clone(&rows)),
             seeds: seeds_read,
             rescues: Default::default(),
+            names: Default::default(),
         };
         let read = rows.as_ref();
         // Top-k (P14): each candidate's rank prefix, and what is always read.
@@ -243,6 +244,23 @@ impl IndexedPlan {
         }))
     }
 
+    /// The entries whose own text ranks best on the prefix alone: about where
+    /// the ranking will start following names.
+    pub(super) fn best_entries(&self) -> Vec<String> {
+        const BEST: usize = 10;
+        self.prefixes
+            .iter()
+            .flat_map(|prefixes| {
+                prefixes
+                    .ordered()
+                    .into_iter()
+                    .filter(|(_, doc)| doc.starts_with("entry:") && !prefixes.cannot_answer(doc))
+            })
+            .map(|(_, doc)| doc)
+            .take(BEST)
+            .collect()
+    }
+
     /// The candidates to read for a ranking carried `limit` eligible
     /// candidates deep and a bridged rescue `bridged_limit` carriers deep,
     /// with the best rank prefix and the best carrier's direct score left
@@ -258,16 +276,20 @@ impl IndexedPlan {
     /// than the best carrier left unread. The best `lead_limit` of those no
     /// reading can find eligible are read the same way: the nearest leads of
     /// a question nothing answers.
+    /// `named` is what the name walk of an earlier round asked for; it is
+    /// always read.
     pub(super) fn select(
         &self,
         limit: usize,
         bridged_limit: usize,
         lead_limit: usize,
+        named: &BTreeSet<String>,
     ) -> Result<TopKSelection, &'static str> {
         let selection = match &self.prefixes {
-            None => TopKSelection::everything(self.candidates.clone()),
+            None => TopKSelection::everything(self.candidates.union(named).cloned().collect()),
             Some(prefixes) => {
                 let mut chosen = self.must.clone();
+                chosen.extend(named.iter().cloned());
                 // A carrier's rescue is ordered by its direct score, the
                 // last part of its prefix.
                 let mut carriers = self

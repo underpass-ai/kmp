@@ -41,6 +41,7 @@ refuses unknown files inside `store/` (the same place the verdict book took).
 | `lex_node`, `lex_relation`, `lex_far` | what follows the ask's selection one write at a time: each reached node's hop and selection counters and language contribution, each kept relation's language contribution, the nodes one hop past the default depth |
 | `lex_clock` (P13) | per kept relation: its sequence, the latest instant it carries and its `valid_until`: the about's frontier and expiries, which an ask that reads only its candidates must still stand on |
 | `lex_vocab` (P13) | per about and word: how many candidates' texts carry it (the rows carry each text's words, row layout 4): the vocabulary the lexical bridge reads |
+| `lex_name`, `lex_name_df` | per about, name and entry: whether the entry says the name and whether it is about it (row layout 5); per name, how many entries hold it, say it and are about it, so a name too common to follow is known without reading its holders |
 | `lex_reach` (`LexicalReach`) | per about and candidate: every word its graph can lend a strict focus beyond its row: the words of the refs it supports, the details of its refs, and the explanatory relations the selection keeps at its refs (endpoints, type, evidence, rationale and motivation), less the words of its plain direct field |
 
 Every part is a residual of the ranker's own counts (`surface_counts`, shared by
@@ -82,11 +83,12 @@ reads the same while no node lies one hop past depth 2 (`lex_far` empty).
 - Every write is one transaction that first checks the position it read; a
   writer that lost the race writes nothing and follows again.
 - Opened unless `KMP_LEXICAL_INDEX=off`. It can be deleted any time: the next
-  ask of an about builds it again. The index version is `lexical-index-6`
+  ask of an about builds it again. The index version is `lexical-index-7`
   (P13's clocks and vocabulary; `-4` since «quién» and «con» became stop
   words; `-5` since a relation's clock no longer takes `valid_from` or an
   `occurred_at` it has nothing else beside as the about's present; `-6`
-  since every candidate carries its reach); a sidecar of another version is
+  since every candidate carries its reach; `-7` since every entry carries the
+  names it says); a sidecar of another version is
   emptied, so a sidecar written before `-6` builds itself again on the next
   ask, and a binary that predates `-6` (v0.27.1 writes `-4`) empties one
   written after it the same way; a store went new → v0.27.1 → new with every
@@ -250,6 +252,15 @@ whole admitted pool: no semantic retrieval, no remote re-ranking, no doubt band
    expansion fields) from its row rather than tokenizing it again: the row was
    read by the same `surface_counts`. A candidate without a row (a node the
    walk brought in) is read from its text as before.
+5. **Names.** When the question names something entries are about, the walk over
+   names (`name_walk.rs`) reads `lex_name` instead of the about's texts. The
+   entries it is likely to lead to are foreseen from the best row prefixes and
+   read with the parts; if the ranking wants others, one more round reads them,
+   and a store that moved between rounds sends the ask back to the about. A
+   whole-about ask reads the same names from its candidates and keeps them per
+   snapshot (`LexicalIndexCache::names`), so both answers are the same bytes.
+   Measured on MuSiQue's 200-question pool: 179 ms at p50 with names, 178
+   without.
 
 A question nothing answers shows its nearest leads (`nearest_leads.rs`), which
 no reading finds eligible, so top-k leaves them unread at first. When a round

@@ -38,7 +38,8 @@
       },
       "sections": {
         "proof.evidence": {
-          "core": "integer"
+          "core": "integer",
+          "returned_on_page": "integer"
         },
         "proof.path": {
           "excluded_by_detail": "integer",

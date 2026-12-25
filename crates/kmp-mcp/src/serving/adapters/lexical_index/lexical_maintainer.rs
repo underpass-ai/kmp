@@ -22,7 +22,7 @@ use super::working_set::WorkingSet;
 /// rebuilt rather than read with the frontier they stored.
 /// `-6`: every candidate carries its reach (`lex_reach`, P14), so sidecars
 /// written before are rebuilt to hold one.
-pub(super) const INDEX_VERSION: &str = "lexical-index-6";
+pub(super) const INDEX_VERSION: &str = "lexical-index-7";
 
 /// Keeps the sidecar at the end of the store's log (DESIGN L6).
 ///

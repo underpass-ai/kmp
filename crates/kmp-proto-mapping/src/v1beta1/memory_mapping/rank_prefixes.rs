@@ -5,7 +5,9 @@ use kmp_application::MemoryAnswerPolicy;
 use kmp_proto::v1beta1::AskResponse;
 
 use super::anchor_selection::AnchorSelection;
-use super::answer_selection::{RESTATED_FROM_KEY, was_among_the_nearest, was_reached_indirectly};
+use super::answer_selection::{
+    RAISED_BY_KEY, RESTATED_FROM_KEY, was_among_the_nearest, was_reached_indirectly,
+};
 use super::indexed_ask::IndexedAsk;
 use super::lexical_bridge::LexicalBridge;
 use super::lexical_collection::LexicalCollection;
@@ -260,7 +262,9 @@ impl RankPrefixes {
             .unwrap_or_default()
             .iter()
             .filter(|item| {
-                !was_reached_indirectly(item) && !item.metadata.contains_key(RESTATED_FROM_KEY)
+                !was_reached_indirectly(item)
+                    && !item.metadata.contains_key(RESTATED_FROM_KEY)
+                    && !item.metadata.contains_key(RAISED_BY_KEY)
             })
             .map(|item| item.id.as_str())
     }
@@ -309,7 +313,12 @@ impl RankPrefixes {
             .unwrap_or_default();
         let mut lowest: Option<RankPrefix> = None;
         for item in evidence {
-            if was_reached_indirectly(item) || item.metadata.contains_key(RESTATED_FROM_KEY) {
+            // What a name brought forward from the tail stands apart from
+            // the depth read: the names say so, and its read held it.
+            if was_reached_indirectly(item)
+                || item.metadata.contains_key(RESTATED_FROM_KEY)
+                || item.metadata.contains_key(RAISED_BY_KEY)
+            {
                 continue;
             }
             let Some(prefix) = self.prefix(&item.id) else {

@@ -4,7 +4,7 @@ use std::sync::Arc;
 use kmp_domain::{GraphNeighborhoodReader, PortError};
 use kmp_embedded::EmbeddedKernelStore;
 use kmp_proto_mapping::v1beta1::{
-    BridgedRescues, LexicalObservation, LexicalShadowWitness, RankPrefixes,
+    BridgedRescues, IndexedNames, LexicalObservation, LexicalShadowWitness, RankPrefixes,
 };
 
 use super::catch_up_report::CatchUpReport;
@@ -17,6 +17,7 @@ use super::parts_memo::PartsMemo;
 use super::shadow_comparison::ShadowComparison;
 use super::shadow_report::ShadowReport;
 pub(crate) use super::shadow_scope::ShadowScope;
+use super::sidecar_names::SidecarNames;
 use super::sqlite_lexical_sidecar::SqliteLexicalSidecar;
 use crate::serving::lexical_index_mode::LexicalIndexMode;
 
@@ -274,14 +275,25 @@ impl LexicalSidecar {
         // Every round reads at the same position: what one read, the next
         // need not read again.
         let memo = Arc::new(std::sync::Mutex::new(PartsMemo::default()));
+        let directory = Arc::new(SidecarNames::new(Arc::clone(&sidecar), &about));
+        let mut named = {
+            let (plan, directory) = (Arc::clone(&plan), Arc::clone(&directory));
+            let question = query.question.clone();
+            tokio::task::spawn_blocking(move || {
+                IndexedNames::foreseen(directory.as_ref(), &question, &plan.best_entries())
+            })
+            .await
+            .map_err(|error| error.to_string())??
+        };
         loop {
-            let selection = match plan.select(limit, bridged_limit, lead_limit) {
+            let selection = match plan.select(limit, bridged_limit, lead_limit, &named) {
                 Ok(selected) => selected,
                 Err(why) => return Ok(Err(why)),
             };
             let last = selection.reads_everything();
             let candidates = selection.candidates;
             let read = candidates.len();
+            let names = IndexedNames::new(directory.clone(), candidates.clone());
             // The round that reads every candidate left is the last one.
             if last && let Ok(mut kept) = memo.lock() {
                 kept.read_through = true;
@@ -325,6 +337,7 @@ impl LexicalSidecar {
             let rescues = BridgedRescues::default();
             let mut indexed = plan.indexed.clone();
             indexed.rescues = rescues.clone();
+            indexed.names = names.clone();
             let indexed_read = IndexedRead {
                 result,
                 indexed,
@@ -337,6 +350,13 @@ impl LexicalSidecar {
                 unanswerable: unanswerable.clone(),
             };
             let response = answer(&indexed_read)?;
+            if let Some(error) = names.failure() {
+                return Err(error);
+            }
+            // The names lead to candidates this round left unread.
+            let wanted = names.wanted();
+            let followed_names = wanted.is_empty();
+            named.extend(wanted);
             let ranked = plan
                 .prefixes
                 .as_ref()
@@ -350,7 +370,18 @@ impl LexicalSidecar {
                 .prefixes
                 .as_ref()
                 .is_none_or(|prefixes| prefixes.leads_certified(&response, selection.unread_lead));
-            if ranked && rescued && led {
+            if ranked && rescued && led && followed_names {
+                // The names were read after the parts; the index moves only
+                // behind the store, so a store that stands says both agree.
+                if directory.was_asked()
+                    && store
+                        .read_points(|reads| reads.last_event_sequence())
+                        .await
+                        .map_err(|error| error.to_string())?
+                        != position
+                {
+                    return Ok(Err("the store moved"));
+                }
                 return Ok(Ok((indexed_read, response)));
             }
             if !ranked {

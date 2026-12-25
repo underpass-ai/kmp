@@ -26,6 +26,12 @@ pub(super) const REACHED_BY_LIFECYCLE: &str = "lifecycle";
 /// Among the nearest to a question no memory answered: it states some of the
 /// question's words and too few of its concepts. Proof, never the answer.
 pub(super) const REACHED_BY_NEAREST: &str = "nearest";
+/// Reached because the question names something this memory is about, or
+/// that leads to it from memory to memory; `reached_via` is the name.
+pub(super) const REACHED_BY_NAME: &str = "name";
+/// On a memory the question's words did match, brought forward from beyond
+/// the ranking's head by a name, and the name. It can still be cited.
+pub(super) const RAISED_BY_KEY: &str = "raised_by";
 /// Reached only through the expansions a writer proposed and a judge
 /// accepted (questions, paraphrases, keys in the other language), with the
 /// question's words they supplied. Cited by the memory's own text.
@@ -65,6 +71,8 @@ const RETRIEVAL_PROVENANCE_KEYS: &[&str] = &[
     "reached_from",
     "reached_via",
     "reached_hops",
+    RAISED_BY_KEY,
+    "raised_via",
     BRIDGED_TERMS_KEY,
     RESTATED_FROM_KEY,
     RESTATED_VIA_KEY,
@@ -218,6 +226,21 @@ pub(super) fn relation_signal_total(
 pub(super) fn mark_reached_by(mut item: MemoryEvidence, how: &str) -> MemoryEvidence {
     item.metadata
         .insert(REACHED_BY_KEY.to_string(), how.to_string());
+    item
+}
+
+pub(super) fn mark_reached_by_name(item: MemoryEvidence, name: &str) -> MemoryEvidence {
+    let mut item = mark_reached_by(item, REACHED_BY_NAME);
+    item.metadata
+        .insert("reached_via".to_string(), name.to_string());
+    item
+}
+
+pub(super) fn mark_raised_by_name(mut item: MemoryEvidence, name: &str) -> MemoryEvidence {
+    item.metadata
+        .insert(RAISED_BY_KEY.to_string(), REACHED_BY_NAME.to_string());
+    item.metadata
+        .insert("raised_via".to_string(), name.to_string());
     item
 }
 
