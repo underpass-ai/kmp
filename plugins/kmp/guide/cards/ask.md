@@ -17,7 +17,8 @@ settled; act on it once instead of asking again in other words:
   already in the question's words. Complete `projection.next_action` if present.
 - `unknown`: `unknown_reason` says what to do next.
   - `no_candidates`: nothing read here matched. Check the about; else say it is not stored.
-  - `no_bearing`: memories matched words, none answers. Re-ask only with a term the user gave.
+  - `no_bearing`: memories matched words, none answers. Read the `reached_by: nearest` ones:
+    if one settles it, cite it as what it says; else re-ask only with a term the user gave.
   - `anchor_absent_in_selection`: no memory read here names the identifier in `proof.missing`.
     Try its other spelling (`issue 188` for `#188`) or another about; never drop it.
   - `attribute_not_found`: memories name the identifier but not `proof.missing` beside it:

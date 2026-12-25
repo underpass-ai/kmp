@@ -262,6 +262,12 @@ whole admitted pool: no semantic retrieval, no remote re-ranking, no doubt band
    Measured on MuSiQue's 200-question pool: 179 ms at p50 with names, 178
    without.
 
+A question nothing answers shows its nearest leads (`nearest_leads.rs`), which
+no reading finds eligible, so top-k leaves them unread at first. When a round
+finds nothing that answers, one more reads the best of them by rank prefix,
+until the eight shown rank strictly above every one left unread
+(`RankPrefixes::leads_certified`).
+
 Everything else reads the about as before and says why at debug
 (`kmp_lexical_answer`, `answered = false`, `reason`): another clock, several
 abouts, dimensions, a shallower depth, nodes past the indexed depth, a store

@@ -28,6 +28,9 @@ const TOP_K_SLACK: usize = 16;
 /// Carriers of a bridged word top-k reads at first for the bridged rescue,
 /// which takes at most three of those a ranking rejects (P14).
 const BRIDGED_FIRST_READ: usize = 16;
+/// How many of the refused a question nothing answered reads for its nearest
+/// leads at first: the eight shown, and room for those that no longer stand.
+const LEADS_FIRST_READ: usize = 16;
 
 /// How many candidates past those top-k must read the next round reads,
 /// after a round that did not certify its answer: four times as many, or,
@@ -267,6 +270,8 @@ impl LexicalSidecar {
             .flatten();
         let mut limit = self.limits.head_window + depth + TOP_K_SLACK;
         let mut bridged_limit = BRIDGED_FIRST_READ;
+        // Leads are read only once a round found nothing that answers.
+        let mut lead_limit = 0;
         // Every round reads at the same position: what one read, the next
         // need not read again.
         let memo = Arc::new(std::sync::Mutex::new(PartsMemo::default()));
@@ -281,7 +286,7 @@ impl LexicalSidecar {
             .map_err(|error| error.to_string())??
         };
         loop {
-            let selection = match plan.select(limit, bridged_limit, &named) {
+            let selection = match plan.select(limit, bridged_limit, lead_limit, &named) {
                 Ok(selected) => selected,
                 Err(why) => return Ok(Err(why)),
             };
@@ -361,7 +366,11 @@ impl LexicalSidecar {
             let rescued = selection
                 .unread_bridged
                 .is_none_or(|unread| rescues.rank_above(unread));
-            if ranked && rescued && followed_names {
+            let led = plan
+                .prefixes
+                .as_ref()
+                .is_none_or(|prefixes| prefixes.leads_certified(&response, selection.unread_lead));
+            if ranked && rescued && led && followed_names {
                 // The names were read after the parts; the index moves only
                 // behind the store, so a store that stands says both agree.
                 if directory.was_asked()
@@ -382,6 +391,9 @@ impl LexicalSidecar {
                     response.more_ranked,
                     RankPrefixes::carried(&response),
                 );
+            }
+            if ranked && !led {
+                lead_limit = (lead_limit * 4).max(LEADS_FIRST_READ);
             }
             if !rescued {
                 bridged_limit = bridged_limit.max(selection.bridged_read).saturating_mul(4);

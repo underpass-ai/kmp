@@ -5,7 +5,9 @@ use kmp_application::MemoryAnswerPolicy;
 use kmp_proto::v1beta1::AskResponse;
 
 use super::anchor_selection::AnchorSelection;
-use super::answer_selection::{RAISED_BY_KEY, RESTATED_FROM_KEY, was_reached_indirectly};
+use super::answer_selection::{
+    RAISED_BY_KEY, RESTATED_FROM_KEY, was_among_the_nearest, was_reached_indirectly,
+};
 use super::indexed_ask::IndexedAsk;
 use super::lexical_bridge::LexicalBridge;
 use super::lexical_collection::LexicalCollection;
@@ -13,6 +15,7 @@ use super::lexical_reach::LexicalReach;
 use super::lexical_row::LexicalRow;
 use super::lexicon::Lexicon;
 use super::morphology::Morphology;
+use super::nearest_leads::MAX_NEAREST_LEADS;
 use super::question_contract::QuestionContract;
 use super::row_field::RowField;
 use super::search_terms::{
@@ -264,6 +267,31 @@ impl RankPrefixes {
                     && !item.metadata.contains_key(RAISED_BY_KEY)
             })
             .map(|item| item.id.as_str())
+    }
+
+    /// Whether `response` shows the nearest leads the whole about would, when
+    /// the best candidate no reading can find eligible that was left unread
+    /// has the prefix `unread` (`None`: none was). It does when a memory
+    /// answered, since no lead is shown then, and when every place was taken
+    /// by one that ranks strictly above it.
+    pub fn leads_certified(&self, response: &AskResponse, unread: Option<RankPrefix>) -> bool {
+        let Some(unread) = unread else {
+            return true;
+        };
+        if Self::carried(response) > 0 {
+            return true;
+        }
+        let leads = response
+            .proof
+            .iter()
+            .flat_map(|proof| &proof.evidence)
+            .filter(|item| was_among_the_nearest(item))
+            .map(|item| self.prefix(&item.id))
+            .collect::<Vec<_>>();
+        leads.len() == MAX_NEAREST_LEADS
+            && leads
+                .iter()
+                .all(|prefix| prefix.is_some_and(|prefix| unread < prefix))
     }
 
     /// Every candidate no reading of the question can find eligible.

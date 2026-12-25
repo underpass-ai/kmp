@@ -230,7 +230,7 @@ async fn assert_pruned_asks_equal_the_about(
     spanish: usize,
     names: usize,
     bridge: LexicalBridge,
-) -> (usize, usize, usize) {
+) -> (usize, usize, usize, usize) {
     let mut draw = Draw(seed_value);
     let directory = tempfile::tempdir().expect("store");
     seed(
@@ -249,9 +249,15 @@ async fn assert_pruned_asks_equal_the_about(
     let sidecar =
         LexicalSidecar::open(directory.path(), LexicalIndexMode::On, limits).with_maxscore(true);
     let service = kernel.service();
-    let (mut asks, mut pruned, mut lazy, mut walked) = (0, 0, 0, 0);
-    for round in 0..8 {
-        let question = question(&mut draw);
+    let (mut asks, mut pruned, mut lazy, mut led, mut walked) = (0, 0, 0, 0, 0);
+    for round in 0..10 {
+        // The last two ask of words no memory holds together: nothing
+        // answers, and the nearest stand in.
+        let question = if round < 8 {
+            question(&mut draw)
+        } else {
+            format!("what about the {}?", RARE.join(" "))
+        };
         // Every other question names an anchor the gate requires, and one
         // in four leans in no language (no function word: the table then
         // vouches for no focus concept).
@@ -325,6 +331,9 @@ async fn assert_pruned_asks_equal_the_about(
             asks += 1;
             pruned += usize::from(read.planned < read.reached);
             lazy += usize::from(read.candidates < read.planned);
+            led += usize::from(indexed.proof.iter().flat_map(|proof| &proof.evidence).any(
+                |item| item.metadata.get("reached_by").map(String::as_str) == Some("nearest"),
+            ));
             let whole = service
                 .ask_on_demand(query, kmp_application::RenderDemand::Skip)
                 .await
@@ -357,7 +366,7 @@ async fn assert_pruned_asks_equal_the_about(
         }
     }
     assert!(asks >= 16, "{asks} asks answered from the index");
-    (pruned, lazy, walked)
+    (pruned, lazy, led, walked)
 }
 
 /// Names lead an ask past the candidates its postings reached; the index
@@ -365,7 +374,7 @@ async fn assert_pruned_asks_equal_the_about(
 #[tokio::test]
 async fn an_ask_that_follows_names_answers_as_the_whole_about() {
     for (seed, memories, names) in [(23, 90, 30), (29, 260, 60)] {
-        let (_, _, walked) =
+        let (_, _, _, walked) =
             assert_pruned_asks_equal_the_about(seed, memories, 6, names, LexicalBridge::none())
                 .await;
         assert!(walked > 0, "no ask followed a name (seed {seed})");
@@ -374,21 +383,23 @@ async fn an_ask_that_follows_names_answers_as_the_whole_about() {
 
 #[tokio::test]
 async fn maxscore_and_top_k_answer_as_the_whole_about_on_randomized_stores() {
-    let (mut pruned, mut lazy) = (0, 0);
+    let (mut pruned, mut lazy, mut led) = (0, 0, 0);
     for (seed, memories) in [(7, 90), (11, 260)] {
-        let (p, l, _) =
+        let (p, l, near, _) =
             assert_pruned_asks_equal_the_about(seed, memories, 6, 0, LexicalBridge::none()).await;
         pruned += p;
         lazy += l;
+        led += near;
     }
     let bytes = std::fs::read(shipped_bridge()).expect("the shipped table is committed");
     let bridge = LexicalBridge::from_owned_bytes(bytes).expect("table");
-    let (p, l, _) = assert_pruned_asks_equal_the_about(13, 90, 6, 0, bridge.clone()).await;
+    let (p, l, near, _) = assert_pruned_asks_equal_the_about(13, 90, 6, 0, bridge.clone()).await;
     // Many carriers of a bridged word, more than top-k reads at first for
     // the bridged rescue: half the memories say a word in Spanish, some of
     // them replaced or expired, with ties in their scores.
-    let (bp, bl, _) = assert_pruned_asks_equal_the_about(19, 260, 2, 0, bridge).await;
+    let (bp, bl, bnear, _) = assert_pruned_asks_equal_the_about(19, 260, 2, 0, bridge).await;
     assert!(pruned + p + bp > 0, "the floor left nothing unread");
+    assert!(led + near + bnear > 0, "no question was left to its leads");
     assert!(lazy + l > 0, "top-k never read fewer than the floor left");
     assert!(
         bl > 0,
