@@ -16,6 +16,12 @@ Detailed notes from the early release cycle remain available in the
 - Error lines carry `error_code`, the code the caller got, so a write the store
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
+### Changed
+- A write no longer opens the node of every label its about holds: a canonical
+  label ref already names its key, and the catalogue is parsed once per write.
+  Writing one memory to an about with 1,000 one-off labels goes from 51 to
+  18 ms at p50; answers and stored records are unchanged.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added
