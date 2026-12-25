@@ -25,6 +25,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kmp_domain::PortError;
+use kmp_observability::{CallWait, CallWaits};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, config::DbConfig, params};
 
 use super::{
@@ -194,6 +195,7 @@ impl Engine for SqliteEngine {
 
     fn begin_write(&self) -> Result<Box<dyn WriteTx + '_>, PortError> {
         let connection = self.take_connection()?;
+        let _lock = CallWaits::begin(CallWait::StoreLock);
         // IMMEDIATE takes the write lock now, waiting up to BUSY_TIMEOUT for
         // another process to finish committing. A deferred BEGIN would take
         // it on the first write and could then be refused after reads were
@@ -980,6 +982,7 @@ impl WriteTx for SqliteWrite<'_> {
         self.ops().clear(table)
     }
     fn commit(self: Box<Self>) -> Result<(), PortError> {
+        let _commit = CallWaits::begin(CallWait::StoreCommit);
         // After COMMIT the connection is back in autocommit, so the pooled
         // drop that follows returns it clean instead of rolling anything back.
         self.connection.execute_batch("COMMIT").map_err(|error| {

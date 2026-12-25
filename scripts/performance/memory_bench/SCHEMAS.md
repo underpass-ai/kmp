@@ -1058,6 +1058,19 @@ error, `fields.event = "kmp_mcp_tool"`. Pre-existing fields (`kmp_move`, `backen
 |---|---|---|
 | `duration_us` | int | server-side duration of the tool call in µs (same clock as `duration_ms`) |
 
+Three more say what the call waited on that is not its own work. Each is wall-clock
+time in µs inside `duration_us`, waits of one kind that overlap count once, and a field is
+absent when the call never waited on it:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `judged_us` | int | waiting for the judge (Jev or its verdict book), up to its deadline |
+| `store_lock_us` | int | taking the embedded store's write lock, which another writer may hold |
+| `store_commit_us` | int | committing to the embedded store, which returns once the disk has the write |
+
+The kinds can overlap each other, and what is left is not all CPU: reads from disk, a
+commit-native bundle and the lexical sidecar's own file are not told apart.
+
 Call record mapping: `server_us = duration_us`, `server_ms = duration_ms`. A binary
 older than BT03 has no `duration_us`: `server_us = null` with an `absent` reason.
 
@@ -1076,6 +1089,7 @@ line and only when they apply (an absent field means "does not apply", never zer
 | `anchored` | bool | successful `kmp_ask` that carries its core | the anchored gate decided (exactly when `answer_status` is present); absent on a continuation page that does not restate the core |
 | `citations` | int | successful `kmp_ask`, `kmp_wake` | `proof.evidence` items on this page |
 | `citations_reached_by` | string | with `citations` | `name:count` per `reached_by`, sorted, comma-joined (`direct:3,semantic:1`); `direct` = no `reached_by` mark, `other` = a mark that is not a short snake_case label; empty with no citations |
+| `error_code` | enum | every error line | the `code` the caller got (`invalid_argument`, `not_found`, `conflict`, `retryable_conflict`, `unavailable`, `unknown_tool`, `backend_error`). `error_kind` is where the call stopped: `backend` includes what the store refused, such as a reused idempotency key |
 | `feedback_count` | int | error lines whose response carried `feedback[]` items with a `code` (a refused `kmp_write_memory`, an unknown argument, an expired continuation) | how many |
 | `feedback_codes` | string | with `feedback_count` | `CODE@field` per item in the order returned, comma-joined (`LABELS_REQUIRED@labels,SUMMARY_EN_REQUIRED@memories[2].summary_en`); `CODE` alone for a packet-wide item; a field segment that is not a lower-case name with `[n]` indexes is `?`, a code that is not `UPPER_SNAKE` is `OTHER`; at most 32 listed, then `+N`. Never the reason, action, allowed values or any argument value |
 

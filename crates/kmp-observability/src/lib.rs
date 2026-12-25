@@ -1,4 +1,6 @@
 mod buffered_quality_metrics_observer;
+mod call_wait;
+mod call_waits;
 mod client_label;
 mod embedded_telemetry_guard;
 mod fingerprint_salt;
@@ -26,6 +28,8 @@ use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing_subscriber::{EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt};
 
 pub use buffered_quality_metrics_observer::BufferedQualityMetricsObserver;
+pub use call_wait::CallWait;
+pub use call_waits::{CallWaitGuard, CallWaits};
 pub use client_label::{CLIENT_NAME_CHARS, CLIENT_VERSION_CHARS, client_label};
 pub use embedded_telemetry_guard::EmbeddedTelemetryGuard;
 pub use fingerprint_salt::{FingerprintSalt, TELEMETRY_SALT_FILE};

@@ -36,8 +36,7 @@ impl KernelMcpServer {
                     "kmp_relabel",
                     arguments,
                     ToolErrorKind::Validation,
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 return jsonrpc_result(id, tool_error_result("kmp_relabel", arguments, &error));
@@ -71,8 +70,7 @@ impl KernelMcpServer {
                     "kmp_relabel",
                     arguments,
                     ToolErrorKind::Backend,
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 jsonrpc_result(id, tool_error_result("kmp_relabel", arguments, &error))

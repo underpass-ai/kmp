@@ -3,6 +3,7 @@
 
 use std::time::Instant;
 
+use kmp_observability::CallWaits;
 use serde_json::Value;
 
 use super::write_retry;
@@ -114,7 +115,7 @@ impl KernelMcpServer {
             }),
             Some("tools/call") => match id {
                 Some(id) => Some(
-                    self.handle_tool_call(id, request.get("params"), session)
+                    CallWaits::scope(self.handle_tool_call(id, request.get("params"), session))
                         .await,
                 ),
                 None => None,
@@ -227,8 +228,7 @@ impl KernelMcpServer {
                 name,
                 arguments,
                 ToolErrorKind::Validation,
-                &error.message,
-                &error.feedback,
+                &error,
                 start.elapsed(),
             );
             return jsonrpc_result(id, tool_error_result(name, arguments, &error));
@@ -314,8 +314,7 @@ impl KernelMcpServer {
                 name,
                 arguments,
                 ToolErrorKind::Validation,
-                &error.message,
-                &error.feedback,
+                &error,
                 start.elapsed(),
             );
             return jsonrpc_result(id, tool_error_result(name, arguments, &error));
@@ -389,8 +388,7 @@ impl KernelMcpServer {
                     name,
                     arguments,
                     ToolErrorKind::Backend,
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 jsonrpc_result(
