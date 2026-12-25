@@ -17,7 +17,7 @@ container-tests = []
 [dependencies]
 
 [dev-dependencies]
-async-nats = "0.50.0"
+async-nats = "0.53.0"
 axum.workspace = true
 kmp-adapter-nats.workspace = true
 kmp-adapter-neo4j.workspace = true

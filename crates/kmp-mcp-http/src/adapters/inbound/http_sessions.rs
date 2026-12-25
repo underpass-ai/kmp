@@ -31,7 +31,7 @@ impl HttpSessions {
     /// request is then served in an anonymous session.
     pub fn open(&self, subject: &str) -> Option<(String, Arc<McpSession>)> {
         let mut bytes = [0u8; 16];
-        getrandom::getrandom(&mut bytes).ok()?;
+        getrandom::fill(&mut bytes).ok()?;
         let id: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
         let session = Arc::new(McpSession::new());
         let mut registry = self.inner.lock().ok()?;
