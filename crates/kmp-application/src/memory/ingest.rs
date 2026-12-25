@@ -144,7 +144,8 @@ fn resembling_labels(
         .map(|(kind, value)| (kind.as_str(), value.as_str()))
         .collect::<Vec<_>>();
     let mut found = Vec::new();
-    let mut registry = DimensionRegistry::new(about, existing)?;
+    // `namespaced_memory` has judged the catalogue by now.
+    let mut registry = DimensionRegistry::checked(about, existing);
     for dimension in &memory.dimensions {
         let value = registry.value(&dimension.kind, &dimension.id)?;
         let reference = registry.declare(&dimension.kind, &dimension.id)?;

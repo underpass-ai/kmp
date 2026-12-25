@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 ///
 /// - `exists`: the about's anchor exists (without it the about is new).
 /// - `dimensions`: every `memory_dimension` node the anchor holds
-///   (`has_dimension`), with its `dimension_kind` property when it has one.
+///   (`has_dimension`), with its `dimension_kind` when it has one. A
+///   canonical label ref names that kind itself.
 /// - `present_refs` / `absent_refs`: of the refs asked, those that stand one
 ///   hop from the anchor as existing nodes, and those that do not.
 /// - `sequence_frontiers`: for each coordinate asked, the highest sequence

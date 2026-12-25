@@ -2,7 +2,7 @@
 //! (DESIGN L6, write in O(delta)): the same answers the write used to take
 //! from the about's depth-1 neighbourhood, without materializing it.
 
-use kmp_domain::{MemoryWriteFacts, MemoryWriteFactsRequest, PortError};
+use kmp_domain::{MemoryDimensionIdentity, MemoryWriteFacts, MemoryWriteFactsRequest, PortError};
 
 use super::engine::{Key, ReadTx, Table};
 use std::borrow::Cow;
@@ -22,7 +22,10 @@ const LAST_TYPE: &str = "\u{10ffff}";
 /// - A ref stands one hop from the anchor when an edge from the anchor
 ///   reaches it (every edge endpoint is a stored node).
 /// - The dimensions are the `memory_dimension` nodes the anchor holds by
-///   `has_dimension`, which is how every dimension is projected.
+///   `has_dimension`, which is how every dimension is projected. A canonical
+///   label ref of this about names its kind and can be no other node, so it
+///   is answered from the edge alone: a write costs no node read per label
+///   the about holds. Any other target is read to learn what it is.
 /// - A coordinate's frontier is the highest sequence of the `contains_entry`
 ///   edges out of its scope whose explanation names the same dimension and
 ///   scope, which is where every coordinate is projected.
@@ -50,6 +53,12 @@ pub(super) fn read(
         let full = rows.len() == PAGE as usize;
         for ((_, target, relation), _) in rows {
             after = Some((target.clone(), relation));
+            if let Some(identity) = MemoryDimensionIdentity::resolve(about, &target) {
+                facts
+                    .dimensions
+                    .insert(target, Some(identity.key().to_string()));
+                continue;
+            }
             let Some(raw) = tx.get(Table::Nodes, Key::Str(&target))? else {
                 continue;
             };
@@ -153,3 +162,7 @@ impl StoredCoordinate<'_> {
             .transpose()
     }
 }
+
+#[cfg(test)]
+#[path = "memory_write_facts_read_tests.rs"]
+mod tests;
