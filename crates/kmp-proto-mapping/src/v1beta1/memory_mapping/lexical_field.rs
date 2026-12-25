@@ -155,14 +155,13 @@ impl LexicalField {
     }
 
     /// [`Self::score_weighted`] of a document read with its neighbours: a
-    /// term counts as said when the document says it or, for `share` of it,
+    /// term counts as said when the document says it or, for its share of it,
     /// a neighbour does (a noisy or), so what both say is not counted twice.
     pub(super) fn score_covered(
         &self,
         weights: &BTreeMap<String, f64>,
         document: &TermCounts,
-        neighbours: &[&TermCounts],
-        share: f64,
+        neighbours: &[(&TermCounts, f64)],
     ) -> f64 {
         if self.documents == 0 || self.average_length <= 0.0 {
             return 0.0;
@@ -177,7 +176,7 @@ impl LexicalField {
             .map(|(term, weight)| {
                 let unsaid = neighbours
                     .iter()
-                    .fold(1.0 - said(document, term), |unsaid, neighbour| {
+                    .fold(1.0 - said(document, term), |unsaid, (neighbour, share)| {
                         unsaid * (1.0 - share * said(neighbour, term))
                     });
                 weight * self.inverse_document_frequency(term) * (K1 + 1.0) * (1.0 - unsaid)

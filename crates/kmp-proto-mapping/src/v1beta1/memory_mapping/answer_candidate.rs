@@ -25,6 +25,8 @@ pub(super) struct AnswerCandidate {
     pub(super) searchable_terms: BTreeSet<String>,
     /// The words of its own text, counted.
     pub(super) words: TermCounts,
+    /// The reasons its links carry, one text each.
+    pub(super) reasons: Vec<TermCounts>,
     pub(super) stable_key: String,
     pub(super) item: MemoryEvidence,
     /// The question's search keys that reached this candidate through the
@@ -100,6 +102,11 @@ impl AnswerCandidate {
             relevance,
             searchable_terms: terms.searchable,
             words: terms.content_counts,
+            reasons: relations
+                .iter()
+                .map(|relation| relation.reason())
+                .filter(|reason| reason.length() > 0)
+                .collect(),
             stable_key: stable_evidence_key(&item),
             item,
             summary_supplied,

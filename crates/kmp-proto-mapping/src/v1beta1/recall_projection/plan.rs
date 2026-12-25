@@ -255,18 +255,19 @@ impl ProjectionPlan {
         // An ask keeps in its core only the supersessions that touch a cited
         // memory (`superseded_core`); the rest follow the ranked evidence. A
         // wake's markers stay core: its spine is the reading, not a citation.
-        let paged_superseded = if value.get("wake").is_none() {
-            let cited = cited_nodes(
+        let cited = value.get("wake").is_none().then(|| {
+            cited_nodes(
                 value
                     .pointer("/proof/evidence")
                     .and_then(Value::as_array)
                     .map(Vec::as_slice)
                     .unwrap_or_default(),
-            );
-            split_superseded(&mut value, &cited)
-        } else {
-            Vec::new()
-        };
+            )
+        });
+        let paged_superseded = cited
+            .as_ref()
+            .map(|cited| split_superseded(&mut value, cited))
+            .unwrap_or_default();
         for entry in paged_superseded {
             items.push(ProjectionItem::new(
                 Section::ProofSuperseded,
@@ -276,7 +277,7 @@ impl ProjectionPlan {
             ));
         }
         for relation in take_array(&mut value, &["proof", "path"]) {
-            let (min_detail, priority) = relation_priority(&relation);
+            let (min_detail, priority) = relation_priority(&relation, cited.as_ref());
             items.push(ProjectionItem::new(
                 Section::ProofPath,
                 relation,
@@ -349,7 +350,12 @@ impl ProjectionItem {
 /// relations.
 const AFTER_EVIDENCE_RELS: [&str; 4] = ["supports", "has_evidence", "records", "contains_entry"];
 
-fn relation_priority(relation: &Value) -> (Detail, u8) {
+/// Where a page places a hop. One that explains goes ahead of the evidence,
+/// but in an ask only when it touches a cited memory (`cited`): a hop
+/// between memories the page does not cite explains none of what it says, and
+/// a store rich in links would spend the page on them before the memories
+/// ranked next. Those follow the evidence, ahead of the paged supersessions.
+fn relation_priority(relation: &Value, cited: Option<&BTreeSet<String>>) -> (Detail, u8) {
     if relation.get("class").and_then(Value::as_str) == Some("structural") {
         return (Detail::Full, 80);
     }
@@ -359,9 +365,20 @@ fn relation_priority(relation: &Value) -> (Detail, u8) {
         .unwrap_or_default();
     if AFTER_EVIDENCE_RELS.contains(&rel) {
         (Detail::Balanced, 40)
+    } else if cited.is_some_and(|cited| !touches_cited(relation, cited)) {
+        (Detail::Balanced, 25)
     } else {
         (Detail::Compact, 10)
     }
+}
+
+fn touches_cited(relation: &Value, cited: &BTreeSet<String>) -> bool {
+    ["from", "to"].into_iter().any(|end| {
+        relation
+            .get(end)
+            .and_then(Value::as_str)
+            .is_some_and(|node| cited.contains(node))
+    })
 }
 
 /// Whether a page places this hop after the evidence

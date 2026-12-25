@@ -17,6 +17,21 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- `kmp_ask` reads a memory with the reasons written on its links. The why and
+  the evidence of an explanatory link now count, for four fifths of their
+  weight, as said by both memories it joins, so a question asked in the words
+  of the reason finds what the reason is about. It orders what the question
+  already reached and admits nothing: what is answered and what is `UNKNOWN`
+  do not move. On 387 LoCoMo questions whose store carries links written by an
+  agent that never saw the questions, the right memory is in the first five for
+  59.0% (49.9% before), and in the first ten for 66.3% (51.5%).
+- A page of `kmp_ask` gives its room to the memories before the links that do
+  not touch them. Every link with a why went ahead of the evidence, in
+  alphabetical order, so on a store rich in links the first page could carry
+  five memories and fifteen links, most of them about others. Now the links of
+  the cited memories come first, then the ranked memories, then the other
+  links. Nothing is dropped: they follow on later pages, and `detail:"compact"`
+  counts them as excluded by detail.
 - `kmp_ask` reads a short memory with what stands around it. A turn of a
   conversation often answers in words the question does not use, because the
   turn before it said them. The best 64 matches, and the nearest of an
