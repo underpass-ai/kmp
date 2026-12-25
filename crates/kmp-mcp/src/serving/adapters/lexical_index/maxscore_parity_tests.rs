@@ -161,8 +161,24 @@ async fn seed(
             memory
         })
         .collect::<Vec<_>>();
-    let written = write(server, packet("seed:first", AT, json!(first))).await;
-    let refs = &written["local_refs"];
+    // Written run by run, each under its own label: a stretch the ranker
+    // reads a memory among, but for the longest, which are none.
+    let mut refs = serde_json::Map::new();
+    let mut rest = first.as_slice();
+    while !rest.is_empty() {
+        let (run, after) = rest.split_at(rest.len().min(1 + draw.below(80)));
+        rest = after;
+        let name = format!("seed:run-{}", rest.len());
+        let mut packet = packet(&name, AT, json!(run));
+        packet["labels"]["agentic_process"] = json!([name]);
+        let written = write(server, packet).await;
+        refs.extend(
+            written["local_refs"]
+                .as_object()
+                .expect("the refs of a run")
+                .clone(),
+        );
+    }
     let later = (0..memories / 10)
         .map(|index| {
             let target = draw.below(memories);
@@ -180,7 +196,7 @@ async fn seed(
             json!({"id":format!("later{index}"),"kind":"decision",
                 "summary":said,
                 "evidence":format!("Order {index} follows up."),
-                "connect_to":[{"ref":refs[format!("m{target}")],"rel":rel,"class":class,
+                "connect_to":[{"ref":refs[&format!("m{target}")],"rel":rel,"class":class,
                     "why":format!("Follow-up {index} of entry {target}: the {} {}.",
                         draw.pick(&COMMON), draw.pick(&RARE)),
                     "evidence":format!("The order names the {}.", draw.pick(&RARE)),

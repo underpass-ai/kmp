@@ -24,7 +24,7 @@ import re
 from .public_corpus import CorpusAbout, CorpusEntry, PublicCorpus, evidence_question, iso, slug
 from .public_errors import CorpusError
 
-ADAPTER_VERSION = 'locomo.v1'
+ADAPTER_VERSION = 'locomo.v2'
 DATASET = 'locomo'
 FILE = 'locomo10.json'
 CORPUS = 'locomo'
@@ -76,7 +76,8 @@ def sample_about(sample):
             if turn.get('blip_caption'):
                 text += f' [shares an image: {turn["blip_caption"]}]'
             entries.append(CorpusEntry(ref, 'dialogue_turn', text, sequence, iso(moment),
-                                       {'session': str(number), 'speaker': turn['speaker']}))
+                                       {'session': str(number), 'speaker': turn['speaker']},
+                                       session=f'{about}:session{number}'))
     return CorpusAbout(about, tuple(entries))
 
 

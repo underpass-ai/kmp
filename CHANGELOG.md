@@ -17,6 +17,16 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- `kmp_ask` reads a short memory with what stands around it. A turn of a
+  conversation often answers in words the question does not use, because the
+  turn before it said them. The best 64 matches, and the nearest of an
+  unanswered question, are ordered again by what each says together with the
+  memories right before and after it under its narrowest label of 2 to 64
+  memories, and by that label as a whole. It only orders: no memory is let in
+  or kept out by it, and UNKNOWN comes as often as before. Label the turns of
+  one conversation, or the steps of one run, with a value of their own to use
+  it; a store whose labels hold everything, and an ask that names an
+  identifier, answer as before. @@NUM@@
 - `kmp_ask` no longer leaves an unanswered question with nothing to go on.
   When no memory states enough of the question to answer it, up to eight of the
   nearest come in `proof.evidence` marked `reached_by=nearest`, after what the

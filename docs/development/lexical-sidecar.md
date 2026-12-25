@@ -261,12 +261,20 @@ whole admitted pool: no semantic retrieval, no remote re-ranking, no doubt band
    snapshot (`LexicalIndexCache::names`), so both answers are the same bytes.
    Measured on MuSiQue's 200-question pool: 179 ms at p50 with names, 178
    without.
+6. **Surroundings.** The best 64 candidates are ordered again with what stands
+   around each (`surroundings.rs`): the entries right before and after it under
+   its narrowest label of 2 to 64 entries, and that label's entries as one text.
+   Those may be candidates the read left out, so an indexed ask takes them from
+   `lex_relation`, `lex_clock` and the rows (`sqlite_stretches.rs`), and a
+   whole-about ask from its bundle and candidates. A label that holds every
+   entry of the about is no stretch. An ask an anchor decides keeps the order
+   its own words give.
 
 A question nothing answers shows its nearest leads (`nearest_leads.rs`), which
 no reading finds eligible, so top-k leaves them unread at first. When a round
 finds nothing that answers, one more reads the best of them by rank prefix,
-until the eight shown rank strictly above every one left unread
-(`RankPrefixes::leads_certified`).
+until the 64 the eight shown are chosen from (`LeadWindows`) rank strictly
+above every one left unread (`RankPrefixes::leads_certified`).
 
 Everything else reads the about as before and says why at debug
 (`kmp_lexical_answer`, `answered = false`, `reason`): another clock, several

@@ -35,6 +35,11 @@ pub struct IndexedAsk {
     /// The names of the whole about, which the name walk follows past the
     /// candidates this read holds.
     pub names: super::indexed_names::IndexedNames,
+    /// The stretches of the whole about: what stands around a memory may be
+    /// a candidate this read left out.
+    pub stretches: super::indexed_stretches::IndexedStretches,
+    /// What the rankings of this read chose their nearest leads from.
+    pub lead_windows: super::lead_windows::LeadWindows,
 }
 
 impl IndexedAsk {

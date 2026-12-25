@@ -4,7 +4,8 @@ use std::sync::Arc;
 use kmp_domain::{GraphNeighborhoodReader, PortError};
 use kmp_embedded::EmbeddedKernelStore;
 use kmp_proto_mapping::v1beta1::{
-    BridgedRescues, IndexedNames, LexicalObservation, LexicalShadowWitness, RankPrefixes,
+    BridgedRescues, IndexedNames, IndexedStretches, LeadWindows, LexicalObservation,
+    LexicalShadowWitness, RankPrefixes,
 };
 
 use super::catch_up_report::CatchUpReport;
@@ -18,6 +19,7 @@ use super::shadow_comparison::ShadowComparison;
 use super::shadow_report::ShadowReport;
 pub(crate) use super::shadow_scope::ShadowScope;
 use super::sidecar_names::SidecarNames;
+use super::sidecar_stretches::SidecarStretches;
 use super::sqlite_lexical_sidecar::SqliteLexicalSidecar;
 use crate::serving::lexical_index_mode::LexicalIndexMode;
 
@@ -29,8 +31,9 @@ const TOP_K_SLACK: usize = 16;
 /// which takes at most three of those a ranking rejects (P14).
 const BRIDGED_FIRST_READ: usize = 16;
 /// How many of the refused a question nothing answered reads for its nearest
-/// leads at first: the eight shown, and room for those that no longer stand.
-const LEADS_FIRST_READ: usize = 16;
+/// leads at first: the 64 they are chosen from, and room for those that no
+/// longer stand.
+const LEADS_FIRST_READ: usize = 96;
 
 /// How many candidates past those top-k must read the next round reads,
 /// after a round that did not certify its answer: four times as many, or,
@@ -276,6 +279,8 @@ impl LexicalSidecar {
         // need not read again.
         let memo = Arc::new(std::sync::Mutex::new(PartsMemo::default()));
         let directory = Arc::new(SidecarNames::new(Arc::clone(&sidecar), &about));
+        let around = Arc::new(SidecarStretches::new(Arc::clone(&sidecar), &about));
+        let stretches = IndexedStretches::new(around.clone());
         let mut named = {
             let (plan, directory) = (Arc::clone(&plan), Arc::clone(&directory));
             let question = query.question.clone();
@@ -337,7 +342,10 @@ impl LexicalSidecar {
             let rescues = BridgedRescues::default();
             let mut indexed = plan.indexed.clone();
             indexed.rescues = rescues.clone();
+            let windows = LeadWindows::default();
+            indexed.lead_windows = windows.clone();
             indexed.names = names.clone();
+            indexed.stretches = stretches.clone();
             let indexed_read = IndexedRead {
                 result,
                 indexed,
@@ -350,7 +358,7 @@ impl LexicalSidecar {
                 unanswerable: unanswerable.clone(),
             };
             let response = answer(&indexed_read)?;
-            if let Some(error) = names.failure() {
+            if let Some(error) = names.failure().or_else(|| stretches.failure()) {
                 return Err(error);
             }
             // The names lead to candidates this round left unread.
@@ -366,14 +374,14 @@ impl LexicalSidecar {
             let rescued = selection
                 .unread_bridged
                 .is_none_or(|unread| rescues.rank_above(unread));
-            let led = plan
-                .prefixes
-                .as_ref()
-                .is_none_or(|prefixes| prefixes.leads_certified(&response, selection.unread_lead));
+            let led = plan.prefixes.as_ref().is_none_or(|prefixes| {
+                prefixes.leads_certified(&response, selection.unread_lead, &windows)
+            });
             if ranked && rescued && led && followed_names {
-                // The names were read after the parts; the index moves only
-                // behind the store, so a store that stands says both agree.
-                if directory.was_asked()
+                // The names and stretches were read after the parts; the index
+                // moves only behind the store, so a store that stands says
+                // both agree.
+                if (directory.was_asked() || around.was_asked())
                     && store
                         .read_points(|reads| reads.last_event_sequence())
                         .await

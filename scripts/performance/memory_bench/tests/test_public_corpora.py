@@ -430,6 +430,17 @@ class LoCoMo(unittest.TestCase):
         with_adversarial = locomo.build([locomo_sample()], adversarial=True)
         self.assertEqual(with_adversarial.questions[-1].gold.answerable, 'UNKNOWN')
 
+    def test_a_session_is_declared_once_and_holds_its_turns(self):
+        corpus = locomo.build([locomo_sample()])
+        declared, held = [], []
+        for _, arguments in ingest_calls(corpus, batch_size=1):
+            declared += [item['id'] for item in arguments['memory']['dimensions'] if item['kind'] == 'session']
+            held += [coordinate['scope_id'] for entry in arguments['memory']['entries']
+                     for coordinate in entry['coordinates'] if coordinate['dimension'] == 'session']
+        self.assertEqual(len(held), 3)
+        self.assertEqual(held[0], held[1])
+        self.assertEqual(declared, [held[0], held[2]])
+
     def test_nothing_of_it_is_written_inside_the_repository(self):
         corpus = locomo.build([locomo_sample()])
         with self.assertRaises(PrivacyViolation):
