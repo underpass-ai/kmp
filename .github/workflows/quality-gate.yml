@@ -818,10 +818,12 @@ jobs:
   wait-codeql-checks:
     needs: [tree-proof, impact]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Above the script's own 20-minute deadline, so a wait that expires reports
+    # which analyses were pending instead of being cut off by the runner.
+    timeout-minutes: 25
     # Code scanning default setup does not run its per-language analyses on
     # Dependabot pull requests; it publishes only a neutral `CodeQL` aggregate.
-    # Waiting for named per-language analyses there guarantees a 10-minute
+    # Waiting for named per-language analyses there guarantees a 20-minute
     # timeout and a red gate on every dependency bump, without adding any
     # security signal. `dependency-review` is the gate that covers what those
     # pull requests actually change, and it stays required.
@@ -844,7 +846,9 @@ jobs:
             const ref = context.payload.pull_request.head.sha;
             const isCodeQlAnalysis = (name) => name.startsWith("Analyze (");
 
-            const deadline = Date.now() + (10 * 60 * 1000);
+            // The Rust analysis takes up to eleven minutes. This only bounds how
+            // long to wait: an analysis that fails still fails the gate at once.
+            const deadline = Date.now() + (20 * 60 * 1000);
             const discoveryDeadline = Date.now() + (60 * 1000);
             const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
