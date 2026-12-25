@@ -31,6 +31,7 @@ mod sidecar_candidates;
 mod sidecar_meta;
 mod sidecar_names;
 mod sqlite_lexical_sidecar;
+mod sqlite_names;
 mod term_postings;
 mod top_k_selection;
 mod working_set;
