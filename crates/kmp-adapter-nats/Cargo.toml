@@ -14,7 +14,7 @@ default = []
 container-tests = []
 
 [dependencies]
-async-nats = "0.50.0"
+async-nats = "0.53.0"
 opentelemetry.workspace = true
 kmp-domain.workspace = true
 serde.workspace = true

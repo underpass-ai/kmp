@@ -24,6 +24,15 @@ Detailed notes from the early release cycle remain available in the
   label ref already names its key, and the catalogue is parsed once per write.
   Writing one memory to an about with 1,000 one-off labels goes from 51 to
   18 ms at p50; answers and stored records are unchanged.
+- Rust dependencies moved to their current releases, among them tonic 0.14,
+  prost 0.14, reqwest 0.13, rusqlite 0.44, async-nats 0.53, OpenTelemetry 0.33,
+  jsonwebtoken 12, serde-saphyr 3 and tiktoken-rs 0.12. HTTPS calls now trust the
+  certificates of the operating system instead of a list built into the binary,
+  so a machine without CA certificates needs its `ca-certificates` package.
+
+### Security
+- The update closes RUSTSEC-2026-0592, RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659.
 
 ## [1.1.0] - 2026-12-01
 
