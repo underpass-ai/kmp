@@ -89,9 +89,7 @@ fn coordinates(
     command: &MemoryIngestCommand,
     existing: &ExistingMemoryRefs,
 ) -> Vec<((String, String), Option<u32>)> {
-    let Ok(mut registry) = DimensionRegistry::new(&command.about, existing) else {
-        return Vec::new();
-    };
+    let mut registry = DimensionRegistry::checked(&command.about, existing);
     for dimension in &command.memory.dimensions {
         // A dimension the translation refuses refuses the write before any
         // coordinate is read.
