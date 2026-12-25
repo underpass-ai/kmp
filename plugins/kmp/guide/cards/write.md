@@ -16,6 +16,12 @@ every `feedback` item, repair from the source and retry. Replay an accepted
 packet with its same key; `retryable_conflict` (the store kept moving and
 nothing was written) is replayed the same way, `conflict` is not.
 
+`summary_en` is searched and never cited. Add it to a memory that leans on its
+context, English or not: “She got it there last Friday” is found by nobody, and
+“Ana bought (purchased) a guitar, a musical instrument, in Lisbon on 2026-08-28
+for 120 EUR” by whoever asks. Say who, the real date, amounts with their unit,
+the general word beside the particular one, and nothing the source does not state.
+
 Clocks: give a zone (`Z` or `+01:00`). Omit `observed_at` for KMP's exact
 ingestion time; supply it only when the source gives another. Omit unknown
 `occurred_at`, `valid_from` and `valid_until`; observation is never onset. Root clocks are record defaults; a

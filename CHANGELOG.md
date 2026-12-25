@@ -17,6 +17,13 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- The write tool and its guide say when an English memory gains from
+  `summary_en`. They said to omit it, and a memory that leans on its context
+  ("she got it there last Friday") was then found by nobody. A rendering that
+  stands alone, with names, real dates and everyday synonyms, was the largest
+  gain measured on 387 LoCoMo questions: the right memory in the first five for
+  62.0%, against 55.4% without it, and for 70.1% with two more phrasings and
+  links that say why.
 - `kmp_ask` reads a memory with the reasons written on its links. The why and
   the evidence of an explanatory link now count, for four fifths of their
   weight, as said by both memories it joins, so a question asked in the words

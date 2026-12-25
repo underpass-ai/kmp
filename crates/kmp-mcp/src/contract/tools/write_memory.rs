@@ -68,7 +68,7 @@ pub(crate) fn write_memory_schema() -> Value {
                 "ref":string_schema("Omit for a new memory. An explicit canonical ref updates that exact entry and must be a safe descendant of this about, not its anchor or an internal evidence/dimension object."),
                 "kind":{"type":"string","enum":WRITER_MEMORY_KINDS,"description":"What this memory records. No separate writer intent is needed."},
                 "summary":string_schema("Literal memory text, in the language of the work. Ask cites this text byte for byte."),
-                "summary_en":string_schema("Required when summary is not English; omit it when summary is English (a copy is dropped). Your English search rendering, keeping numbers, identifiers and acronyms as written. Strict mode refuses a wrong-language, thin or identifier-dropping rendering; removing it never passes. Search uses it; citations keep summary."),
+                "summary_en":string_schema("Required when summary is not English; worth adding to an English one that leans on its context (a copy is dropped). Your English search rendering: a text that stands alone, with names for pronouns, the real date beside a relative one and everyday synonyms, keeping numbers, identifiers and acronyms as written. Strict mode refuses a wrong-language, thin or identifier-dropping rendering; removing it never passes. Search uses it; citations keep summary."),
                 "search_expansions":search_expansions.clone(),
                 "evidence":string_schema("Concrete source or observation supporting this memory. Required unless options.strict is explicitly false."),
                 "labels":labels,

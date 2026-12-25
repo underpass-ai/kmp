@@ -85,7 +85,7 @@ pub(super) fn decide_search_summary(
 
 /// Said when a copy of an English summary is dropped instead of refused.
 pub(super) const IDENTICAL_COPY_DROPPED: &str = "summary_en omitted: identical to an English \
-     summary, which is searched as written. Omit summary_en when summary is English";
+     summary, which is searched as written. Omit summary_en, or say in it what summary leaves to its context";
 
 /// The tokens a rendering of `text` must copy, as a clause of the request.
 fn keep_verbatim(text: &str) -> String {
