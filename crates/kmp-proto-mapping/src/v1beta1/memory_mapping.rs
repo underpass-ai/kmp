@@ -113,6 +113,7 @@ mod name_walk;
 mod named_entries;
 mod named_evidence;
 mod nearest_leads;
+mod newer_statement;
 mod pair_scope;
 mod partner_shortlist;
 mod paths_proposals;
@@ -268,6 +269,7 @@ pub use trace_search::{trace_search_request_from_proto, trace_search_response_fr
 mod rfc3339_precision_tests;
 
 mod entry_mentions;
+mod entry_occurrences;
 mod evidence_seek_request;
 mod evidence_seek_response;
 pub use evidence_seek_request::evidence_seek_request_from_proto;

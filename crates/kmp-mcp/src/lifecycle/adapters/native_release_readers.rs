@@ -103,11 +103,25 @@ mod tests {
             .env("KMP_PLUGIN_ROOT", &version)
             .spawn()
             .expect("a reader");
+        wait_until_environment_is_readable(child.id());
 
         let reader = NativeReleaseReaders.reader_of(&version);
         child.kill().expect("stop the reader");
         let _ = child.wait();
 
         assert_eq!(reader, Some(child.id()));
+    }
+
+    /// `spawn` can return while the kernel is still finishing the child's
+    /// exec, and until then procfs shows its environment as empty.
+    #[cfg(target_os = "linux")]
+    fn wait_until_environment_is_readable(pid: u32) {
+        let environment = format!("/proc/{pid}/environ");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while std::fs::read(&environment).is_ok_and(|bytes| bytes.is_empty())
+            && std::time::Instant::now() < deadline
+        {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
     }
 }

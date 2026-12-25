@@ -37,6 +37,15 @@ Detailed notes from the early release cycle remain available in the
   83 % of the time instead of 67 % (2WikiMultihopQA) and 56 % instead of 45 %
   (MuSiQue). The lexical index is `lexical-index-7` and builds itself again on
   the next ask.
+- `kmp_ask` reads the later of two memories first when they open with the same
+  words and end in another value ("The gateway listens on port 8080", then
+  "... port 9090") and nobody declared `supersedes`. They trade places by the
+  time each states; neither is withheld or called superseded. A question about
+  an earlier state (`first`, `before`, `originally`) keeps the order of the
+  text, as does one that names what tells the two apart. On the public
+  FactConsolidation single-hop questions the current fact is cited first in 92
+  of 100 instead of 57; LongMemEval, LoCoMo, MuSiQue and 2WikiMultiHop do not
+  move.
 - `kmp_wake` pages labels that name one memory each (run ids and the like: one
   entry, under a key mostly made of such values) after everything else, so a
   page spends its room on memories first. No label is dropped or hidden.
@@ -44,6 +53,15 @@ Detailed notes from the early release cycle remain available in the
   label ref already names its key, and the catalogue is parsed once per write.
   Writing one memory to an about with 1,000 one-off labels goes from 51 to
   18 ms at p50; answers and stored records are unchanged.
+- Rust dependencies moved to their current releases, among them tonic 0.14,
+  prost 0.14, reqwest 0.13, rusqlite 0.44, async-nats 0.53, OpenTelemetry 0.33,
+  jsonwebtoken 12, serde-saphyr 3 and tiktoken-rs 0.12. HTTPS calls now trust the
+  certificates of the operating system instead of a list built into the binary,
+  so a machine without CA certificates needs its `ca-certificates` package.
+
+### Security
+- The update closes RUSTSEC-2026-0592, RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659.
 
 ## [1.1.0] - 2026-12-01
 

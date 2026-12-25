@@ -27,6 +27,7 @@ We are grateful to their authors and contributors.
 | [tokio](https://crates.io/crates/tokio) | MIT | Async runtime |
 | [tokio-rustls](https://crates.io/crates/tokio-rustls) | MIT/Apache-2.0 | TLS for Tokio |
 | [tonic](https://crates.io/crates/tonic) | MIT | gRPC framework |
+| [tonic-prost](https://crates.io/crates/tonic-prost) | MIT | Protocol Buffers codec for tonic |
 | [tracing](https://crates.io/crates/tracing) | MIT | Structured diagnostics |
 | [tracing-opentelemetry](https://crates.io/crates/tracing-opentelemetry) | MIT | OpenTelemetry bridge for tracing |
 | [tracing-subscriber](https://crates.io/crates/tracing-subscriber) | MIT | Tracing output formatting |
@@ -36,7 +37,7 @@ We are grateful to their authors and contributors.
 | Crate | License | Purpose |
 |-------|---------|---------|
 | [prost-build](https://crates.io/crates/prost-build) | Apache-2.0 | Protocol Buffers code generation |
-| [tonic-build](https://crates.io/crates/tonic-build) | MIT | gRPC code generation |
+| [tonic-prost-build](https://crates.io/crates/tonic-prost-build) | MIT | gRPC code generation |
 
 ## Vendored Web Assets
 

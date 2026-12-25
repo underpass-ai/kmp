@@ -18,7 +18,7 @@ impl ReadContinuationId {
     /// A fresh 128-bit handle. It names a call; it is not a credential.
     pub(crate) fn random() -> Result<Self, ContinuationError> {
         let mut bytes = [0_u8; 16];
-        getrandom::getrandom(&mut bytes).map_err(|error| {
+        getrandom::fill(&mut bytes).map_err(|error| {
             ContinuationError::Unavailable(format!("continuation entropy: {error}"))
         })?;
         let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();

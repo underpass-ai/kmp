@@ -24,7 +24,7 @@ impl HermesRuntimeStatusMapper {
             serde_saphyr::options! {
                 strict_booleans: true,
                 leading_zero_numbers_as_strings: true,
-                underscored_numbers_as_strings: true,
+                allow_numeric_underscores: false,
                 duplicate_keys: serde_saphyr::DuplicateKeyPolicy::PassThrough,
                 merge_keys: serde_saphyr::MergeKeyPolicy::AsOrdinary,
             },

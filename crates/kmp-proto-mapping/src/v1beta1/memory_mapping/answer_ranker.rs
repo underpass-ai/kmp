@@ -36,6 +36,7 @@ use super::lifecycle_rescue::LifecycleRescue;
 use super::memory_lifecycle::MemoryLifecycle;
 use super::morphology::Morphology;
 use super::nearest_leads::{MAX_NEAREST_LEADS, NearestLeads};
+use super::newer_statement::NewerStatement;
 use super::question_contract::QuestionContract;
 use super::question_intent::QuestionIntent;
 use super::question_time::QuestionTime;
@@ -648,6 +649,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             Vec::new()
         };
         let ranked = diversify_candidates(question_terms, &diversity_focus_terms, candidates);
+        let ranked = NewerStatement::read(question).first(ranked, &self.context.occurrences);
         let mut answer = prioritize_distinct_claims(ranked)
             .into_iter()
             .map(|candidate| candidate.into_item(question, morphology))

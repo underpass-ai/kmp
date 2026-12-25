@@ -7,6 +7,7 @@ use std::sync::{Arc, Once};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
+use tokio_rustls::rustls::crypto::{CryptoProvider, aws_lc_rs};
 use tokio_rustls::rustls::pki_types::pem::{self, PemObject};
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use tokio_rustls::rustls::{ClientConfig, RootCertStore};
@@ -171,9 +172,17 @@ async fn connect_stream(endpoint: &ValkeyEndpoint) -> Result<BoxedValkeyIo, Port
 }
 
 fn build_tls_client_config(endpoint: &ValkeyEndpoint) -> Result<ClientConfig, PortError> {
-    ensure_crypto_provider();
+    let provider = process_crypto_provider();
     let roots = build_root_store(endpoint)?;
-    let builder = ClientConfig::builder().with_root_certificates(roots);
+    let builder = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|error| {
+            PortError::InvalidState(format!(
+                "unable to select valkey TLS protocol versions for {}: {error}",
+                endpoint.raw_uri
+            ))
+        })?
+        .with_root_certificates(roots);
 
     match (&endpoint.tls.cert_path, &endpoint.tls.key_path) {
         (Some(cert_path), Some(key_path)) => {
@@ -282,11 +291,16 @@ fn parse_server_name(endpoint: &ValkeyEndpoint) -> Result<ServerName<'static>, P
     })
 }
 
-fn ensure_crypto_provider() {
+/// The provider this process already chose, or aws-lc-rs installed as its
+/// default when nothing was chosen yet.
+fn process_crypto_provider() -> Arc<CryptoProvider> {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
-        let _ = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider().install_default();
+        let _ = aws_lc_rs::default_provider().install_default();
     });
+    CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| Arc::new(aws_lc_rs::default_provider()))
 }
 
 #[cfg(test)]
@@ -308,8 +322,8 @@ mod tests {
     use tokio_rustls::rustls::server::WebPkiClientVerifier;
 
     use super::{
-        ServerName, build_tls_client_config, ensure_crypto_provider, execute_get_command,
-        execute_set_command, parse_server_name, read_identity_der, read_pem_chain,
+        ServerName, build_tls_client_config, execute_get_command, execute_set_command,
+        parse_server_name, process_crypto_provider, read_identity_der, read_pem_chain,
     };
     use crate::adapter::endpoint::{ValkeyEndpoint, ValkeyTlsConfig};
     use kmp_ports::PortError;
@@ -680,10 +694,12 @@ mod tests {
         fixture: &TlsFixturePaths,
         require_client_identity: bool,
     ) -> io::Result<ServerConfig> {
-        ensure_crypto_provider();
+        let provider = process_crypto_provider();
         let chain = read_pem_chain(&fixture.server_pem).map_err(port_error_to_io)?;
         let identity = read_identity_der(&fixture.server_identity).map_err(port_error_to_io)?;
-        let builder = ServerConfig::builder();
+        let builder = ServerConfig::builder_with_provider(provider.clone())
+            .with_safe_default_protocol_versions()
+            .map_err(|error| io::Error::other(error.to_string()))?;
 
         if require_client_identity {
             let mut roots = RootCertStore::empty();
@@ -692,7 +708,7 @@ mod tests {
                     .add(anchor)
                     .map_err(|error| io::Error::other(error.to_string()))?;
             }
-            let verifier = WebPkiClientVerifier::builder(Arc::new(roots))
+            let verifier = WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider)
                 .build()
                 .map_err(|error| io::Error::other(error.to_string()))?;
 
