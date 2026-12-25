@@ -9,6 +9,13 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Added
+- Each `kmp_mcp_tool` log line says what the call waited on: `judged_us` (Jev),
+  `store_lock_us` (another writer) and `store_commit_us` (the disk). A field is
+  absent when the call did not wait on it.
+- Error lines carry `error_code`, the code the caller got, so a write the store
+  refused (`conflict`, `invalid_argument`) reads apart from a store failure.
+
 ### Changed
 - `kmp_wake` pages labels that name one memory each (run ids and the like: one
   entry, under a key mostly made of such values) after everything else, so a

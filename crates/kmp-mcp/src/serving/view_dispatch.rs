@@ -101,8 +101,7 @@ impl KernelMcpServer {
                     name,
                     arguments,
                     ToolErrorKind::Validation,
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 jsonrpc_result(id, tool_error_result(name, arguments, &error))

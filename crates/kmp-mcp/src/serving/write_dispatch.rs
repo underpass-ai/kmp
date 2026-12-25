@@ -77,8 +77,7 @@ impl KernelMcpServer {
                     } else {
                         ToolErrorKind::Backend
                     },
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 return jsonrpc_result(
@@ -119,8 +118,7 @@ impl KernelMcpServer {
                     "kmp_write_memory",
                     arguments,
                     ToolErrorKind::Backend,
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 jsonrpc_result(id, tool_error_result("kmp_write_memory", arguments, &error))

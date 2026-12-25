@@ -11,6 +11,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use kmp_observability::{CallWait, CallWaits};
 use sha2::{Digest, Sha256};
 
 use super::judgement_key::judgement_key;
@@ -165,6 +166,7 @@ impl JudgementModel for ObservedJudgement {
         >,
     > {
         Box::pin(async move {
+            let _judged = CallWaits::begin(CallWait::Judgement);
             let started = Instant::now();
             let (mut outcome, origin) = match self.deadline {
                 None => self.inner.evaluate_traced(request).await,

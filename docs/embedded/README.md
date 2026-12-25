@@ -462,7 +462,10 @@ the selected entries and proof. An absent prompt-quality observation is not a
 zero-quality read.
 
 Each tool call leaves one `kmp_mcp_tool` line in those logs: counts, durations
-and labels, never stored text, a question or an answer. A line also names the
+and labels, never stored text, a question or an answer. `judged_us`,
+`store_lock_us` and `store_commit_us` say how much of `duration_us` the call
+spent waiting for Jev, for another writer and for the disk; a field is absent
+when the call did not wait on it. A line also names the
 host as it introduced itself (`clientInfo` name and version only; over HTTP,
 the host of that session, never another's) and whether the call is a page of
 an earlier one. A `kmp_ask` or `kmp_wake` line adds how it came out (answer
@@ -471,8 +474,9 @@ and cited passages per `reached_by`) and a keyed fingerprint of its question or
 intent. A fingerprint is the whole HMAC-SHA256 under `telemetry-salt`, 32 random bytes
 created with mode `0600` beside the store on the first wake, ask or write that
 succeeds, over the text in Unicode NFC, lower case and single spaces. A refused
-call lists the validation codes and field paths its `feedback` named
-(`LABELS_REQUIRED@labels`), never their reasons or values.
+call names the `error_code` the caller got and lists the validation codes and
+field paths its `feedback` named (`LABELS_REQUIRED@labels`), never their
+reasons or values.
 
 The salt never enters a log, a bundle or a request, so a fingerprint compares
 only within its store. There is no rotate command: delete `telemetry-salt` and
