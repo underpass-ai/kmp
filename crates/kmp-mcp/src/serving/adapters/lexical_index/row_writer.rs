@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use kmp_proto_mapping::v1beta1::{LexicalRow, Posting};
+use kmp_proto_mapping::v1beta1::{EntryMentions, LexicalRow, Posting};
 use rusqlite::{Connection, OptionalExtension, params};
 
 use super::about_stats::AboutStats;
@@ -14,7 +14,7 @@ const FLUSH_EVERY: usize = 8192;
 
 /// Applies candidate rows to one about inside a sidecar transaction: the
 /// forward rows (`lex_fwd`), the posting blocks (`lex_post`), the document
-/// frequencies (`lex_key_df`) and the about's totals. A row equal to the one
+/// frequencies (`lex_key_df`), the names (`lex_name`) and the about's totals. A row equal to the one
 /// held is not touched, so the same rows applied twice change nothing.
 pub(super) struct RowWriter<'t> {
     tx: &'t Connection,
@@ -25,6 +25,9 @@ pub(super) struct RowWriter<'t> {
     /// How many more (or fewer) candidates' texts carry each word the
     /// lexical bridge reads (`lex_vocab`).
     words: BTreeMap<String, i64>,
+    /// How many more (or fewer) entries hold each name, say it, and are
+    /// about it (`lex_name_df`).
+    names: BTreeMap<String, [i64; 3]>,
 }
 
 impl<'t> RowWriter<'t> {
@@ -35,6 +38,7 @@ impl<'t> RowWriter<'t> {
             postings: BTreeMap::new(),
             frequencies: BTreeMap::new(),
             words: BTreeMap::new(),
+            names: BTreeMap::new(),
         }
     }
 
@@ -64,13 +68,17 @@ impl<'t> RowWriter<'t> {
                     ordinal
                 }
             };
+            let mut named = EntryMentions::default();
             if let Some((_, old)) = &held {
-                self.withdraw(stats, ordinal, &LexicalRow::decode(old)?)?;
+                let old = LexicalRow::decode(old)?;
+                self.withdraw(stats, ordinal, &old)?;
+                named = old.mentions().clone();
             }
             match new {
                 Some(bytes) => {
                     let row = LexicalRow::decode(bytes)?;
                     self.contribute(stats, ordinal, &row);
+                    self.name(doc, &named, row.mentions())?;
                     self.tx
                         .execute(
                             "INSERT OR REPLACE INTO lex_fwd(about, doc, ordinal, fingerprint, row) \
@@ -86,6 +94,7 @@ impl<'t> RowWriter<'t> {
                         .map_err(storage)?;
                 }
                 None => {
+                    self.name(doc, &named, &EntryMentions::default())?;
                     self.tx
                         .execute(
                             "DELETE FROM lex_fwd WHERE about = ?1 AND doc = ?2",
@@ -97,6 +106,40 @@ impl<'t> RowWriter<'t> {
         }
         self.flush()?;
         Ok(changed)
+    }
+
+    /// Replaces the names one candidate held.
+    fn name(&mut self, doc: &str, old: &EntryMentions, new: &EntryMentions) -> Result<(), String> {
+        if old == new {
+            return Ok(());
+        }
+        for (mentions, sign) in [(old, -1), (new, 1)] {
+            for (name, said, subject) in mentions.held() {
+                let holders = self.names.entry(name.to_string()).or_default();
+                holders[0] += sign;
+                holders[1] += sign * i64::from(said);
+                holders[2] += sign * i64::from(subject);
+            }
+        }
+        if *old != EntryMentions::default() {
+            self.tx
+                .prepare_cached("DELETE FROM lex_name WHERE about = ?1 AND doc = ?2")
+                .and_then(|mut statement| statement.execute(params![self.about, doc]))
+                .map_err(storage)?;
+        }
+        let mut insert = self
+            .tx
+            .prepare_cached(
+                "INSERT OR REPLACE INTO lex_name(about, name, doc, said, subject) \
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+            )
+            .map_err(storage)?;
+        for (name, said, subject) in new.held() {
+            insert
+                .execute(params![self.about, name, doc, said, subject])
+                .map_err(storage)?;
+        }
+        Ok(())
     }
 
     fn held(&self, doc: &str) -> Result<Option<(u64, Vec<u8>)>, String> {
@@ -246,6 +289,29 @@ impl<'t> RowWriter<'t> {
                 ),
             }
             .map_err(storage)?;
+        }
+        for (name, delta) in std::mem::take(&mut self.names) {
+            if delta == [0; 3] {
+                continue;
+            }
+            let params = params![self.about, name, delta[0], delta[1], delta[2]];
+            self.tx
+                .prepare_cached(
+                    "INSERT INTO lex_name_df(about, name, entries, said, subjects) \
+                     VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(about, name) DO UPDATE SET \
+                     entries = entries + excluded.entries, said = said + excluded.said, \
+                     subjects = subjects + excluded.subjects",
+                )
+                .and_then(|mut statement| statement.execute(params))
+                .map_err(storage)?;
+            if delta[0] < 0 {
+                self.tx
+                    .prepare_cached(
+                        "DELETE FROM lex_name_df WHERE about = ?1 AND name = ?2 AND entries <= 0",
+                    )
+                    .and_then(|mut statement| statement.execute(params![self.about, name]))
+                    .map_err(storage)?;
+            }
         }
         for (term, operations) in std::mem::take(&mut self.postings) {
             TermPostings::new(self.tx, self.about, &term).apply(&operations)?;

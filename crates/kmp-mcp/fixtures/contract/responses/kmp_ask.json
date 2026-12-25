@@ -35,29 +35,30 @@
       "budget": {
         "max_bytes": 10000,
         "tokens_advisory": 2400,
-        "used_bytes": 8994
+        "used_bytes": 9309
       },
       "contract": "kmp.recall.projection.v3",
       "core_text_shortened": false,
       "detail": "balanced",
-      "excluded_by_detail": 7,
-      "more_on_request": 5,
+      "excluded_by_detail": 9,
+      "more_on_request": 7,
       "next_action": null,
       "page": {
         "has_more": false,
         "minimum_progress_bytes": "<stamped at call time>",
         "next_cursor": null,
         "offset": 0,
-        "returned": 4,
-        "total": 4,
+        "returned": 5,
+        "total": 5,
         "total_is_lower_bound": false
       },
       "sections": {
         "proof.evidence": {
-          "core": 5
+          "core": 5,
+          "returned_on_page": 1
         },
         "proof.path": {
-          "excluded_by_detail": 7,
+          "excluded_by_detail": 9,
           "returned_on_page": 4
         }
       },
@@ -138,6 +139,19 @@
           ],
           "text": "She corrected the city in the same conversation.",
           "time": "2026-04-12T17:00:00Z"
+        },
+        {
+          "id": "entry:question:parity:claim:boulder-current",
+          "metadata": {
+            "proof_role": "entry_text",
+            "reached_by": "name",
+            "reached_via": "boulder"
+          },
+          "source": "question:parity:claim:boulder-current",
+          "supports": [
+            "question:parity:claim:boulder-current"
+          ],
+          "text": "The Boulder start date is the one that stands."
         }
       ],
       "expired": [

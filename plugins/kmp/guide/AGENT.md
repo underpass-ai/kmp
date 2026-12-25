@@ -1,6 +1,6 @@
 # KMP agent entry
 
-Guide version: `1`. Asset key: `ingest:guide-sync:1:agent:21eb1aef3ff371f6027f`.
+Guide version: `1`. Asset key: `ingest:guide-sync:1:agent:0465a70437b56060664b`.
 
 KMP stores facts, evidence and relations through time. The agent writes and navigates; KMP does not generate answers.
 

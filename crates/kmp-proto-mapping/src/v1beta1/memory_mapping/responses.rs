@@ -559,6 +559,23 @@ pub fn ask_response_from_result(
             None,
         ),
     };
+    // Where no anchor decided, the names the question says lead to entries
+    // its words did not reach.
+    let ranked = match &verdict {
+        None => super::named_evidence::NamedEvidence {
+            question,
+            ranker,
+            candidates: &setup.candidate_evidence,
+            cache: retrieval
+                .lexical_cache
+                .as_deref()
+                .unwrap_or(&super::lexical_index_cache::LexicalIndexCache::default()),
+            identity: super::lexical_index_identity::LexicalIndexIdentity::read(result, temporal),
+            indexed: retrieval.indexed.as_ref().map(|indexed| &indexed.names),
+        }
+        .place(ranked),
+        Some(_) => ranked,
+    };
     // A reading carries the head and `depth` items of the tail (P14, kmp2
     // lazy pages); the rest is read by a deeper continuation. Channels that
     // reorder the whole ranking (semantic retrieval, re-ranking) and the

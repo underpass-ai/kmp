@@ -5,6 +5,7 @@ use kmp_proto::v1beta1::MemoryEvidence;
 use super::answer_candidate_terms::AnswerCandidateTerms;
 use super::lexical_collection::LexicalCollection;
 use super::lexical_index_identity::LexicalIndexIdentity;
+use super::named_entries::NamedEntries;
 
 /// One bounded, immutable lexical collection per serving backend.
 ///
@@ -15,6 +16,8 @@ use super::lexical_index_identity::LexicalIndexIdentity;
 #[derive(Default)]
 pub struct LexicalIndexCache {
     current: Mutex<Option<(LexicalIndexIdentity, Arc<LexicalCollection>)>>,
+    /// The names the last question that said one was walked over.
+    names: Mutex<Option<(LexicalIndexIdentity, Arc<NamedEntries>)>>,
 }
 
 const MAX_DOCUMENTS: usize = 8192;
@@ -27,6 +30,33 @@ const DOCUMENT_OVERHEAD: usize = 256;
 const TERM_OVERHEAD: usize = 256;
 
 impl LexicalIndexCache {
+    /// The names of these candidates, read once per snapshot and selection;
+    /// none when the question says the name of no entry.
+    pub(super) fn names(
+        &self,
+        identity: Option<&LexicalIndexIdentity>,
+        question: &str,
+        candidates: &[MemoryEvidence],
+    ) -> Option<Arc<NamedEntries>> {
+        if let Some(identity) = identity
+            && let Ok(cache) = self.names.lock()
+            && let Some((stored, names)) = cache.as_ref()
+            && stored == identity
+            && names.names(candidates)
+        {
+            return Some(Arc::clone(names));
+        }
+        let names = NamedEntries::may_answer(question, candidates)
+            .then(|| Arc::new(NamedEntries::read(candidates)))?;
+        if let Some(identity) = identity
+            && names.retained_bytes() <= RETENTION_ALLOWANCE
+            && let Ok(mut cache) = self.names.lock()
+        {
+            *cache = Some((identity.clone(), Arc::clone(&names)));
+        }
+        Some(names)
+    }
+
     pub(super) fn collection(
         &self,
         identity: Option<&LexicalIndexIdentity>,

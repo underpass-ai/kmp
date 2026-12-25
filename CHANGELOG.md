@@ -17,6 +17,16 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- `kmp_ask` follows the names a question says: when it names what a memory is
+  about, the memories about that name, and about the names those mention, come
+  right after the two best matches, up to eight. One no word of the question
+  matched is marked `reached_by=name` with the name in `reached_via`, so it is
+  proof and never the answer; one brought forward from further down is marked
+  `raised_by=name`. Anchored asks and questions that name nothing answer as
+  before. On 200 questions each, the passages needed are among the first five
+  83 % of the time instead of 67 % (2WikiMultihopQA) and 56 % instead of 45 %
+  (MuSiQue). The lexical index is `lexical-index-7` and builds itself again on
+  the next ask.
 - `kmp_wake` pages labels that name one memory each (run ids and the like: one
   entry, under a key mostly made of such values) after everything else, so a
   page spends its room on memories first. No label is dropped or hidden.

@@ -12,7 +12,9 @@ use std::collections::HashMap;
 use kmp_domain::{RelationExplanation, RelationSemanticClass};
 use kmp_domain::{SearchExpansions, SearchSummary};
 use kmp_proto::v1beta1::MemoryEvidence;
-use kmp_proto_mapping::v1beta1::{LexicalProfile, LexicalReach, LexicalRow, ReachRelation};
+use kmp_proto_mapping::v1beta1::{
+    EntryMentions, LexicalProfile, LexicalReach, LexicalRow, ReachRelation,
+};
 
 use super::lexical_maintainer::INDEX_VERSION;
 
@@ -93,7 +95,7 @@ fn the_derivation_is_the_one_this_index_version_names() {
     ];
     assert_eq!(
         (INDEX_VERSION, measured),
-        ("lexical-index-6", GOLDEN),
+        ("lexical-index-7", GOLDEN),
         "the row derivation moved: bump INDEX_VERSION and record the new fingerprints"
     );
 }
@@ -154,7 +156,7 @@ fn the_reach_derivation_is_the_one_this_index_version_names() {
     ];
     assert_eq!(
         (INDEX_VERSION, measured),
-        ("lexical-index-6", REACH_GOLDEN),
+        ("lexical-index-7", REACH_GOLDEN),
         "the reach derivation moved: bump INDEX_VERSION and record the new fingerprints"
     );
 }
@@ -164,3 +166,21 @@ const REACH_GOLDEN: [u64; 3] = [
     9_508_968_171_711_424_678,
     3_081_775_046_765_340_169,
 ];
+
+/// The names the name walk follows are derived like the rows: read
+/// differently, an index written before would answer for other names.
+#[test]
+fn the_names_are_the_ones_this_index_version_reads() {
+    let read = EntryMentions::read(
+        "Rollout 2.4 (draft)\nWhen Juana de Arco met St. John in Rome. Later the Bank of England paid.",
+    );
+    assert_eq!(
+        (INDEX_VERSION, read.subject(), read.names().join(", ")),
+        (
+            "lexical-index-7",
+            Some("rollout 2 4"),
+            "bank of england, juana de arco, rollout 2 4, rome, st john".to_string()
+        ),
+        "the names moved: bump INDEX_VERSION and record what is read now"
+    );
+}
