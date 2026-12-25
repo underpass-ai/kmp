@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use kmp_domain::language::LanguageVocabulary;
+use kmp_observability::{CallWait, CallWaits};
 use kmp_proto_mapping::v1beta1::{DoubtBand, DoubtEntry, DoubtVerdicts};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -115,6 +116,7 @@ impl CrossLanguageJudge {
 
     /// Asks Jev about a cross-language band's passages, within the deadline.
     pub(super) async fn judge(&self, question: &str, band: &DoubtBand) -> DoubtOutcome {
+        let _judged = CallWaits::begin(CallWait::Judgement);
         let started = Instant::now();
         let rescue = band.entry == DoubtEntry::CrossLanguageUnknown;
         let request = self.request(question, band, rescue);

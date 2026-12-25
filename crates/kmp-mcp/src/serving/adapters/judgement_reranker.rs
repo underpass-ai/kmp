@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use std::time::Duration;
 
+use kmp_observability::{CallWait, CallWaits};
 use kmp_proto_mapping::v1beta1::{LexicalMargin, RerankCandidateRanking, SemanticSource};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -119,6 +120,7 @@ impl JudgementReranker {
         pool: &[SemanticSource],
         continuation: bool,
     ) -> Result<RerankOutcome, String> {
+        let _judged = CallWaits::begin(CallWait::Judgement);
         let key = selection_key(self.model.model(), question, pool);
         self.selections
             .get_or_run(&key, !continuation, || self.judge_in_time(question, pool))

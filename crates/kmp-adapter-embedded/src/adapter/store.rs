@@ -3,6 +3,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use kmp_domain::PortError;
+use kmp_observability::CallWaits;
 
 use super::engine::{Engine, ReadTx, Table, WriteTx};
 use super::format_version::{self, StorageEngine};
@@ -109,7 +110,7 @@ impl EmbeddedKernelStore {
         F: FnOnce(&EmbeddedKernelStore) -> Result<T, PortError> + Send + 'static,
     {
         let store = self.clone();
-        tokio::task::spawn_blocking(move || task(&store))
+        tokio::task::spawn_blocking(CallWaits::carried(move || task(&store)))
             .await
             .map_err(|error| {
                 PortError::Unavailable(format!("embedded store worker failed: {error}"))

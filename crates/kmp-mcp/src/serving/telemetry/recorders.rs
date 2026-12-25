@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use kmp_observability::{CallWait, CallWaits};
 use opentelemetry::KeyValue;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -16,6 +17,7 @@ use super::recall_outcome::RecallOutcome;
 use super::tool_argument_shape::ToolArgumentShape;
 use super::tool_error_kind::ToolErrorKind;
 use super::tool_result_shape::ToolResultShape;
+use crate::serving::tool_error::ToolError;
 
 pub(crate) fn record_call_success(
     source: CallSource<'_>,
@@ -55,12 +57,11 @@ pub(crate) fn record_call_error(
     name: &str,
     arguments: &Value,
     error_kind: ToolErrorKind,
-    message: &str,
-    feedback: &[Value],
+    error: &ToolError,
     duration: Duration,
 ) {
     let prints = source.origin.fingerprints(name, arguments, source.salt);
-    let feedback = FeedbackCodes::from_feedback(feedback);
+    let feedback = FeedbackCodes::from_feedback(&error.feedback);
     let origin = source.origin;
     let arguments = ToolArgumentShape::from_tool_arguments(name, arguments);
     record_common_metrics(
@@ -78,9 +79,13 @@ pub(crate) fn record_call_error(
         grpc_tls,
         status = "error",
         error_kind = error_kind.as_str(),
-        error_hash = %stable_hash(message),
+        error_code = error.code.as_str(),
+        error_hash = %stable_hash(&error.message),
         duration_ms = duration.as_millis() as u64,
         duration_us = duration.as_micros() as u64,
+        judged_us = waited_us(CallWait::Judgement),
+        store_lock_us = waited_us(CallWait::StoreLock),
+        store_commit_us = waited_us(CallWait::StoreCommit),
         dry_run = ?arguments.dry_run,
         strict = ?arguments.strict,
         include_raw = ?arguments.include_raw,
@@ -214,6 +219,9 @@ fn log_tool_success(
         status = "success",
         duration_ms = duration.as_millis() as u64,
         duration_us = duration.as_micros() as u64,
+        judged_us = waited_us(CallWait::Judgement),
+        store_lock_us = waited_us(CallWait::StoreLock),
+        store_commit_us = waited_us(CallWait::StoreCommit),
         dry_run = ?arguments.dry_run,
         strict = ?arguments.strict,
         include_raw = ?arguments.include_raw,
@@ -256,6 +264,11 @@ fn log_tool_success(
     );
 }
 
+/// What the call being recorded waited on `wait`, absent when it never did.
+fn waited_us(wait: CallWait) -> Option<u64> {
+    CallWaits::spent(wait).map(|spent| spent.as_micros() as u64)
+}
+
 pub(super) fn canonical_move(name: &str) -> &str {
     match name {
         "kernel_remember" | "kernel_ingest_context" => "kmp_ingest",
@@ -279,6 +292,7 @@ mod tests {
     use super::{CallOrigin, CallSource, record_call_error, record_call_success, stable_hash};
     use crate::serving::telemetry::ToolErrorKind;
     use crate::serving::telemetry::captured_log::CapturedLog;
+    use crate::serving::tool_error::ToolError;
 
     fn record_tool_success(
         backend: &str,
@@ -317,8 +331,7 @@ mod tests {
             name,
             arguments,
             error_kind,
-            message,
-            &[],
+            &ToolError::backend(message),
             duration,
         );
     }
@@ -399,8 +412,9 @@ mod tests {
             "kmp_ask",
             &resolved,
             ToolErrorKind::Backend,
-            "secret failure",
-            &[json!({"code": "LABELS_REQUIRED", "field": "labels", "reason": "secret"})],
+            &ToolError::backend("secret failure").with_feedback(
+                json!({"code": "LABELS_REQUIRED", "field": "labels", "reason": "secret"}),
+            ),
             Duration::from_micros(10),
         );
 

@@ -3,6 +3,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use kmp_observability::{CallWait, CallWaits};
 use kmp_proto_mapping::v1beta1::{DoubtBand, DoubtJudgement, DoubtVerdicts};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -95,6 +96,7 @@ impl DoubtBandJudge {
 
     /// Asks the judge about the band's passages, within the deadline.
     pub(super) async fn judge(&self, question: &str, band: &DoubtBand) -> DoubtOutcome {
+        let _judged = CallWaits::begin(CallWait::Judgement);
         let started = Instant::now();
         let request = self.request(question, band);
         let model = Arc::clone(&self.model);

@@ -245,6 +245,32 @@ async fn past_its_deadline_a_first_page_degrades_warned_and_the_judgement_still_
 }
 
 #[tokio::test]
+async fn the_call_counts_the_judge_it_waited_for_and_not_past_the_deadline() {
+    use kmp_observability::{CallWait, CallWaits};
+    let ranked_in = |deadline: Option<u64>| async move {
+        let reranker = JudgementReranker::new(
+            Arc::new(Slow {
+                delay: std::time::Duration::from_millis(300),
+                finished: Arc::new(Mutex::new(0)),
+            }),
+            40,
+            2_000,
+        )
+        .with_deadline(deadline.map(std::time::Duration::from_millis));
+        CallWaits::scope(async {
+            let pool = vec![source("entry:a", "text")];
+            reranker.rank("q", &pool, false).await.expect("outcome");
+            CallWaits::spent(CallWait::Judgement).expect("judged")
+        })
+        .await
+        .as_millis()
+    };
+    let (whole, cut) = tokio::join!(ranked_in(None), ranked_in(Some(30)));
+    assert!(whole >= 300, "{whole}");
+    assert!((30..300).contains(&cut), "{cut}");
+}
+
+#[tokio::test]
 async fn different_asks_judge_in_parallel_and_the_same_ask_judges_once() {
     let finished = Arc::new(Mutex::new(0));
     let reranker = Arc::new(

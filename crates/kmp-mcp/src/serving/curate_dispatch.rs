@@ -52,8 +52,7 @@ impl KernelMcpServer {
                     } else {
                         ToolErrorKind::Backend
                     },
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 jsonrpc_result(id, tool_error_result(TOOL, arguments, &error))

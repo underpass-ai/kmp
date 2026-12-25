@@ -146,6 +146,71 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_write_line_tells_the_stores_waits_apart_and_a_read_line_has_none() {
+        use crate::serving::telemetry::captured_log::CapturedLog;
+
+        let dir = tempfile::tempdir().expect("dir");
+        let server = KernelMcpServer::embedded(dir.path()).expect("server");
+        let (log, _guard) = CapturedLog::start("kmp_mcp=info");
+        let wrote = call(
+            &server,
+            1,
+            "kmp_write_memory",
+            json!({"about": "project:waits", "actor": "agent:test", "memories": [{
+                "id": "valve", "kind": "observation", "summary": "The reserve valve froze.",
+                "evidence": "Operator log 14.", "labels": {"component": ["valve"]}}]}),
+        )
+        .await;
+        call(&server, 2, "kmp_wake", json!({"about": "project:waits"})).await;
+
+        let lines = log.events("kmp_mcp_tool");
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        let (write, wake) = (&lines[0]["fields"], &lines[1]["fields"]);
+        assert_eq!(write["status"], "success", "{wrote}");
+        let commit = write["store_commit_us"].as_u64().expect("committed");
+        let lock = write["store_lock_us"].as_u64().expect("locked");
+        assert!(commit > 0, "{write}");
+        assert!(
+            commit + lock <= write["duration_us"].as_u64().expect("duration"),
+            "{write}"
+        );
+        assert!(write.get("judged_us").is_none(), "no judge: {write}");
+        for field in ["store_commit_us", "store_lock_us", "judged_us"] {
+            assert!(wake.get(field).is_none(), "{field}: {wake}");
+        }
+    }
+
+    /// The store refuses these after planning, so both used to read as the
+    /// same nameless backend failure.
+    #[tokio::test]
+    async fn a_write_the_store_refuses_logs_the_code_the_caller_got() {
+        use crate::serving::telemetry::captured_log::CapturedLog;
+
+        let dir = tempfile::tempdir().expect("dir");
+        let server = KernelMcpServer::embedded(dir.path()).expect("server");
+        let (log, _guard) = CapturedLog::start("kmp_mcp=info");
+        let write = |key: &str, id: &str, team: &str| {
+            json!({"about": "project:codes", "actor": "agent:test", "idempotency_key": key,
+                "memories": [{"id": id, "kind": "observation",
+                    "summary": format!("Check {id} passed."), "evidence": "Private log.",
+                    "labels": {"team": [team]}}]})
+        };
+        call(&server, 1, "kmp_write_memory", write("k1", "a", "storage")).await;
+        for (id, arguments, code) in [
+            (2, write("k2", "b", "Storage"), "invalid_argument"),
+            (3, write("k1", "c", "storage"), "conflict"),
+        ] {
+            let refused = call(&server, id, "kmp_write_memory", arguments).await;
+            let body: Value = serde_json::from_str(&refused).expect("json");
+            assert_eq!(body["result"]["isError"], true, "{body}");
+            let lines = log.events("kmp_mcp_tool");
+            let line = lines.last().expect("line");
+            assert_eq!(line["fields"]["error_code"], code, "{line} {body}");
+            assert!(!line.to_string().contains("Storage"), "{line}");
+        }
+    }
+
+    #[tokio::test]
     async fn an_embedded_ask_logs_its_origin_and_creates_the_salt_beside_the_store() {
         use crate::serving::telemetry::captured_log::CapturedLog;
 

@@ -43,8 +43,7 @@ impl KernelMcpServer {
                     "kmp_guide",
                     arguments,
                     ToolErrorKind::Backend,
-                    &error.message,
-                    &error.feedback,
+                    &error,
                     start.elapsed(),
                 );
                 tool_error_result("kmp_guide", arguments, &error)

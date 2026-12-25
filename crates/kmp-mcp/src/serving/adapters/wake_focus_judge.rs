@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use kmp_observability::{CallWait, CallWaits};
 use kmp_proto_mapping::v1beta1::{JudgedSelection, SemanticSource};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -68,6 +69,7 @@ impl WakeFocusJudge {
         sources: &[SemanticSource],
         continuation: bool,
     ) -> Result<WakeFocusOutcome, String> {
+        let _judged = CallWaits::begin(CallWait::Judgement);
         let pool = &sources[..sources.len().min(self.pool_size)];
         let mut hasher = Sha256::new();
         hasher.update(b"kmp.wake.focus.v1\0");
