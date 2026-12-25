@@ -11,6 +11,7 @@ mod cursor;
 mod json_paths;
 mod metadata;
 mod normalization;
+mod one_off_labels;
 mod plan;
 mod projection_error;
 mod projection_outcome;

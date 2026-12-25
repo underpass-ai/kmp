@@ -17,6 +17,9 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- `kmp_wake` pages labels that name one memory each (run ids and the like: one
+  entry, under a key mostly made of such values) after everything else, so a
+  page spends its room on memories first. No label is dropped or hidden.
 - A write no longer opens the node of every label its about holds: a canonical
   label ref already names its key, and the catalogue is parsed once per write.
   Writing one memory to an about with 1,000 one-off labels goes from 51 to

@@ -63,7 +63,9 @@ it before you write: a label that already exists is the one to reuse in
 `labels`, and a filter on `dimensions` is only as good as the labels you know
 exist, because a selection hides what it misses rather than ranking it low.
 The current about comes first, then by use. The most used labels are the
-first expansion the packet fills; the rest page after the causal spine, and
+first expansion the packet fills; the rest page after the causal spine. Run
+ids and other labels of one entry, under a key mostly made of them, come last:
+there is nothing to reuse in them, so memories take the room first.
 `projection` says what did not fit — raise `budget.max_bytes` or follow the
 cursor when you need the whole catalogue.
 

@@ -424,8 +424,8 @@ message WakeResponse {
   // writer reuses what exists instead of guessing what to call it. The
   // current about comes first, then by use. The most used labels are the
   // first expansion the packet fills, ahead of the state lines beyond the
-  // first; the rest follow the causal spine, and `truncation` reports what
-  // did not fit. Nothing of the core is shortened to make room for a label.
+  // first; the rest follow the causal spine, run ids last of all, and
+  // `truncation` reports what did not fit. Nothing of the core is shortened to make room for a label.
   repeated MemoryLabel labels = 8;
   // Dimensions applied before forming both about context and proof.
   DimensionSelection dimension_selection = 9;
