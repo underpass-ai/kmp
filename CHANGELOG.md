@@ -17,6 +17,15 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- `kmp_ask` reads the later of two memories first when they open with the same
+  words and end in another value ("The gateway listens on port 8080", then
+  "... port 9090") and nobody declared `supersedes`. They trade places by the
+  time each states; neither is withheld or called superseded. A question about
+  an earlier state (`first`, `before`, `originally`) keeps the order of the
+  text, as does one that names what tells the two apart. On the public
+  FactConsolidation single-hop questions the current fact is cited first in 92
+  of 100 instead of 57; LongMemEval, LoCoMo, MuSiQue and 2WikiMultiHop do not
+  move.
 - `kmp_wake` pages labels that name one memory each (run ids and the like: one
   entry, under a key mostly made of such values) after everything else, so a
   page spends its room on memories first. No label is dropped or hidden.
