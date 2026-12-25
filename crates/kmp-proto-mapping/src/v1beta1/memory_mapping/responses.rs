@@ -945,6 +945,11 @@ pub fn ask_response_from_result(
         _ => String::new(),
     };
 
+    let nearest = answer_proof
+        .evidence
+        .iter()
+        .filter(|item| super::answer_selection::was_among_the_nearest(item))
+        .count();
     let mut warnings = question_rendering_warnings(question, asked_as);
     if let Some(ranking) = &retrieval.rerank {
         warnings.push(format!(
@@ -1006,6 +1011,12 @@ pub fn ask_response_from_result(
             } else if evidence_retained == 0 {
                 format!(
                     "Nothing in this memory was retrieved for: {question}{nearest_outside_note}{not_found_note}"
+                )
+            } else if nearest > 0 {
+                // The memory that settles the question is often among them,
+                // and only a reader can tell: do not send it away.
+                format!(
+                    "No memory answers outright; read the {nearest} nearest in proof.evidence before saying it is not stored: {question}{nearest_outside_note}{not_found_note}"
                 )
             } else {
                 format!(

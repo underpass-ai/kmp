@@ -21,7 +21,8 @@ Detailed notes from the early release cycle remain available in the
   When no memory states enough of the question to answer it, up to eight of the
   nearest come in `proof.evidence` marked `reached_by=nearest`, after what the
   other routes brought. They are proof to read and never the answer: the answer
-  stays UNKNOWN. One longer than 4,096 bytes is passed over, so the leads share
+  stays UNKNOWN, and the summary says to read them before saying it is not
+  stored. One longer than 4,096 bytes is passed over, so the leads share
   a page. A question that used to answer `no_candidates` with such a memory in
   the store now says `no_bearing`. On 90 LongMemEval questions the passages
   needed are among the first five 57 % of the time instead of 54 %, and KMP
