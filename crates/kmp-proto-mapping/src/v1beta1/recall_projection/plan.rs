@@ -8,6 +8,7 @@ use serde_json::Value;
 use super::budget::{Detail, ProjectionBudget};
 use super::json_paths::{array_at_mut, array_len, push_array, take_array};
 use super::normalization::{cited_evidence_refs, rebuild_answer, wake_evidence_refs};
+use super::one_off_labels::OneOffLabels;
 use super::proof_on_request::settles_on_first_page;
 use super::scalars::u64_at;
 use super::serialized_size::serialized_size;
@@ -17,10 +18,13 @@ use super::superseded_core::{SUPERSEDED_PATH, cited_nodes, split_superseded};
 /// about first, up to this many and this many serialized bytes. A writer
 /// reads them before naming a label, so they are the first expansion the
 /// packet fills, ahead of the state lines beyond the first; the rest of the
-/// catalogue follows the causal spine. Nothing enters the core: the prose
+/// catalogue follows the causal spine, one-off labels last. Nothing enters the core: the prose
 /// and the cited proof are never shortened to make room for a label.
 const LABEL_HEAD_ITEMS: usize = 8;
 const LABEL_HEAD_BYTES: usize = 800;
+
+/// After every other item of the tier the caller asked for.
+const ONE_OFF_LABEL_PRIORITY: u8 = u8::MAX;
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum Section {
@@ -161,19 +165,30 @@ impl ProjectionPlan {
             // guess, so the head goes first; the tail follows the causal
             // spine, ahead of the proof path. The stable key carries the
             // catalogue's rank, so paging keeps labels by use rather than by
-            // their JSON.
+            // their JSON. Labels that name one memory each, such as run ids,
+            // are nothing to reuse: they come last of all, so a page spends
+            // its room on memories first. They are never excluded by detail.
+            let catalogue = take_array(&mut value, &["labels"]);
+            let one_off = OneOffLabels::read(&catalogue);
             let mut head_bytes = 0usize;
-            for (index, label) in take_array(&mut value, &["labels"]).into_iter().enumerate() {
+            for (index, label) in catalogue.into_iter().enumerate() {
                 let bytes = serialized_size(&label);
                 let in_head = index < LABEL_HEAD_ITEMS && head_bytes + bytes <= LABEL_HEAD_BYTES;
                 if in_head {
                     head_bytes += bytes;
                 }
+                let (min_detail, priority) = if in_head {
+                    (Detail::Compact, 0)
+                } else if one_off.holds(&label) {
+                    (budget.detail, ONE_OFF_LABEL_PRIORITY)
+                } else {
+                    (Detail::Compact, 6)
+                };
                 items.push(ProjectionItem {
                     section: Section::Labels,
                     value: label,
-                    min_detail: Detail::Compact,
-                    priority: if in_head { 0 } else { 6 },
+                    min_detail,
+                    priority,
                     stable_key: format!("labels:{index:05}"),
                     serialized_len: bytes,
                 });

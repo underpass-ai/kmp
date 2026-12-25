@@ -9,6 +9,11 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Changed
+- `kmp_wake` pages labels that name one memory each (run ids and the like: one
+  entry, under a key mostly made of such values) after everything else, so a
+  page spends its room on memories first. No label is dropped or hidden.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

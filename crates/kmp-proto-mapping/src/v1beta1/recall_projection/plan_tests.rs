@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 
+use kmp_proto::v1beta1::MemoryLabel;
 use serde_json::json;
 
 use super::budget::ProjectionBudget;
@@ -107,6 +108,42 @@ fn under_a_tight_budget_the_labels_yield_before_the_cited_proof() {
         Some(true),
         "dropping labels is reported as pending expansion"
     );
+}
+
+#[test]
+fn run_ids_page_after_the_memories_at_every_detail_and_none_is_excluded() {
+    let mut response = typed_wake_fixture(24);
+    response.labels = labels_fixture(12);
+    response
+        .labels
+        .extend(labels_fixture(40).into_iter().map(|label| MemoryLabel {
+            key: "execution".to_string(),
+            entries: 1,
+            ..label
+        }));
+    for detail in ["compact", "balanced", "full"] {
+        let arguments = json!({"budget": {"max_bytes": 60_000, "detail": detail}});
+        let budget = ProjectionBudget::from_arguments(&arguments, 2_400).expect("budget");
+        let plan = ProjectionPlan::build(wake_value(&response), &budget);
+        let served = plan
+            .items
+            .iter()
+            .filter(|item| item.min_detail <= budget.detail)
+            .collect::<Vec<_>>();
+        let (memories, run_ids) = served.split_at(served.len() - 40);
+        assert!(
+            run_ids.iter().all(|item| item.value["key"] == "execution"),
+            "{detail}: the run ids close the packet"
+        );
+        assert_eq!(
+            memories
+                .iter()
+                .filter(|item| item.value["key"] == "task")
+                .count(),
+            12,
+            "{detail}: a label to reuse keeps its place"
+        );
+    }
 }
 
 #[test]
