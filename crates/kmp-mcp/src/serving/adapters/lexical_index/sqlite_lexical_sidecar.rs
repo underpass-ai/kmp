@@ -60,18 +60,32 @@ CREATE INDEX IF NOT EXISTS lex_clock_until ON lex_clock(about, until) WHERE unti
 CREATE TABLE IF NOT EXISTS lex_vocab(
     about TEXT NOT NULL, word TEXT NOT NULL, docs INTEGER NOT NULL,
     PRIMARY KEY (about, word)) WITHOUT ROWID;
+-- The names each entry holds: whether its text says one, and whether it is
+-- about it (NameDirectory).
+CREATE TABLE IF NOT EXISTS lex_name(
+    about TEXT NOT NULL, name TEXT NOT NULL, doc TEXT NOT NULL,
+    said INTEGER NOT NULL, subject INTEGER NOT NULL,
+    PRIMARY KEY (about, name, doc)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS lex_name_by_doc ON lex_name(about, doc, name, said, subject);
+-- How many hold each name, so a hub is known without reading its holders.
+CREATE TABLE IF NOT EXISTS lex_name_df(
+    about TEXT NOT NULL, name TEXT NOT NULL,
+    entries INTEGER NOT NULL, said INTEGER NOT NULL, subjects INTEGER NOT NULL,
+    PRIMARY KEY (about, name)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS lex_key_df(
     about TEXT NOT NULL, term TEXT NOT NULL, content INTEGER NOT NULL, direct INTEGER NOT NULL,
     aliased_content INTEGER NOT NULL, aliased_direct INTEGER NOT NULL,
     PRIMARY KEY (about, term)) WITHOUT ROWID;
 ";
 
-pub(super) const TABLES: [&str; 10] = [
+pub(super) const TABLES: [&str; 12] = [
     "lex_stats",
     "lex_node",
     "lex_relation",
     "lex_clock",
     "lex_vocab",
+    "lex_name",
+    "lex_name_df",
     "lex_far",
     "lex_fwd",
     "lex_reach",

@@ -32,6 +32,9 @@ pub struct IndexedAsk {
     /// Where the rankings of one read record what their bridged rescue took
     /// (P14): top-k reads only the best carriers of a bridged word.
     pub rescues: super::bridged_rescues::BridgedRescues,
+    /// The names of the whole about, which the name walk follows past the
+    /// candidates this read holds.
+    pub names: super::indexed_names::IndexedNames,
 }
 
 impl IndexedAsk {

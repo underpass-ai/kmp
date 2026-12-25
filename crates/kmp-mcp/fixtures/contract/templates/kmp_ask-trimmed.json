@@ -49,7 +49,8 @@
       },
       "sections": {
         "proof.evidence": {
-          "core": "integer"
+          "core": "integer",
+          "excluded_by_detail": "integer"
         },
         "proof.path": {
           "excluded_by_detail": "integer",

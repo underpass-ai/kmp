@@ -40,7 +40,7 @@
       "contract": "kmp.recall.projection.v3",
       "core_text_shortened": true,
       "detail": "compact",
-      "excluded_by_detail": 13,
+      "excluded_by_detail": 18,
       "more_on_request": 2,
       "next_action": {
         "arguments": {
@@ -65,10 +65,11 @@
       },
       "sections": {
         "proof.evidence": {
-          "core": 5
+          "core": 5,
+          "excluded_by_detail": 1
         },
         "proof.path": {
-          "excluded_by_detail": 13,
+          "excluded_by_detail": 17,
           "returned_on_page": 1
         }
       },

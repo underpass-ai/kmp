@@ -1,6 +1,7 @@
 use kmp_proto::v1beta1::MemoryEvidence;
 
 use super::answer_candidate_terms::{surface_counts, text_counts};
+use super::entry_mentions::EntryMentions;
 use super::lexical_profile::LexicalProfile;
 use super::lexical_term::LexicalTerm;
 use super::term_counts::TermCounts;
@@ -29,6 +30,10 @@ pub struct LexicalRow {
     /// ascending. They count for nothing in BM25; an ask answered from the
     /// index bridges the question against the whole about's words.
     words: Vec<String>,
+    /// The names an entry's own text holds, which the name walk follows;
+    /// none for the evidence that supports it. They count for nothing in
+    /// BM25.
+    mentions: EntryMentions,
 }
 
 /// FNV-1a, 64 bits: a fingerprint that must not move between processes or
@@ -37,7 +42,7 @@ const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 
 /// The layout of an encoded row; a different one is refused.
-const ROW_LAYOUT: u64 = 4;
+const ROW_LAYOUT: u64 = 5;
 
 /// A candidate's fields as the ranker counts them: content and direct.
 type Fields<'a> = (&'a TermCounts, &'a TermCounts);
@@ -66,6 +71,21 @@ impl LexicalRow {
             expansion: &expansion,
         })
         .with_words(bridge_words(&item.text))
+        .with_mentions(if item.id.starts_with("entry:") {
+            EntryMentions::read(&item.text)
+        } else {
+            EntryMentions::default()
+        })
+    }
+
+    fn with_mentions(mut self, mentions: EntryMentions) -> Self {
+        self.mentions = mentions;
+        self
+    }
+
+    /// The names its entry holds.
+    pub fn mentions(&self) -> &EntryMentions {
+        &self.mentions
     }
 
     /// The same row carrying `words` as its text's vocabulary.
@@ -126,6 +146,7 @@ impl LexicalRow {
                 - (length(direct) - length(content)),
             expansion_length: length(expansion),
             words: Vec::new(),
+            mentions: EntryMentions::default(),
         }
     }
 
@@ -309,6 +330,14 @@ impl LexicalRow {
         for word in &self.words {
             push_bytes(&mut buffer, word.as_bytes());
         }
+        push_unsigned(&mut buffer, self.mentions.names().len() as u64);
+        for name in self.mentions.names() {
+            push_bytes(&mut buffer, name.as_bytes());
+        }
+        push_bytes(
+            &mut buffer,
+            self.mentions.subject().unwrap_or_default().as_bytes(),
+        );
         buffer
     }
 
@@ -347,6 +376,18 @@ impl LexicalRow {
                     .to_string(),
             );
         }
+        let count = reader.unsigned()?;
+        let mut names = Vec::with_capacity(count.min(64) as usize);
+        for _ in 0..count {
+            names.push(
+                std::str::from_utf8(reader.bytes()?)
+                    .map_err(|error| error.to_string())?
+                    .to_string(),
+            );
+        }
+        let subject = std::str::from_utf8(reader.bytes()?)
+            .map_err(|error| error.to_string())?
+            .to_string();
         if !reader.finished() {
             return Err("trailing bytes after a lexical row".into());
         }
@@ -367,6 +408,10 @@ impl LexicalRow {
             alias_extra_length,
             expansion_length,
             words,
+            mentions: EntryMentions::from_parts(
+                names,
+                Some(subject).filter(|name| !name.is_empty()),
+            ),
         })
     }
 }
