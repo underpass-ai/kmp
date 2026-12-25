@@ -7,6 +7,7 @@ use super::answer_selection::answer_context_refs;
 use super::bundle_lifecycle_links::BundleLifecycleLinks;
 use super::bundle_views::persisted_memory_metadata;
 use super::candidate_temporal_state::CandidateTemporalState;
+use super::entry_occurrences::EntryOccurrences;
 use super::memory_lifecycle::MemoryLifecycle;
 use super::morphology::Morphology;
 use super::reach_graph::ReachGraph;
@@ -23,6 +24,8 @@ pub(super) struct AnswerRecallContext {
     pub(super) details_by_ref: BTreeMap<String, BTreeSet<String>>,
     pub(super) relationships_by_ref: BTreeMap<String, Vec<RelationFeature>>,
     pub(super) lifecycle: MemoryLifecycle,
+    /// When each entry happened, for telling the later of two statements.
+    pub(super) occurrences: EntryOccurrences,
     pub(super) reach_graph: ReachGraph,
     /// The declared `supersedes`, `corrects` and `updates_state` links, for
     /// the lifecycle rescue; empty in a bundle that declares none.
@@ -164,6 +167,7 @@ impl AnswerRecallContext {
             details_by_ref,
             relationships_by_ref,
             lifecycle,
+            occurrences: EntryOccurrences::from_bundle(bundle),
             reach_graph: ReachGraph::from_bundle(bundle),
             lifecycle_links: BundleLifecycleLinks::from_bundle(bundle),
             morphology,

@@ -49,3 +49,8 @@ historical moves can deliberately return an entry whose interval ended; those
 entries appear in `proof.expired` with their exclusive `valid_until`. Expiry
 is kept apart from `proof.superseded` because a lease or constraint can simply
 end without another entry replacing it.
+
+When two memories open with the same words, end in another value and carry
+different times, and nobody declared `supersedes`, `kmp_ask` puts the later
+one first and still returns both: that is an order, not a lifecycle. Declare
+`supersedes` to retire the older one.
