@@ -6,9 +6,21 @@ mod isolated_home;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+
+/// Held by every test here. Each writes scripts and starts them; a process
+/// another test forks meanwhile inherits the open script, and starting it
+/// then fails with "Text file busy".
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+fn one_at_a_time() -> MutexGuard<'static, ()> {
+    ONE_AT_A_TIME
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 struct PluginBootstrapHarness {
     root: tempfile::TempDir,
@@ -361,6 +373,7 @@ exit 1
 
 #[test]
 fn clean_source_marketplace_install_bootstraps_a_verified_rust_engine() {
+    let _turn = one_at_a_time();
     PluginBootstrapHarness::new().execute();
 }
 
@@ -369,6 +382,7 @@ fn clean_source_marketplace_install_bootstraps_a_verified_rust_engine() {
 /// already there aside instead of writing over a file that may be running.
 #[test]
 fn git_bash_bootstraps_the_windows_engine_beside_the_one_it_replaces() {
+    let _turn = one_at_a_time();
     let root = tempfile::tempdir().expect("isolated bootstrap root");
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let install = root.path().join("install");
@@ -441,6 +455,7 @@ fn git_bash_bootstraps_the_windows_engine_beside_the_one_it_replaces() {
 /// newer shared engine; it runs that engine for its own release instead.
 #[test]
 fn a_stale_plugin_never_downgrades_a_newer_shared_engine() {
+    let _turn = one_at_a_time();
     let root = tempfile::tempdir().expect("isolated bootstrap root");
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let plugin = root.path().join("plugin");
