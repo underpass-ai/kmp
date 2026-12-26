@@ -80,6 +80,9 @@ kmp-testkit = { path = "crates/kmp-testkit" }
 kmp-tests-shared = { path = "crates/kmp-tests-shared" }
 kmp-transport-grpc = { path = "crates/kmp-transport-grpc" }
 kmp-viewer = { path = "crates/kmp-viewer", version = "1.1.0" }
+# Its defaults without `nkeys`: KMP signs in to NATS with TLS or a URL, and
+# nkeys brings an ed25519 stack that nothing here calls.
+async-nats = { version = "0.53.0", default-features = false, features = ["crypto", "jetstream", "kv", "nuid", "object-store", "ring", "server_2_10", "server_2_11", "server_2_12", "server_2_14", "service", "websockets"] }
 prost = "0.14.6"
 prost-types = "0.14.6"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }

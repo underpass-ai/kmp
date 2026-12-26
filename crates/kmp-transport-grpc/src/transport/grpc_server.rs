@@ -21,6 +21,7 @@ use kmp_proto::v1beta1::{
     context_query_service_server::ContextQueryServiceServer,
     kernel_memory_service_server::KernelMemoryServiceServer,
 };
+use kmp_proto_mapping::v1beta1::LexicalBridge;
 use tokio::net::TcpListener;
 use tokio_stream::wrappers::TcpListenerStream;
 use tonic::transport::{Certificate, Identity, Server, ServerTlsConfig};
@@ -43,6 +44,7 @@ pub struct GrpcServer<G, D, S, E> {
     /// (`KMP_TELEMETRY_SALT_PATH`); none logs no fingerprint.
     telemetry_salt_path: Option<std::path::PathBuf>,
     rank_pages: kmp_proto_mapping::v1beta1::recall_projection::RankPages,
+    lexical_bridge: Arc<LexicalBridge>,
 }
 
 impl<G, D, S, E> GrpcServer<G, D, S, E>
@@ -99,6 +101,7 @@ where
             capability_name: KmpApplication::capability_name(),
             telemetry_salt_path: None,
             rank_pages: Default::default(),
+            lexical_bridge: Arc::new(LexicalBridge::none()),
         }
     }
 
@@ -152,12 +155,20 @@ where
         self
     }
 
+    /// Answers asks and relates with this word table between languages, as MCP
+    /// does with its store's ([`crate::load_lexical_bridge`]).
+    pub fn with_lexical_bridge(mut self, lexical_bridge: LexicalBridge) -> Self {
+        self.lexical_bridge = Arc::new(lexical_bridge);
+        self
+    }
+
     pub fn memory_service(&self) -> MemoryGrpcService<G, D, S, E, ServerProjectionWriter<G, D>> {
         let service = MemoryGrpcService::new(Arc::new(ServerMemoryApplication::new(
             Arc::clone(&self.query_application),
             Arc::clone(&self.command_application),
         )))
-        .with_rank_pages(self.rank_pages);
+        .with_rank_pages(self.rank_pages)
+        .with_lexical_bridge(Arc::clone(&self.lexical_bridge));
         match &self.telemetry_salt_path {
             Some(path) => service.with_telemetry_salt(path.clone()),
             None => service,

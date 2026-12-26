@@ -2,7 +2,8 @@
 
 `kmp-lexical-bridge.kmpb` is the table every release publishes as an asset and
 `kmp-mcp setup` installs, once for the machine, at
-`<user data home>/kmp/lexical-bridge.kmpb`. It is what lets `kmp_ask` answer a
+`<user data home>/kmp/lexical-bridge.kmpb`. The server image carries the same
+file at `/usr/share/kmp/lexical-bridge.kmpb`. It is what lets `kmp_ask` answer a
 question written in one language from a memory written in another, with the
 word pairs it used declared on every citation. The mechanism is documented in
 [`scripts/lexical-bridge/`](../../scripts/lexical-bridge/README.md); this

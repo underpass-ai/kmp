@@ -60,11 +60,20 @@ The chart runs as a non-root UID/GID, disables privilege escalation, drops all
 Linux capabilities, enables the runtime-default seccomp profile and uses a
 read-only root filesystem with a writable temporary volume.
 
+The image has no shell and no package manager: it holds the KMP binaries,
+glibc, libgcc and the CA certificates, on bases pinned by digest. To look inside
+a running pod, attach a debug container:
+
+```bash
+kubectl debug -it <pod> --image=busybox --target=kmp
+```
+
 These defaults do not replace NetworkPolicy, Pod Security admission, secret
 rotation, dependency backup or cluster policy.
 
 ## Authority
 
+- [`Dockerfile`](../../Dockerfile)
 - [`crates/kmp-config`](../../crates/kmp-config/)
 - [`crates/kmp-mcp-http/src/auth.rs`](../../crates/kmp-mcp-http/src/auth.rs)
 - [`crates/kmp-mcp-http/src/authorization.rs`](../../crates/kmp-mcp-http/src/authorization.rs)

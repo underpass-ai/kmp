@@ -1,4 +1,5 @@
-# The image build consumes only the Rust workspace and protobuf contract.
+# The image build consumes only the Rust workspace, the protobuf contract and
+# the word table the server reads.
 # Keep documentation, archives, local memory and repository metadata out of
 # the context by default instead of maintaining an ever-growing denylist.
 **
@@ -13,3 +14,7 @@
 !api/**
 !crates/
 !crates/**
+!distribution/
+!distribution/lexical-bridge/
+!distribution/lexical-bridge/kmp-lexical-bridge.kmpb
+!distribution/lexical-bridge/README.md

@@ -112,7 +112,7 @@ until the migration is accepted.
 
 ## Server data directory
 
-The kernel keeps one file of its own: `telemetry-salt`, the random key of the
+The kernel writes one file of its own: `telemetry-salt`, the random key of the
 Ask and Wake log fingerprints, in `KMP_DATA_DIR` (the chart mounts
 `serverData.mountPath`, `/var/lib/kmp`). It is created on first use with mode
 0600, is never logged and is not memory: the memory stays in Neo4j, Valkey and
@@ -122,6 +122,25 @@ new salt. With `replicaCount > 1`, give it a `ReadWriteMany` class. Rotating the
 salt is deleting the file; fingerprints before and after stop comparing.
 `KMP_TELEMETRY_SALT_PATH` overrides the location. Outside the chart the default
 is `$XDG_DATA_HOME/kmp/server` (`~/.local/share/kmp/server`).
+
+## Word table between languages
+
+`kmp_ask` and `kmp_relate` cross languages with a word table of 13 MB, read once
+at startup and kept in memory. The first of these that is set or exists wins:
+
+| Place | When |
+|:--|:--|
+| `KMP_LEXICAL_BRIDGE` | A path, or `none` for no table. The image sets it to its own copy, `/usr/share/kmp/lexical-bridge.kmpb`. |
+| `<KMP_DATA_DIR>/lexical-bridge.kmpb` | Only while `KMP_LEXICAL_BRIDGE` is unset or empty, as when `kmp-server` runs outside the image. |
+
+In the chart, `config.lexicalBridge` sets the variable; empty, the default,
+leaves the image's table in place.
+
+A file that `KMP_LEXICAL_BRIDGE` names and that cannot be read, or is not a
+table, stops the server at startup with the reason. A broken file in the data
+directory is ignored with a warning. The `kmp_store_config` log line for
+`lexical-bridge.kmpb` says what happened: `loaded` with the path and the number
+of words, `absent`, `disabled` or `ignored`.
 
 ## Upgrades and rollback
 

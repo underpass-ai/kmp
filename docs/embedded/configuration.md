@@ -136,7 +136,7 @@ for all of them:
 | `KMP_MCP_OUTPUT_SCHEMAS` | off | on/off | `outputSchema` in `tools/list`. |
 | `KMP_MCP_PASSAGES` | `inline` | `inline`, `shared` | Shared-passage tables in read results. |
 | `KMP_LEXICAL_INDEX` | on | on/off | Whether asks are answered from the lexical index; `off` is the kill switch. |
-| `KMP_LEXICAL_BRIDGE` | `<store>/lexical-bridge.kmpb`, then `<data home>/kmp/lexical-bridge.kmpb` | a file path, or `none` | The cross-language word table `kmp_ask` uses. |
+| `KMP_LEXICAL_BRIDGE` | `<store>/lexical-bridge.kmpb`, then `<data home>/kmp/lexical-bridge.kmpb` | a file path, or `none` | The cross-language word table `kmp_ask` and `kmp_relate` use. `kmp-server` reads the same variable, then its own data directory, and [does not start](../enterprise/operations.md#word-table-between-languages) if the named file cannot be read; `kmp-mcp` warns and goes on without a table. |
 | `TYPESAFE_API_KEY` | unset, then `typesafe.env` | a token of at most 512 characters | Key for TypeSafe Jev; read only when the store has `typesafe.json`. Its value is never printed. |
 | `OPENROUTER_API_KEY` | unset, then `openrouter.env` | a token of at most 512 characters | Key for Jev through OpenRouter; read only when the store's `typesafe.json` names `"provider":"openrouter"`. Its value is never printed. |
 | `KMP_VERSION_CHECK` | on | on/off | Whether `plugin notice` asks GitHub for the latest release, until one check a day succeeds: the only network call KMP makes by default. |

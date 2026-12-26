@@ -65,6 +65,7 @@ rustix = { version = "1.1.4", default-features = false, features = ["fs", "std"]
 
 [dev-dependencies]
 kmp-adapter-embedded.workspace = true
+kmp-config.workspace = true
 kmp-transport-grpc.workspace = true
 tempfile = "3.26.0"
 tokio-stream.workspace = true

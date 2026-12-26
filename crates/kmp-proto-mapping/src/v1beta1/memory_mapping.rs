@@ -89,6 +89,9 @@ mod language_signals;
 mod lead_windows;
 mod leading_clause;
 mod lexical_bridge;
+mod lexical_bridge_fault;
+mod lexical_bridge_origin;
+mod lexical_bridge_source;
 mod lexical_bridge_table;
 mod lexical_collection;
 mod lexical_field;
@@ -224,6 +227,11 @@ pub use judged_selection::JudgedSelection;
 pub use language_signals::LanguageSignals;
 pub use lead_windows::LeadWindows;
 pub use lexical_bridge::LexicalBridge;
+pub use lexical_bridge_fault::LexicalBridgeFault;
+pub use lexical_bridge_origin::LexicalBridgeOrigin;
+pub use lexical_bridge_source::{
+    LEXICAL_BRIDGE_DISABLED, LEXICAL_BRIDGE_ENV, LEXICAL_BRIDGE_FILE, LexicalBridgeSource,
+};
 pub use lexical_index_cache::LexicalIndexCache;
 pub use lexical_margin::LexicalMargin;
 pub use lexical_observation::LexicalObservation;

@@ -132,6 +132,17 @@ There is no separate digest-stamping step to remember.
 ```bash
 bash scripts/ci/quality-gate.sh
 bash scripts/ci/helm-lint.sh
+cargo deny check advisories
+```
+
+The `Dockerfile` pins its bases by digest, so they do not pick up Debian's
+fixes by themselves. Before a release, read the current digest of each and move
+the ones that changed:
+
+```bash
+docker buildx imagetools inspect gcr.io/distroless/base-nossl-debian13:nonroot
+docker buildx imagetools inspect gcr.io/distroless/cc-debian13:nonroot
+docker buildx imagetools inspect rust:1.97.1-bookworm
 ```
 
 Merge the reviewed version change and update local `main`. KMP owns both

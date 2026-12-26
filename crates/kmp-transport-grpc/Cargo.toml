@@ -10,7 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
-async-nats = "0.53.0"
+async-nats.workspace = true
 kmp-application.workspace = true
 kmp-config.workspace = true
 kmp-domain.workspace = true

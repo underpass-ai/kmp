@@ -235,9 +235,11 @@ def plan_for(paths: list[str], force_full: bool = False) -> dict[str, object]:
             known.add(path)
             plan["actions"] = True
         elif path.startswith("distribution/lexical-bridge/"):
-            # The shipped table is proved readable by the kernel in a Rust test.
+            # The shipped table is proved readable by the kernel in a Rust test,
+            # and the server image carries it.
             known.add(path)
             plan["rust"] = True
+            plan["container"] = True
         elif path == "Dockerfile" or path == ".dockerignore" or path.startswith("e2e/"):
             known.add(path)
             plan["container"] = True
@@ -360,6 +362,7 @@ def self_test() -> None:
         ("docs", ["docs/architecture/index.md", "crates/kmp-mcp/README.md"], {"full": False, "rust": False, "coverage": False}),
         ("helm", ["distribution/charts/kmp/values.yaml"], {"helm": True, "rust": False}),
         ("container", ["Dockerfile"], {"container": True, "coverage": False}),
+        ("word table", ["distribution/lexical-bridge/kmp-lexical-bridge.kmpb"], {"container": True, "rust": True}),
         ("release workflow", [".github/workflows/release.yml"], {"actions": True, "rust": False}),
         ("plugin policy", ["plugins/kmp/skills/kmp-memory/SKILL.md"], {"full": False, "rust": False}),
         ("valkey crate", ["crates/kmp-adapter-valkey/src/lib.rs"], {"valkey": True, "neo4j": False, "rust": True}),

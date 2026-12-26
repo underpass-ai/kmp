@@ -6,6 +6,7 @@ mod nats_tls;
 mod projection_nats_runtime;
 mod telemetry_salt_location;
 
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Once};
 
@@ -18,7 +19,8 @@ use kmp_observability::quality_observers::{
     CompositeQualityObserver, OTelQualityObserver, TracingQualityObserver,
 };
 use kmp_observability::{init_observability, shutdown_observability};
-use kmp_transport_grpc::GrpcServer;
+use kmp_proto_mapping::v1beta1::{LEXICAL_BRIDGE_ENV, LexicalBridge};
+use kmp_transport_grpc::{GrpcServer, load_lexical_bridge};
 
 use crate::nats_tls::adapter_nats_tls_config;
 use crate::projection_nats_runtime::connect_projection_runtime;
@@ -80,6 +82,14 @@ async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     )?;
     let otel_guard = init_observability(&config.service_name);
 
+    // The server's own files, from its data directory.
+    let data_dir = std::env::var_os("KMP_DATA_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from);
+    // Before any connection: a named table that gives no words stops here.
+    let lexical_bridge =
+        load_lexical_bridge(std::env::var_os(LEXICAL_BRIDGE_ENV), data_dir.as_deref())?;
+
     let meter = opentelemetry::global::meter("kmp");
     let quality_observer: Arc<dyn kmp_domain::QualityMetricsObserver> =
         Arc::new(CompositeQualityObserver::new(vec![
@@ -106,6 +116,8 @@ async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 event_store,
                 quality_observer: quality_observer.clone(),
                 projection_config: projection_runtime_config,
+                data_dir,
+                lexical_bridge,
             })
             .await?;
         }
@@ -119,6 +131,8 @@ async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 event_store,
                 quality_observer: quality_observer.clone(),
                 projection_config: projection_runtime_config,
+                data_dir,
+                lexical_bridge,
             })
             .await?;
         }
@@ -136,6 +150,8 @@ struct ServerContext<E, G, D> {
     event_store: E,
     quality_observer: Arc<dyn kmp_domain::QualityMetricsObserver>,
     projection_config: ProjectionRuntimeConfig,
+    data_dir: Option<PathBuf>,
+    lexical_bridge: LexicalBridge,
 }
 
 async fn run_server<E, G, D>(
@@ -168,11 +184,9 @@ where
             .map(telemetry_salt_location::TelemetrySaltLocation::prepare),
     )
     // The store's lazy-page sizes, from its data directory, as MCP reads them.
-    .with_store_config_dir(
-        std::env::var_os("KMP_DATA_DIR")
-            .map(std::path::PathBuf::from)
-            .as_deref(),
-    );
+    .with_store_config_dir(ctx.data_dir.as_deref())
+    // The word table between languages, so an ask reaches what a local one does.
+    .with_lexical_bridge(ctx.lexical_bridge);
     let events_consumer = NatsProjectionConsumer::new(ctx.config.events_subject_prefix.clone());
     let projection_runtime = connect_projection_runtime(
         &ctx.projection_config,
