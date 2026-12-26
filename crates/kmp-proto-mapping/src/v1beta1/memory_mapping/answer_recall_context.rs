@@ -5,6 +5,7 @@ use kmp_proto::v1beta1::MemoryEvidence;
 
 use super::answer_selection::answer_context_refs;
 use super::bundle_lifecycle_links::BundleLifecycleLinks;
+use super::bundle_stretches::BundleStretches;
 use super::bundle_views::persisted_memory_metadata;
 use super::candidate_temporal_state::CandidateTemporalState;
 use super::entry_occurrences::EntryOccurrences;
@@ -26,6 +27,8 @@ pub(super) struct AnswerRecallContext {
     pub(super) lifecycle: MemoryLifecycle,
     /// When each entry happened, for telling the later of two statements.
     pub(super) occurrences: EntryOccurrences,
+    /// The entries each entry stands among under its narrowest label.
+    pub(super) stretches: BundleStretches,
     pub(super) reach_graph: ReachGraph,
     /// The declared `supersedes`, `corrects` and `updates_state` links, for
     /// the lifecycle rescue; empty in a bundle that declares none.
@@ -168,6 +171,7 @@ impl AnswerRecallContext {
             relationships_by_ref,
             lifecycle,
             occurrences: EntryOccurrences::from_bundle(bundle),
+            stretches: BundleStretches::from_bundle(bundle),
             reach_graph: ReachGraph::from_bundle(bundle),
             lifecycle_links: BundleLifecycleLinks::from_bundle(bundle),
             morphology,

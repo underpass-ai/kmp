@@ -93,7 +93,10 @@ impl<'a> AskSetup<'a> {
                     Some(rows) => ranker.with_indexed_rows(std::sync::Arc::clone(rows)),
                     None => ranker,
                 };
-                let ranker = ranker.with_bridged_rescues(indexed.rescues.clone());
+                let ranker = ranker
+                    .with_bridged_rescues(indexed.rescues.clone())
+                    .with_indexed_stretches(indexed.stretches.clone())
+                    .with_lead_windows(indexed.lead_windows.clone());
                 match &indexed.vocabulary {
                     Some(vocabulary) => {
                         ranker.with_indexed_vocabulary(std::sync::Arc::clone(vocabulary))

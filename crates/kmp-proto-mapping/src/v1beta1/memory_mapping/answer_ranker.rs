@@ -29,6 +29,8 @@ use super::expansion_rescue::ExpansionRescue;
 use super::gate_doubt::GateDoubt;
 use super::gate_verdict::GateVerdict;
 use super::identifier_binding::IdentifierBinding;
+use super::indexed_stretches::IndexedStretches;
+use super::lead_windows::LeadWindows;
 use super::lexical_bridge::LexicalBridge;
 use super::lexicon::Lexicon;
 use super::lifecycle_anchors::LifecycleAnchors;
@@ -42,11 +44,13 @@ use super::question_intent::QuestionIntent;
 use super::question_time::QuestionTime;
 use super::ranked_evidence::{HEAD_WINDOW, RankedEvidence};
 use super::ranking_focus::RankingFocus;
+use super::read_stretches::ReadStretches;
 use super::search_terms::{
     concept_count, informative_term_counts, informative_terms, informative_tokens, matching_terms,
     search_key, strict_answer_focus_terms,
 };
 use super::stated_by::StatedBy;
+use super::surroundings::Surroundings;
 
 pub(super) const ANSWER_CORE_LIMIT: usize = 5;
 
@@ -109,6 +113,10 @@ pub(super) struct AnswerEvidenceRanker<'a> {
     /// The index rows of the candidates an indexed ask reads, by id.
     indexed_rows:
         Option<std::sync::Arc<std::collections::BTreeMap<String, super::lexical_row::LexicalRow>>>,
+    /// The stretches of the whole about, when the lexical index answers.
+    indexed_stretches: Option<IndexedStretches>,
+    /// Where an indexed ask's top-k learns what the leads were chosen from.
+    lead_windows: Option<LeadWindows>,
     /// Where an indexed ask's top-k learns what the bridged rescue took.
     bridged_rescues: Option<super::bridged_rescues::BridgedRescues>,
     /// Whether an expansion rescue must answer the strict focus (P15; the
@@ -138,6 +146,8 @@ impl Default for AnswerEvidenceRanker<'_> {
             indexed_vocabulary: None,
             indexed_seed_documents: None,
             indexed_rows: None,
+            indexed_stretches: None,
+            lead_windows: None,
             bridged_rescues: None,
             expansion_focus: true,
             prepared_cache: None,
@@ -263,6 +273,8 @@ impl<'a> AnswerEvidenceRanker<'a> {
             indexed_vocabulary: None,
             indexed_seed_documents: None,
             indexed_rows: None,
+            indexed_stretches: None,
+            lead_windows: None,
             bridged_rescues: None,
             expansion_focus: true,
             prepared_cache: None,
@@ -532,8 +544,6 @@ impl<'a> AnswerEvidenceRanker<'a> {
         }
     }
 
-    /// The rows of the candidates an ask answered from the lexical index
-    /// reads ([`super::indexed_ask::IndexedAsk::rows`]).
     /// Records what every bridged rescue this ranker runs takes (P14).
     pub(super) fn with_bridged_rescues(
         mut self,
@@ -543,6 +553,21 @@ impl<'a> AnswerEvidenceRanker<'a> {
         self
     }
 
+    /// Records what every ranking this ranker runs chose its leads from.
+    pub(super) fn with_lead_windows(mut self, windows: LeadWindows) -> Self {
+        self.lead_windows = Some(windows);
+        self
+    }
+
+    /// Reads what surrounds a memory in the whole about, as the lexical index
+    /// holds it, instead of among the candidates it is given.
+    pub(super) fn with_indexed_stretches(mut self, stretches: IndexedStretches) -> Self {
+        self.indexed_stretches = Some(stretches);
+        self
+    }
+
+    /// The rows of the candidates an ask answered from the lexical index
+    /// reads ([`super::indexed_ask::IndexedAsk::rows`]).
     pub(super) fn with_indexed_rows(
         mut self,
         rows: std::sync::Arc<std::collections::BTreeMap<String, super::lexical_row::LexicalRow>>,
@@ -601,6 +626,24 @@ impl<'a> AnswerEvidenceRanker<'a> {
         let intent = QuestionIntent::read(question);
         let facet_kinds = anchored.map(|(kinds, _)| kinds);
 
+        let read = ReadStretches::read(
+            &self.context.stretches,
+            lexicon.content_reading().0,
+            &prepared,
+        );
+        let order = |candidates: &mut [AnswerCandidate]| {
+            let indexed = self.indexed_stretches.as_ref();
+            let surroundings = Surroundings {
+                stretches: indexed
+                    .and_then(IndexedStretches::directory)
+                    .unwrap_or(&read),
+                lexicon,
+                aliased: self.context.identifier_aliases,
+            };
+            if let (Err(error), Some(indexed)) = (surroundings.order(candidates), indexed) {
+                indexed.fail(error);
+            }
+        };
         let mut candidates = Vec::new();
         // A rejected candidate keeps the terms it was read with: every
         // rescue below reads the same item, so it reads the same terms.
@@ -625,12 +668,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
         }
 
         let unanswered = candidates.is_empty();
-        candidates.sort_by(|left, right| {
-            right
-                .relevance
-                .cmp(&left.relevance)
-                .then_with(|| left.stable_key.cmp(&right.stable_key))
-        });
+        candidates.sort_by(AnswerCandidate::best_first);
         if let Some(witness) = self.witness {
             witness.record_eligible(candidates.iter().map(|candidate| candidate.item.id.clone()));
         }
@@ -648,6 +686,10 @@ impl<'a> AnswerEvidenceRanker<'a> {
         } else {
             Vec::new()
         };
+        // An anchor decides by what a memory itself says.
+        if anchored.is_none() {
+            order(&mut candidates);
+        }
         let ranked = diversify_candidates(question_terms, &diversity_focus_terms, candidates);
         let ranked = NewerStatement::read(question).first(ranked, &self.context.occurrences);
         let mut answer = prioritize_distinct_claims(ranked)
@@ -688,6 +730,8 @@ impl<'a> AnswerEvidenceRanker<'a> {
                 facet_kinds,
                 lexicon,
                 intent: &intent,
+                order: &order,
+                windows: self.lead_windows.as_ref(),
             }
             .read(&rejected),
             _ => Vec::new(),
@@ -1428,6 +1472,8 @@ mod tests {
             indexed_vocabulary: None,
             indexed_seed_documents: None,
             indexed_rows: None,
+            indexed_stretches: None,
+            lead_windows: None,
             bridged_rescues: None,
             expansion_focus: true,
             prepared_cache: None,
@@ -2152,6 +2198,8 @@ mod tests {
             indexed_vocabulary: None,
             indexed_seed_documents: None,
             indexed_rows: None,
+            indexed_stretches: None,
+            lead_windows: None,
             bridged_rescues: None,
             expansion_focus: true,
             prepared_cache: None,
@@ -2646,6 +2694,8 @@ mod tests {
             indexed_vocabulary: None,
             indexed_seed_documents: None,
             indexed_rows: None,
+            indexed_stretches: None,
+            lead_windows: None,
             bridged_rescues: None,
             expansion_focus: true,
             prepared_cache: None,

@@ -30,6 +30,7 @@ from ..domain.refs import is_canonical, owned_by
 from .public_errors import CorpusError
 
 DIMENSION = {'id': 'record:main', 'kind': 'record'}
+SESSION_KIND = 'session'
 DEFAULT_BATCH = 5000
 EPOCH = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -67,18 +68,22 @@ class CorpusEntry:
     sequence: int
     occurred_at: str
     metadata: dict = field(default_factory=dict)  # str -> str, provenance only
+    session: str = ''  # the dialogue session the dataset puts the record in, if it has any
 
     def payload(self):
         coordinate = {'dimension': DIMENSION['kind'], 'scope_id': DIMENSION['id'],
                       'sequence': self.sequence, 'occurred_at': self.occurred_at}
-        payload = {'id': self.ref, 'kind': self.kind, 'text': self.text, 'coordinates': [coordinate]}
+        coordinates = [coordinate]
+        if self.session:
+            coordinates.append({**coordinate, 'dimension': SESSION_KIND, 'scope_id': self.session})
+        payload = {'id': self.ref, 'kind': self.kind, 'text': self.text, 'coordinates': coordinates}
         if self.metadata:
             payload['metadata'] = dict(self.metadata)
         return payload
 
     def identity(self):
         return [self.ref, self.kind, self.text, self.sequence, self.occurred_at,
-                sorted(self.metadata.items())]
+                sorted(self.metadata.items())] + ([self.session] if self.session else [])
 
 
 @dataclass(frozen=True)
@@ -202,10 +207,15 @@ def ingest_calls(corpus, batch_size=DEFAULT_BATCH, key_prefix=None):
             batch = about.entries[start:start + batch_size]
             relations = [relation.payload() for offset in range(start, start + len(batch))
                          for relation in later.get(offset, ())]
+            dimensions = [dict(DIMENSION)] if index == 0 else []
+            seen = {entry.session for entry in about.entries[:start]}
+            dimensions += [{'id': session, 'kind': SESSION_KIND} for session
+                           in dict.fromkeys(entry.session for entry in batch)
+                           if session and session not in seen]
             calls.append((about.about, {
                 'about': about.about,
                 'idempotency_key': f'{prefix}:{about.about}:B{batch_size}:{index}',
-                'memory': {'dimensions': [dict(DIMENSION)] if index == 0 else [],
+                'memory': {'dimensions': dimensions,
                            'entries': [entry.payload() for entry in batch],
                            'relations': relations}}))
     return calls

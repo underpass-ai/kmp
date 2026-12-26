@@ -1,7 +1,8 @@
 Write separate facts, each with its source evidence and labels that make it
 navigable. A label can hold several values; reuse a known key/value (the wake
-label catalogue) before inventing another. Omit `actor` to be recorded under
-the MCP client's name.
+label catalogue) before inventing another. Give the turns of one conversation,
+or the steps of one run, a label value of their own: ask then reads a short turn
+with those beside it. Omit `actor` to be recorded under the MCP client's name.
 
 Source R1: “On 2026-09-01 at 09:00 UTC, we observed the cache fail.”
 

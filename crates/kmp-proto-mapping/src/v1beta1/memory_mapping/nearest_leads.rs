@@ -6,12 +6,17 @@ use super::answer_candidate::AnswerCandidate;
 use super::answer_candidate_terms::AnswerCandidateTerms;
 use super::answer_recall_context::AnswerRecallContext;
 use super::answer_selection::{REACHED_BY_NEAREST, mark_reached_by};
+use super::lead_windows::LeadWindows;
 use super::lexicon::Lexicon;
 use super::question_intent::QuestionIntent;
 use super::ranking_focus::RankingFocus;
 
 /// How many memories stand in for an answer nothing gave.
 pub(super) const MAX_NEAREST_LEADS: usize = 8;
+
+/// How many of the nearest are read again with what surrounds them, to
+/// choose the ones shown.
+pub(super) const LEAD_WINDOW: usize = 64;
 
 /// The longest text a lead may have. One item that cannot share a default
 /// page with the packet's core makes every page spend its room on it, and a
@@ -40,10 +45,14 @@ pub(super) struct NearestLeads<'a> {
     pub(super) facet_kinds: Option<&'a BTreeSet<String>>,
     pub(super) lexicon: &'a Lexicon,
     pub(super) intent: &'a QuestionIntent,
+    /// Orders the best of them again ([`super::surroundings::Surroundings`]).
+    pub(super) order: &'a dyn Fn(&mut [AnswerCandidate]),
+    /// Where an indexed ask's top-k learns what they were chosen from.
+    pub(super) windows: Option<&'a LeadWindows>,
 }
 
 impl NearestLeads<'_> {
-    /// Every memory near the question among `rejected`, best first.
+    /// The memories nearest the question among `rejected`, best first.
     pub(super) fn read(&self, rejected: &[ReadCandidate]) -> Vec<MemoryEvidence> {
         let counted = (self.strict.0.clone(), 0);
         let mut near = Vec::new();
@@ -68,12 +77,12 @@ impl NearestLeads<'_> {
                 near.push(candidate);
             }
         }
-        near.sort_by(|left, right| {
-            right
-                .relevance
-                .cmp(&left.relevance)
-                .then_with(|| left.stable_key.cmp(&right.stable_key))
-        });
+        near.sort_by(AnswerCandidate::best_first);
+        near.truncate(LEAD_WINDOW);
+        if let Some(windows) = self.windows {
+            windows.record(near.iter().map(|candidate| candidate.item.id.clone()));
+        }
+        (self.order)(&mut near);
         near.into_iter()
             .map(|candidate| {
                 mark_reached_by(

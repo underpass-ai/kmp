@@ -187,6 +187,8 @@ impl IndexedPlan {
             seeds: seeds_read,
             rescues: Default::default(),
             names: Default::default(),
+            stretches: Default::default(),
+            lead_windows: Default::default(),
         };
         let read = rows.as_ref();
         // Top-k (P14): each candidate's rank prefix, and what is always read.

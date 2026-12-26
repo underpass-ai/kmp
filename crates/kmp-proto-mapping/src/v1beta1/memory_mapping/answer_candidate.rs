@@ -18,10 +18,13 @@ use super::relevance_key::RelevanceKey;
 use super::search_terms::{
     informative_tokens, matching_term_count, matching_terms, query_requests_lifecycle, search_key,
 };
+use super::term_counts::TermCounts;
 
 pub(super) struct AnswerCandidate {
     pub(super) relevance: RelevanceKey,
     pub(super) searchable_terms: BTreeSet<String>,
+    /// The words of its own text, counted.
+    pub(super) words: TermCounts,
     pub(super) stable_key: String,
     pub(super) item: MemoryEvidence,
     /// The question's search keys that reached this candidate through the
@@ -96,10 +99,19 @@ impl AnswerCandidate {
         Ok(Self {
             relevance,
             searchable_terms: terms.searchable,
+            words: terms.content_counts,
             stable_key: stable_evidence_key(&item),
             item,
             summary_supplied,
         })
+    }
+
+    /// The order candidates are ranked in.
+    pub(super) fn best_first(left: &Self, right: &Self) -> std::cmp::Ordering {
+        right
+            .relevance
+            .cmp(&left.relevance)
+            .then_with(|| left.stable_key.cmp(&right.stable_key))
     }
 
     /// The evidence as it is returned: with the words the rendering supplied

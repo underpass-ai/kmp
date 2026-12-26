@@ -336,20 +336,6 @@ impl SqliteLexicalSidecar {
         })
     }
 
-    #[cfg(test)]
-    pub(super) fn row(&self, about: &str, doc: &str) -> Result<Option<LexicalRow>, String> {
-        self.with(|connection| {
-            connection
-                .prepare_cached("SELECT row FROM lex_fwd WHERE about = ?1 AND doc = ?2")
-                .map_err(storage)?
-                .query_row(params![about, doc], |row| row.get::<_, Vec<u8>>(0))
-                .optional()
-                .map_err(storage)?
-                .map(|row| LexicalRow::decode(&row))
-                .transpose()
-        })
-    }
-
     /// Every row's fingerprint under a reading, by candidate id.
     pub(super) fn fingerprints(
         &self,

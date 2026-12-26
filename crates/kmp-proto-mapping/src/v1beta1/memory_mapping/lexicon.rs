@@ -6,7 +6,7 @@ use super::counted_text::CountedText;
 use super::cross_language::CrossLanguage;
 use super::lexical_bridge::LexicalBridge;
 use super::lexical_collection::LexicalCollection;
-use super::lexical_field::ranked_score;
+use super::lexical_field::{LexicalField, ranked_score};
 use super::morphology::Morphology;
 use super::search_terms::{informative_term_counts, matching_terms};
 use super::seed_documents::SeedDocuments;
@@ -236,6 +236,12 @@ impl Lexicon {
         (BridgedKey::content_matches(&self.translations, &concept, terms) > 0
             && self.crossing.crosses_to(&item.text))
         .then_some(StatedBy::Translation)
+    }
+
+    /// What each term the question weighs is worth, and the content field it
+    /// is weighed in.
+    pub(super) fn content_reading(&self) -> (&BTreeMap<String, f64>, &LexicalField) {
+        (&self.asked, &self.collection.content)
     }
 
     pub(super) fn content_score(&self, terms: &AnswerCandidateTerms) -> i64 {

@@ -154,6 +154,54 @@ impl LexicalField {
             .sum()
     }
 
+    /// [`Self::score_weighted`] of a document read with its neighbours: a
+    /// term counts as said when the document says it or, for `share` of it,
+    /// a neighbour does (a noisy or), so what both say is not counted twice.
+    pub(super) fn score_covered(
+        &self,
+        weights: &BTreeMap<String, f64>,
+        document: &TermCounts,
+        neighbours: &[&TermCounts],
+        share: f64,
+    ) -> f64 {
+        if self.documents == 0 || self.average_length <= 0.0 {
+            return 0.0;
+        }
+        let said = |counts: &TermCounts, term: &str| {
+            let frequency = counts.count(term) as f64;
+            let length_ratio = counts.length() as f64 / self.average_length;
+            frequency / (frequency + K1 * (1.0 - B + B * length_ratio))
+        };
+        weights
+            .iter()
+            .map(|(term, weight)| {
+                let unsaid = neighbours
+                    .iter()
+                    .fold(1.0 - said(document, term), |unsaid, neighbour| {
+                        unsaid * (1.0 - share * said(neighbour, term))
+                    });
+                weight * self.inverse_document_frequency(term) * (K1 + 1.0) * (1.0 - unsaid)
+            })
+            .sum()
+    }
+
+    /// The score of a text of another size than this field's documents, its
+    /// length left out: repetition saturates and rare terms weigh more.
+    pub(super) fn score_unmeasured(
+        &self,
+        weights: &BTreeMap<String, f64>,
+        text: &TermCounts,
+    ) -> f64 {
+        weights
+            .iter()
+            .map(|(term, weight)| {
+                let frequency = text.count(term) as f64;
+                weight * self.inverse_document_frequency(term) * frequency * (K1 + 1.0)
+                    / (frequency + K1)
+            })
+            .sum()
+    }
+
     /// What one occurrence is worth in a document of this length.
     ///
     /// Length normalization belongs to how well a candidate answers, not to

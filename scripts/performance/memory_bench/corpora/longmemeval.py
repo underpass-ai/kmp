@@ -30,7 +30,7 @@ import re
 from .public_corpus import CorpusAbout, CorpusEntry, PublicCorpus, evidence_question, iso, slug
 from .public_errors import CorpusError
 
-ADAPTER_VERSION = 'longmemeval-s.v1'
+ADAPTER_VERSION = 'longmemeval-s.v2'
 DATASET = 'longmemeval-s'
 FILE = 'longmemeval_s_cleaned.json'
 CORPUS = 'longmemeval-s'
@@ -108,7 +108,8 @@ def item_about(item):
             entries.append(CorpusEntry(ref, f'{role}_message', turn['content'], sequence, iso(moment),
                                        {'session_id': session_id, 'session_date': raw_date,
                                         'session_index': str(original_index), 'turn_index': str(index),
-                                        'role': role}))
+                                        'role': role},
+                                       session=session_ref(about, original_index)))
             if turn.get('has_answer'):
                 answers.append(ref)
     return CorpusAbout(about, tuple(entries)), answers
