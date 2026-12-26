@@ -31,17 +31,17 @@ dashboard a week later. Each carries its `why` and a quote from the source.
 
 - "Why are retries to the payment provider capped at two?" The agent asks
   memory and cites ADR-014 and INC-2041.
-- "What did we believe about retries in August 2026?" The same question asked
-  standing in August returns the earlier decision, not the cap.
+- "How did checkout retry provider calls in August 2026?" Asked as of the end of
+  August, memory returns the earlier decision, not the cap.
 - "What changed about retries in September 2026?" Temporal navigation lists
-  the incident, the cap and the measurement in order.
+  the incident, the cap, the measurement and the circuit breaker in order.
 - "Show me the memory behind the retry cap decision." ChronoLoom opens on the
   decision and lights up its proof path.
 
 ## Load
 
 ```bash
-kmp-mcp demo                                   # writes it where this directory's memory lives
+kmp-mcp demo                                   # writes your user store, never a project's
 KMP_MCP_DATA_DIR=/tmp/kmp-demo kmp-mcp import examples/retry-budget/memory.jsonl
 ```
 

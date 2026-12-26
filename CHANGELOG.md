@@ -29,6 +29,12 @@ Detailed notes from the early release cycle remain available in the
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
 ### Changed
+- The documentation was checked line by line against the code and corrected:
+  what `setup` installs and where, how `demo` shows its link, when the release
+  check runs, what each opt-in sends, exit codes, and the recovery and
+  deployment runbooks. The README carries scores anyone can repeat, the two
+  guide lessons that no longer replayed do so again, and `kmp-mcp demo` suggests
+  a question about the past that its example answers.
 - `kmp_ask` with `answer_policy:"best_effort"` brings more of what was asked
   into the same room. It left out every memory that shared only a common word
   with the question, however much room was left; now one word of the question

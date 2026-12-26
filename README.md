@@ -16,11 +16,11 @@
 </p>
 
 <!-- kmp:public-overview:begin -->
-KMP is local-first memory for coding agents. It runs beside Claude Code,
-Codex, Hermes Agent or Pi as one small binary with an embedded SQLite store,
-and it remembers what was decided, what the evidence was and when it
-happened. Never the transcript. No account, no service, no API key: memory
-stays on your machine.
+KMP, the Kernel Memory Protocol, is local-first memory for coding agents. It
+runs beside Claude Code, Codex, Hermes Agent or Pi as one small binary with an
+embedded SQLite store, and it remembers what was decided, what the evidence
+was and when it happened. Never the transcript. No account, no service, no API
+key: memory stays on your machine.
 
 Ask your agent **"Why did we choose SQLite?"** and it answers from stored
 evidence, or says `UNKNOWN` instead of guessing. Ask **"Show me the memory
@@ -48,6 +48,26 @@ as a typed, temporal memory the next session asks instead of re-deriving:
 - old decisions are superseded, never quietly rewritten;
 - `UNKNOWN` is an honest answer when the evidence is not there.
 
+## Measured, and yours to repeat
+
+KMP finds the memories; a model reads them and answers. Both models ran on our
+own graphics cards, with no paid API (2026-12-26):
+
+| Exam | KMP | Ceiling |
+|:--|--:|--:|
+| LongMemEval-S, 500 questions | **92.6** | 94.0 |
+| LoCoMo, 1,540 questions, Mem0's lenient judge | **94.9** | 96.3 |
+| LoCoMo, the same answers, a strict judge | **87.3** | 89.1 |
+
+Scores are right answers out of 100. The ceiling is the same model given only
+the passages that hold the answer. Qwen4-35B-A3B answered, Muse-Glimmer 1.5
+30B judged, and each question read about 7,000 tokens of memories.
+
+KMP used its optional [local encoder](docs/development/semantic-retrieval.md),
+which is experimental and off by default. Its ranking was tuned while measuring
+on these two exams. Scores with another reader, judge or budget do not compare.
+[Repeat them with your own model](docs/development/memory-exam.md).
+
 ## See it in two minutes
 
 Install KMP in your host (below), then, from a directory outside any project
@@ -57,22 +77,27 @@ Install KMP in your host (below), then, from a directory outside any project
 kmp-mcp demo
 ```
 
-It writes a worked example into your user memory — a checkout service, an
+It writes a worked example into your user memory: a checkout service, an
 incident, the decision that replaced an earlier one and the measurement that
-verified it — opens ChronoLoom on it and prints the questions to ask an agent
-started there. It never writes a project's memory: run inside a project, it
+verified it. Then it starts ChronoLoom and prints its link, to open in your
+browser, and the questions to ask an agent started in that directory. Ctrl-C
+stops the viewer. It never writes a project's memory: run inside a project, it
 writes the same user store and says so.
+
+`kmp-mcp: command not found`? Use `~/.local/bin/kmp-mcp`, or add that
+directory to your `PATH`.
 
 | You say | You get |
 |:--|:--|
 | "Why are retries to the payment provider capped at two?" | The decision, with the incident and the ADR it cites. |
-| "What did we believe about retries in August 2026?" | The earlier decision, as it stood then, not the cap that replaced it. |
-| "What changed about retries in September 2026?" | The incident, the cap and the measurement, in order. |
+| "How did checkout retry provider calls in August 2026?" | The earlier decision, as it stood then, not the cap that replaced it. |
+| "What changed about retries in September 2026?" | The incident, the cap, the measurement and the circuit breaker, in order. |
 | "Show me the memory behind the retry cap decision." | ChronoLoom opens on the decision and lights up its proof path. |
 
-Name KMP and the about `example:kmp-demo` in the request. The example never
-enters your project's committed bundle. [More examples](examples/README.md),
-including [KMP's own memory](examples/kmp-project/README.md).
+Name KMP and the subject `example:kmp-demo` in the request (KMP calls a
+subject an *about*). The example never enters your project's committed bundle.
+[More examples](examples/README.md), including
+[KMP's own memory](examples/kmp-project/README.md).
 
 ## Install
 
@@ -104,7 +129,7 @@ skills), register KMP through the native lifecycle:
 
 ```bash
 kmp-mcp setup --hermes
-kmp-mcp setup --pi      # after `underpass setup` installed the pi-runtime package
+kmp-mcp setup --pi      # needs the pi-runtime package, not public yet
 ```
 
 ### Verify
@@ -115,8 +140,8 @@ kmp-mcp doctor
 
 or run `/kmp:doctor`. It ends with `Usable.` when all is well. The plugin
 owns the MCP registration, so do not add a second KMP server by hand.
-`cargo install kmp-mcp --locked` is the fallback for a platform with no
-published engine (Windows included); MCPB packages and release tarballs are
+`cargo install kmp-mcp --locked` is the fallback where `setup` cannot install
+an engine (Windows included); MCPB packages and release tarballs are
 covered in [Install](docs/install.md). Store selection and repair live in
 [Embedded KMP](docs/embedded/README.md); when something is wrong, see
 [Troubleshooting](docs/troubleshooting.md).
@@ -188,7 +213,7 @@ KMP, turns returned evidence into conversational prose.
 | Viewer | Read-only loopback HTTP, normally rooted at `http://127.0.0.1:7317/`, behind a random per-session capability; nothing listens until the viewer is requested. |
 | External services | None required; optional TypeSafe Jev integrations, opted into per store, send selected text to TypeSafe, or through OpenRouter to TypeSafe when the store chooses OpenRouter. [What each sends](docs/security-privacy.md). |
 | Underpass | Receives no memory and operates no service in this path. |
-| Updates | Setup and updates download checksummed packages from GitHub Releases; the Claude Code session hook checks for a new release at most once a day (`KMP_VERSION_CHECK=off` stops it). It sends no memory. |
+| Updates | Setup and updates download checksummed packages from GitHub Releases; the plugin's session hook checks for a new release, at most one successful check a day (`KMP_VERSION_CHECK=off` stops it). It sends no memory. |
 | Local metadata | Retained reads, a search index, logs and a quality journal live beside the store; logs never hold stored text, questions or answers. |
 | Cloud agents | Evidence returned to a cloud agent follows that host's data policy. |
 
@@ -202,9 +227,8 @@ the host's data policy, independently of whether you share the bundle.
 
 This repository eats its own cooking. [`.kmp/memory.jsonl`](.kmp/memory.jsonl)
 is the memory of why KMP is the way it is: the decisions behind it, each with
-the document that states it, and the ones that superseded older ones. Restore
-it with `/kmp:restore` and ask "why does a release advance the marketplace
-branch last?" [How it is written](examples/kmp-project/README.md).
+the document that states it, and the ones that superseded older ones. A new
+checkout loads it in its first session. Ask it "Why did we choose SQLite?" [How it is written](examples/kmp-project/README.md).
 
 ## Shared memory, when you actually need it
 
@@ -213,8 +237,9 @@ topology backed by Neo4j, Valkey and NATS JetStream. It is still free, open
 source and self-operated. "Enterprise" describes the operational shape, not a
 paid tier or an Underpass-hosted product. It also means owning infrastructure,
 TLS, identity, authorization and observability. Keep it local until those
-responsibilities buy you something. It is experimental in 1.x, outside the
-compatibility promise. Then read [Enterprise KMP](docs/enterprise/README.md).
+responsibilities buy you something, then read
+[Enterprise KMP](docs/enterprise/README.md). It is experimental in 1.x, outside
+the compatibility promise.
 
 ## Project status
 
@@ -224,10 +249,6 @@ year from 1.0.0. The shared service, the gRPC API (`v1beta1`), MCP over HTTP
 and semantic retrieval are experimental. What is promised, what may change
 and the known limits: [Stability and support](docs/stability.md). Coming from
 0.27: [Upgrading](docs/upgrading.md).
-
-We do not paste old benchmark numbers into the README. Reproducible, current
-evidence belongs in [Research](docs/research/README.md) before it becomes a
-claim.
 
 ## FAQ
 
@@ -287,7 +308,7 @@ words.
 | `kmp_guide` | Explain one topic: a worked card and the arguments of its tools. |
 | `kmp_wake` | Recover compact state before continuing work. |
 | `kmp_ask` | Retrieve evidence for a semantic question, or `UNKNOWN`. |
-| `kmp_relate` | Read what the memories of several abouts have to do with each other in a span, off the scopes and clocks they share. |
+| `kmp_relate` | Compare the memories of several abouts in a time span: shared scopes, declared relations and tensions. |
 | `kmp_time` | Move through memory on one clock: `rewind` and `forward` page backward and forward from a cursor or through an interval, `goto` jumps to a time, sequence or ref, `near` reads the neighbourhood around one. |
 | `kmp_trace` | Audit a path between two refs, or search for evidence from seed refs; inspect returned support and completeness. |
 | `kmp_inspect` | Inspect one object inside an explicit `about`, with its links and evidence. |

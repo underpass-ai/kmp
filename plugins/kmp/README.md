@@ -1,11 +1,11 @@
 # KMP plugin — discovery for agents and humans
 
 <!-- kmp:public-overview:begin -->
-KMP is local-first memory for coding agents. It runs beside Claude Code,
-Codex, Hermes Agent or Pi as one small binary with an embedded SQLite store,
-and it remembers what was decided, what the evidence was and when it
-happened. Never the transcript. No account, no service, no API key: memory
-stays on your machine.
+KMP, the Kernel Memory Protocol, is local-first memory for coding agents. It
+runs beside Claude Code, Codex, Hermes Agent or Pi as one small binary with an
+embedded SQLite store, and it remembers what was decided, what the evidence
+was and when it happened. Never the transcript. No account, no service, no API
+key: memory stays on your machine.
 
 Ask your agent **"Why did we choose SQLite?"** and it answers from stored
 evidence, or says `UNKNOWN` instead of guessing. Ask **"Show me the memory
@@ -75,7 +75,7 @@ download step at all.
 
 ### Catching up
 
-The Claude Code session-start hook checks GitHub Releases at most once per day. It is
+The session-start hook checks GitHub Releases until one check a day succeeds. It is
 silent when the plugin and engine are current, and fail-open when offline. If
 both halves are two releases behind together, it still notices — equality is
 not mistaken for freshness — and offers one command:
@@ -125,9 +125,9 @@ inventories Hermes as a peer host: registration owner, skills present and
 the engine proof from `PATH`.
 
 **Pi coding agent** — Pi has no native MCP and no plugin marketplace. KMP
-reaches Pi through the `pi-runtime` Pi package, which `underpass setup`
-installs (`pi install …`); the KMP lifecycle never installs Pi packages. Once
-the package is present, converge the skills and the shared engine:
+reaches Pi through the `pi-runtime` Pi package, which is not public yet;
+the `underpass` installer adds it (`pi install …`) and the KMP lifecycle never
+installs Pi packages. Once the package is present, converge the skills and the shared engine:
 
 ```bash
 kmp-mcp setup --pi
@@ -146,9 +146,9 @@ The Pi agent home is resolved the way Pi resolves it: `$PI_CODING_AGENT_DIR`
   or `settings.json` is unreadable — including after an earlier run converged
   Pi — it converges the other hosts and reports Pi as `skipped` with a `warning` in the
   receipt.
-- Skills are mirrored into `<Pi home>/skills` only when `kmp-mcp` runs from a
-  source checkout; released binaries only verify the registration and do not
-  copy skills. This is the same limitation as Hermes.
+- Skills are copied into `<Pi home>/skills` from the KMP plugin tree of the
+  same release, as for Hermes: the Claude Code or Codex plugin cache, or
+  `KMP_PLUGIN_ROOT`. With no tree, `setup --pi` fails and says where it looked.
 
 The package's extension runs `kmp-mcp` from `PATH`, so `kmp-mcp doctor`
 inventories Pi as a peer host with the same engine proof as Codex and Hermes.
@@ -174,8 +174,9 @@ kmp-mcp demo
 
 writes a worked example — a checkout service, an incident, the decision that
 replaced an earlier one and the measurement that verified it — into the store
-this directory resolves to, opens ChronoLoom on it and prints four questions
-to ask your agent. It is idempotent and never writes a project's store: inside
+this directory resolves to, starts ChronoLoom, and prints its link and four
+questions to ask your agent. Open the link in a browser; Ctrl-C stops the
+viewer. It is idempotent and never writes a project's store: inside
 a project it writes the store a directory outside any project would open, and
 says so. `--no-viewer` writes and exits.
 
@@ -247,8 +248,8 @@ before synchronizing explicitly.
 ### For the agent — the `kmp-memory` skill
 
 Use it after the routing gate opens: a request for KMP or its memory, a KMP
-workflow, project instructions, or the configured always-on policy. It carries
-the operating doctrine:
+workflow, project instructions, or the configured always-on policy. It is a
+short router to `kmp_guide`, whose cards teach these habits:
 
 - **recover before re-deriving** — `kmp_wake {about}` before reading files
   to reconstruct context that may already be stored;
@@ -261,9 +262,11 @@ the operating doctrine:
 - **audit what the answer relies on** — inspect a cited ref and trace a claimed
   connection rather than treating retrieval as proof of either.
 
-The skill points at `tools/list` as the authority on the relation vocabulary,
-because that catalog is generated from the kernel's own writer spec and moves
-with the kernel. The skill teaches the shape; the schema carries the truth.
+`tools/list` is the authority on the relation vocabulary: that catalog is
+generated from the kernel's own writer spec and moves with the kernel.
+
+A second skill, `kmp-expert`, explains the full protocol in a separate subagent
+when the cards are not enough.
 
 `kmp_guide` is a plain topic lookup served by the engine itself: one worked
 card per topic, with the meaning of each argument of the tools it teaches.
@@ -328,12 +331,11 @@ hand-written wiring: a `[mcp_servers.kmp]` table in Codex's `config.toml`
 (`$CODEX_HOME`, default `~/.codex`) beside the plugin is reported as a second
 owner, and a retired `kernel-memory` registration always is. Do not add one.
 
-Two failures it names rather than leaving you to guess: an unsupported store
-format, which current KMP detects but deliberately does not open, leaving the
-bytes untouched ([Store format](../../docs/embedded/store-format.md)), and a
-session that started before the registration changed and is still carrying
-the old inventory. The second one cannot be fixed from inside the
-session; you have to restart it.
+It also names an unsupported store format, which KMP detects but does not open,
+leaving the bytes untouched
+([Store format](../../docs/embedded/store-format.md)). It cannot see a session
+that started before the registration changed and still carries the old
+inventory: restart the host.
 
 Run it directly, without a host:
 

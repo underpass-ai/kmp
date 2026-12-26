@@ -31,6 +31,8 @@ bash scripts/ci/relate-baseline.sh      # kmp_relate against the judged relate c
 bash scripts/ci/jev-baseline.sh         # TypeSafe Jev with KMP on the judged corpus, replayed from its cassette; see jev-evaluation.md
 ```
 
+CI does not run the three baseline scripts; run them locally.
+
 Run clippy before proposing Rust changes:
 
 ```bash
@@ -79,8 +81,8 @@ and its consumers are checked without retesting unrelated crates. Plugin,
 container, Helm and publication contracts have independent routes. Prose-only
 changes have no documentation gate and do not activate the Rust test job.
 
-Rust tests run once with LLVM coverage instrumentation. Each unit or live
-integration job uploads its LCOV fragment; the final `coverage` job only merges
+Rust tests run once with LLVM coverage instrumentation. The unit job and
+most live integration jobs upload an LCOV fragment; the final `coverage` job only merges
 those artifacts and enforces the line threshold. It does not compile code,
 start containers or execute a second test suite.
 
@@ -126,8 +128,9 @@ bash scripts/ci/embedded-binary-gates.sh
 bash scripts/ci/embedded-sqlite-gates.sh
 ```
 
-These enforce the installable binary boundary, store conformance, crash
-recovery and concurrent SQLite use.
+These enforce the installable binary boundary, store conformance and
+concurrent SQLite use. Crash recovery is covered by the tests of
+`kmp-adapter-embedded`.
 
 `embedded-binary-gates.sh` also builds the MCP in release, strips a copy and
 prints its size in bytes in the job log and summary. The size is

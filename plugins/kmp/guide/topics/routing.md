@@ -126,5 +126,5 @@ with `rerank.json` or `ask-judge.json`, `write_memory` with
 changed opt-in. `ingest`, `write_memory`, `relabel` and
 `condense` keep the default `destructiveHint` (true) for modes that replace
 current content, memberships or cards; accepted changes keep their event
-history. `idempotentHint: true` marks `ingest`, `write_memory`, `relabel`,
-`inspect` and `view_apply_intent`, whose repeat adds nothing.
+history. `idempotentHint: true` marks `ingest`, `write_memory`, `relabel`
+and `view_apply_intent`, whose repeat adds nothing.

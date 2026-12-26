@@ -21,7 +21,7 @@ All commands run from the repository root:
 ```sh
 B='python3 -m scripts.performance.memory_bench'
 TT='uv run --no-project --with tiktoken==0.14.0 python -m scripts.performance.memory_bench'
-export MEMORY_BENCH_PRIVATE_ROOT=~/Documents/ai/artifacts/kmp-bench-private   # outside the repository
+export MEMORY_BENCH_PRIVATE_ROOT=/path/to/private-bench   # outside the repository
 F=$MEMORY_BENCH_PRIVATE_ROOT/2026-09-26
 ```
 
@@ -64,7 +64,7 @@ token figure is `null` with its reason; nothing else changes.
    arms and their provenance, one row per
    section (baseline → candidate on the headline rates, parity, seconds), the
    judged corpora row by row, and the limitations. Every run section also has
-   its full `report.md` (the eleven sections of BENCH_SPEC section 12) beside
+   its full `report.md` (eleven sections) beside
    its `report.json`, which is the only source of numbers; `$B render --report
    .../report.json` rebuilds the Markdown from it.
 
@@ -110,7 +110,7 @@ candidate is measured.
 on synth 10^3 mono, where one about holds every entry. That, not the bench, sets
 the size of quick-a: its strata are 4 questions per type and form of the hard
 negatives (48), 4 per family and polarity of the guards (45) and 4 per synth
-type (88), BENCH_SPEC section 11's smoke size: enough to catch a regression
+type (88), the smoke size: enough to catch a regression
 or a broken parity, not to certify a small effect (`full` runs every question).
 Measured wall time:
 
@@ -165,14 +165,14 @@ Three more commands sit beside the modes:
   does once supersession is declared; the undeclared corpus, where the kernel must
   find the current fact alone, stays the headline.
 - `$B mixed --reference PATH [--candidate PATH] [--old PATH]` runs the mixed-version
-  and multiprocess scenarios (BENCH_SPEC 10) on a cached 10^3 store and writes
+  and multiprocess scenarios on a cached 10^3 store and writes
   `tmp/memory-bench/bt18/<time>/report.json` (`kmp.bench.mixed_versions.v1`).
-- `$B jev-tail [--self-check]` is the Jev tail test (BENCH_SPEC 9): 2-4 concurrent
+- `$B jev-tail [--self-check]` is the Jev tail test: 2-4 concurrent
   evaluations through a local proxy that injects 429 with Retry-After, delays and
   held connections, reporting the maximum and p99 of the added latency and the
   deadline share per site. Real mode needs `TYPESAFE_API_KEY` in the environment
   and is skipped with its reason without it; `--self-check` measures against a
-  loopback stand-in. kmp-mcp pins `https://api.typesafe.ai` and ignores proxies, so
+  loopback stand-in. kmp-mcp accepts only its provider's own endpoint and ignores proxies, so
   the client mirrors the binary's retry policy (a test reads it from the Rust
   source) rather than driving the binary through the proxy.
 
@@ -189,7 +189,7 @@ bootstrap and the MDE then run over the questions, so 29 questions measured thre
 times are n = 29, not 87. Each Delta says so (`unit`, `samples`).
 
 Each section's verdict follows the pre-registered rules of
-`application/verdict.py` (BENCH_SPEC section 12). The mode's verdict takes the
+`application/verdict.py`. The mode's verdict takes the
 first value, in the order `verdict_precedence` of `modes.toml` gives (worst
 first: `captura_fallida`, `no_comparable`, `regresion`, `indecidible`,
 `mejora_con_coste`, `solo_coste`, `mejora`, `neutral`), that any voting section
@@ -285,7 +285,7 @@ batch measures it). Nothing is deleted. The recorded bases
 again:
 
 ```sh
-cargo build --release --locked -p kmp-mcp        # the baseline binary, e.g. main
+cargo build --release --locked -p kmp-mcp --features eval-hooks   # the baseline binary, e.g. main
 $TT aa   --variant scripts/performance/memory_bench/variants/baseline.toml
 $TT full --baseline scripts/performance/memory_bench/variants/baseline.toml --candidate V
 $B world --seed 7 --levels 100000 --topology mono --no-probe && \
@@ -302,7 +302,7 @@ evidence node of a judged entry: v2 counted it as a miss.
 - **Private material never enters the repository**, `tmp/` included: the real
   store copy, the real questions, their gold and every run over them live under
   `$MEMORY_BENCH_PRIVATE_ROOT` (on the GX10,
-  `~/Documents/ai/artifacts/kmp-bench-private`), which must be outside the
+  `/path/to/private-bench`), which must be outside the
   repository. Writers call `jsonl.guard_private_path`; `private_layout` refuses a
   root inside the repository.
 - **Reports hold aggregates only.** A private corpus has no `per_question` rows
@@ -319,7 +319,7 @@ evidence node of a judged entry: v2 counted it as a miss.
   `$TT prepare` only verifies the tiktoken assets already on disk.
 - **The Jev book and cassettes** keep request hashes and answers, not stored
   text.
-- **Licences** (BENCH_SPEC section 14). The synth-v1 worlds and the judged
+- **Licences**. The synth-v1 worlds and the judged
   corpora are the repository's own. The public benchmarks follow these rules
   (`corpora/datasets.lock.json` records each licence): MuSiQue (CC BY 4.0, ids and gold may be kept with attribution),
   2Wiki (Apache-2.0), LongMemEval and MemoryAgentBench (MIT) may be cached;
@@ -372,7 +372,7 @@ the texts of a real store, and the judgments made about those texts. The rules:
 ### Location
 
 The private root has no default. On the GX10 it is
-`~/Documents/ai/artifacts/kmp-bench-private`. It holds the rules registry
+`/path/to/private-bench`. It holds the rules registry
 `rules-registry.jsonl`, which the hard-negative rules share, the private run
 cache `cache/`, and one directory per freeze date:
 
@@ -387,7 +387,7 @@ cache `cache/`, and one directory per freeze date:
   pools/<id>.json        kmp.bench.breal.pool.v1: the blind, shuffled pool of each question
   pools/_provenance/     which source put each ref in the pool (do not open while labeling)
   labels/<labeler>/<id>.json    kmp.bench.breal.label.v1, one per question and labeler
-  labels/adjudicated/<id>.json  Tirso's resolution of a disagreement
+  labels/adjudicated/<id>.json  the maintainer's resolution
   labels/disagreements.json     ids of the questions that need adjudication
   agreement.json         kmp.bench.breal.agreement.v1 (aggregates)
   gold.jsonl             kmp.bench.question.v1, corpus b-real: the only file a runner reads
@@ -429,7 +429,7 @@ every pool, label check and run. A changed file stops the command.
 
 ### Freezing the rules with a hash
 
-Pre-registration (BENCH_SPEC section 2) means that the rules which build the
+Pre-registration means that the rules which build the
 pools and decide the gold are hashed and recorded before any pool exists.
 
 ```sh
@@ -541,7 +541,7 @@ only with at least 30 doubly labeled questions and a facet κ of 0.6 or more.
 Below 30 it is `insufficient_n`, and the command exits non-zero whenever the
 gate does not pass.
 
-Tirso resolves disagreements. He labels the question as the labeler
+The maintainer resolves disagreements and labels the question as the labeler
 `adjudicated`:
 
 ```sh

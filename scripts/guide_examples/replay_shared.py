@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import build_opener, HTTPCookieProcessor, Request
 
 from guide_reads import prepare
-from replay import bind, complete, redact
+from replay import bind, complete, redact, resumed_packet
 from shared_resumption_checks import check
 from stdio import Stdio
 
@@ -96,7 +96,8 @@ def run(args):
                     arguments = bind(call['arguments'], saved)
                     result = client.call(call['tool'], arguments, call.get('expect_error'))
                     complete(result)
-                    saved[call['save_as']], authored[call['save_as']] = result, arguments
+                    saved[call['save_as']] = result
+                    authored[call['save_as']] = resumed_packet(call['arguments'], arguments, saved, authored)
                 checks = check(saved, authored, sessions)
                 summary = {'calls_in_lesson': len(calls), 'guide_reads': guides, 'sessions': sessions,
                            'interactive': args.interactive, 'checks': checks, 'model_calls': 0,

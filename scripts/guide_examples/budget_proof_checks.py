@@ -17,7 +17,7 @@ def check(saved, client, authored):
 
     boundary = saved['boundary']['entries']
     historical = saved['historical_context']
-    supported = {ref for item in historical['proof']['evidence'] for ref in item['supports']}
+    supported = {ref for item in historical['proof']['evidence'] for ref in item.get("supports", [])}
     assert supported.intersection(refs.values()) == {refs['constraint']}
     source = authored['constraint']['memories'][0]
     assert {item['text'] for item in historical['proof']['evidence']} == {

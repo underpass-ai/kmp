@@ -28,6 +28,9 @@ product, not in a kernel type or tool.
 ## Toolchain
 
 - Rust `1.97.1`
+- `protoc` on `PATH` (`protobuf-compiler` on Debian and Ubuntu, `protobuf` on
+  Homebrew)
+- `buf`, Node and Python 3 for the full local gate
 - Docker or Podman for container-backed integration tests
 
 ## Local checks

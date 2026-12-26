@@ -44,7 +44,7 @@ The right column is what the 1.0 engine prints.
 | Not this | This |
 |:--|:--|
 | `warn  no backend selected in this shell` | `ok    embedded — the default, nothing to configure` |
-| `KMP_KERNEL_GRPC_ENDPOINT is required when KMP_MCP_BACKEND=grpc` | `FAIL  grpc, with no kernel to talk to` / `set KMP_KERNEL_GRPC_ENDPOINT , or unset KMP_MCP_BACKEND and the kernel runs right here` |
+| `KMP_KERNEL_GRPC_ENDPOINT is required when KMP_MCP_BACKEND=grpc` | `FAIL  grpc, with no kernel to talk to` / `set KMP_KERNEL_GRPC_ENDPOINT, or unset KMP_MCP_BACKEND and the kernel runs right here` |
 | `Doctor found 1 issue(s). Your memory works; none of them stop it today.` | `Usable, with a warning above.` |
 | `no startup recorded here yet` | `this memory has never been started here` |
 
