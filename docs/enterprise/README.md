@@ -25,13 +25,18 @@ requirement.
 The agent-facing MCP server uses the shared memory contract. The plugin and
 skills do not become a second protocol. On 2026-12-26 the released 1.1.0 ran
 from this chart on a real Kubernetes cluster beside the same release running
-locally: over the same memory, 20 of 20 `kmp_ask` answers were identical, and
-so were the memories that the time, trace, inspect and relate moves returned.
+locally: over the same memory, and with no word table on either side, 20 of 20
+`kmp_ask` answers were identical, and so were the memories that the time, trace,
+inspect and relate moves returned.
 
-What the server does not have is the set of optional aids that live beside a
-local store: the [word table between languages](../embedded/languages.md) that
-`kmp-mcp setup` installs, the optional local encoder and the Jev judges. A
-question in another language than the memory can therefore find less there.
+The server reads the same [word table between languages](../embedded/languages.md)
+that `kmp-mcp setup` installs on a machine, and its image carries it, so
+`kmp_ask` and `kmp_relate` cross languages there as they do locally
+([which table it reads](operations.md#word-table-between-languages)). Release
+1.1.0 did not: with the table installed locally, 3 of those 20 questions reached
+one more memory on the local side.
+
+What the server does not have is the optional local encoder and the Jev judges.
 Backend support is not universal either:
 `kmp_curate` and `kmp_summaries_audit` are unavailable over gRPC, the
 local-store commands (`export`, `import`, `snapshot`, `demo`, `viewer` and

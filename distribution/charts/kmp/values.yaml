@@ -129,6 +129,10 @@ config:
   serviceName: kmp
   grpcBind: 0.0.0.0:50054
   eventsPrefix: rehydration
+  # The word table between languages (KMP_LEXICAL_BRIDGE). Empty uses the one in
+  # the image; a path uses that file, and the server does not start if it cannot
+  # read it; `none` runs without a table.
+  lexicalBridge: ""
 
 connections:
   graphUri: ""
@@ -150,8 +154,8 @@ development:
   allowMutableImageTags: false
   allowInlineConnections: false
 
-# The server's own data directory (KMP_DATA_DIR). It holds only
-# `telemetry-salt`, the random key of the Ask and Wake log fingerprints,
+# The server's own data directory (KMP_DATA_DIR). The server writes only
+# `telemetry-salt` there, the random key of the Ask and Wake log fingerprints,
 # created on first use with mode 0600 and never logged. The memory itself
 # lives in Neo4j, Valkey and NATS. On a persistent volume the fingerprints
 # stay comparable across restarts; on an emptyDir each pod starts a new salt.

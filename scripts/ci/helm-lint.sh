@@ -236,6 +236,14 @@ grep -q "neo4j+s://neo4j:underpassai@neo4j.swe-ai-fleet.svc.cluster.local:7687?t
 grep -q "secretName: kmp-ingress-tls" /tmp/kmp-helm-underpass-runtime-secure-template.yaml
 grep -q "secretName: \"kmp-neo4j-tls\"" /tmp/kmp-helm-underpass-runtime-secure-template.yaml
 
+# The image names its own word table; the chart overrides it only when told to.
+if grep -q "KMP_LEXICAL_BRIDGE" /tmp/kmp-helm-template.yaml; then
+  echo "the chart overrides the image's word table by default" >&2
+  exit 1
+fi
+helm template kmp "${CHART_PATH}" -f "${DEV_VALUES}" --set config.lexicalBridge=none \
+  | grep -A1 "name: KMP_LEXICAL_BRIDGE" | grep -q 'value: "none"'
+
 if helm template kmp "${CHART_PATH}" > /dev/null 2>"${DEFAULT_ERR}"; then
   echo "default chart render unexpectedly succeeded" >&2
   exit 1

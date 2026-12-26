@@ -16,6 +16,7 @@ kmp-adapter-valkey.workspace = true
 kmp-application.workspace = true
 kmp-config.workspace = true
 kmp-domain.workspace = true
+kmp-proto-mapping.workspace = true
 opentelemetry.workspace = true
 kmp-observability = { workspace = true, features = ["otel"] }
 kmp-transport-grpc.workspace = true

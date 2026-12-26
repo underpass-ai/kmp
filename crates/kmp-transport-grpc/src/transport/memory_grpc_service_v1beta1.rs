@@ -43,9 +43,8 @@ use kmp_proto_mapping::v1beta1::{
 
 pub struct MemoryGrpcServiceV1Beta1<G, D, S, E, W> {
     application: Arc<KernelMemoryApplicationService<G, D, S, E, W>>,
-    /// The word table `ask` bridges languages with. The served kernel has no
-    /// store directory to find one beside, so it is handed in, and none is
-    /// the default.
+    /// The word table `ask` and `relate` bridge languages with, handed in by
+    /// whoever serves the kernel; none is the default.
     lexical_bridge: Arc<LexicalBridge>,
     lexical_cache: Arc<LexicalIndexCache>,
     /// The store's fingerprint salt for the Ask and Wake log lines.

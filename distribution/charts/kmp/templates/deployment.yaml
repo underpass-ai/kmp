@@ -51,6 +51,10 @@ spec:
           env:
             - name: KMP_DATA_DIR
               value: {{ .Values.serverData.mountPath | quote }}
+            {{- with .Values.config.lexicalBridge }}
+            - name: KMP_LEXICAL_BRIDGE
+              value: {{ . | quote }}
+            {{- end }}
             - name: KMP_SERVICE_NAME
               value: {{ .Values.config.serviceName | quote }}
             - name: KMP_GRPC_BIND

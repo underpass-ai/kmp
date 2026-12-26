@@ -25,6 +25,13 @@ Detailed notes from the early release cycle remain available in the
 - Each `kmp_mcp_tool` log line says what the call waited on: `judged_us` (Jev),
   `store_lock_us` (another writer) and `store_commit_us` (the disk). A field is
   absent when the call did not wait on it.
+- `kmp-server` reads the word table between languages, so `kmp_ask` and
+  `kmp_relate` over gRPC reach the same memories as a local install with the
+  table; until now 3 of 20 questions reached one memory less. The image carries
+  the table (13 MB). `KMP_LEXICAL_BRIDGE` names another file or `none`
+  (`config.lexicalBridge` in the chart), then comes `lexical-bridge.kmpb` in
+  `KMP_DATA_DIR`. The log says which table loaded, and a named file that cannot
+  be read stops the server.
 - Error lines carry `error_code`, the code the caller got, so a write the store
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
