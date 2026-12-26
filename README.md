@@ -17,9 +17,9 @@
 
 <!-- kmp:public-overview:begin -->
 KMP, the Kernel Memory Protocol, is local-first memory for coding agents. It
-runs beside Claude Code, Codex, Hermes Agent or Pi as one small binary with an
-embedded SQLite store, and it remembers what was decided, what the evidence
-was and when it happened. Never the transcript. No account, no service, no API
+runs beside Claude Code, Codex or Pi as one small binary with an embedded
+SQLite store, and it remembers what was decided, what the evidence was and when
+it happened. Never the transcript. No account, no service, no API
 key: memory stays on your machine.
 
 Ask your agent **"Why did we choose SQLite?"** and it answers from stored
@@ -61,12 +61,24 @@ own graphics cards, with no paid API (2026-12-26):
 
 Scores are right answers out of 100. The ceiling is the same model given only
 the passages that hold the answer. Qwen4-35B-A3B answered, Muse-Glimmer 1.5
-30B judged, and each question read about 7,000 tokens of memories.
+30B judged, and each question read about 7,000 tokens of memories. With the two
+models swapped, LongMemEval-S gives the same 92.6.
 
 KMP used its optional [local encoder](docs/development/semantic-retrieval.md),
 which is experimental and off by default. Its ranking was tuned while measuring
 on these two exams. Scores with another reader, judge or budget do not compare.
 [Repeat them with your own model](docs/development/memory-exam.md).
+
+## Runs on your laptop, or as a server
+
+| | For | What it needs |
+|:--|:--|:--|
+| **Embedded** | One person and their agents | One binary. Nothing else to run. |
+| **Server** (experimental) | One memory shared by several machines or a team | A container image and a Helm chart for Kubernetes, with Neo4j, Valkey and NATS. |
+
+Agents use the same tools either way, except two that read a local store. KMP began as that Kubernetes service and
+then moved to where agents work, so most people only need the first row. For the
+second, start at [Enterprise KMP](docs/enterprise/README.md).
 
 ## See it in two minutes
 
@@ -122,13 +134,12 @@ codex plugin add kmp@underpass
 
 Then ask Codex to run `kmp-setup`.
 
-### Hermes Agent and Pi
+### Pi
 
 With `kmp-mcp` and the Claude Code or Codex plugin installed (it carries the
 skills), register KMP through the native lifecycle:
 
 ```bash
-kmp-mcp setup --hermes
 kmp-mcp setup --pi      # needs the pi-runtime package, not public yet
 ```
 
@@ -260,8 +271,8 @@ host's policy.
 
 ### Do I need Docker, Kubernetes or a database server?
 
-No. The shipped embedded binary uses SQLite. Kubernetes is only for a shared
-service.
+No. The shipped embedded binary uses SQLite. A container image and a Helm chart
+exist for a shared service, and only that needs them.
 
 ### Is there an LLM inside KMP?
 

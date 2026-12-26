@@ -101,6 +101,9 @@ Muse-Glimmer 1.5 30B judged, both in 8 bits on vLLM with no `--reader-extra` or
 - Weakest: LoCoMo's inferences (`open_domain`, 78.1 and 68.8), its lists
   (`multi_hop`, 74.5 when strict) and LongMemEval's unanswerable questions
   (22 of 30).
+- With the two models swapped, Muse-Glimmer answering and Qwen4 judging,
+  LongMemEval-S gives 92.6 again (463/500, 90.2-94.8). No ceiling was measured
+  that way round.
 - GPT-6.2 Sol, given the same LongMemEval answers, scored KMP 93.8 and agreed
   with Muse on 488 of 500.
 - KMP's ranking was tuned while measuring on these two benchmarks, so neither

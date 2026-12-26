@@ -32,7 +32,7 @@ with an embedded SQLite store on your machine.
 | Faster reads, smaller results within the same fields | Yes. |
 | A derived file beside the store rebuilt once (the lexical index) | Yes, with a changelog line. |
 | A bug fix that refuses a call the docs already forbade | Yes. The rule was the promise; the old acceptance was the bug. |
-| Removing or renaming a promised tool, argument, field, verb, flag, switch or file | **No.** Only in 2.0. |
+| Removing or renaming a promised tool, argument, field, verb, flag, switch or file | **No.** Only in 2.0. One exception: 1.2.0 removes `--hermes`, for the reason given in the [changelog](../CHANGELOG.md). |
 | A store or bundle that a 1.x release can no longer open | **No.** |
 
 A behaviour change that is not a fix is called out under **Changed** in the

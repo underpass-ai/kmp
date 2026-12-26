@@ -13,7 +13,6 @@ pub mod filesystem_engine_store;
 pub mod filesystem_plugin_cache;
 pub mod filesystem_store_catalog;
 pub mod github_release_repository;
-pub mod hermes_host_adapter;
 pub mod info_report;
 pub mod jsonl_store_index;
 pub(crate) mod lease_claim;

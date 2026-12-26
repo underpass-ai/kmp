@@ -38,6 +38,35 @@ helm template kmp distribution/charts/kmp \
 
 Development values are not production defaults.
 
+## Try it in a scratch namespace
+
+The chart can bring its own Neo4j, Valkey and NATS, for a trial and nothing
+more. Save this as `trial.yaml`, with a password of your own (8 characters or
+more):
+
+```yaml
+image: {tag: v1.1.0}
+development: {allowInlineConnections: true}
+neo4j: {enabled: true, auth: "neo4j/<password>"}
+valkey: {enabled: true}
+nats: {enabled: true}
+```
+
+The three bundled services ask for the `local-path` storage class; name yours in
+`neo4j.persistence.storageClass`, `valkey.persistence.storageClass` and
+`nats.persistence.storageClass` if it is another.
+
+```bash
+helm upgrade --install kmp distribution/charts/kmp \
+  --namespace kmp-trial --create-namespace --values trial.yaml --wait
+kubectl -n kmp-trial port-forward svc/kmp 50054:50054
+```
+
+In another terminal, point a local `kmp-mcp` at it with
+`KMP_MCP_BACKEND=grpc` and `KMP_KERNEL_GRPC_ENDPOINT=http://127.0.0.1:50054`.
+This trial has no TLS: keep it inside the port-forward. `helm uninstall` leaves
+the Neo4j volume claim behind; deleting the namespace removes everything.
+
 ## Deploy explicit production values
 
 ```bash

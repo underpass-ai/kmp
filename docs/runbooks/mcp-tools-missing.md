@@ -20,7 +20,7 @@ kmp-mcp doctor
 
 The fallback reads Claude Code's `~/.claude.json` and Codex's `config.toml`
 (`$CODEX_HOME`, default `~/.codex`) for hand-written wiring; it does not
-inspect Hermes or Pi configuration for a second owner.
+inspect Pi configuration for a second owner.
 
 ## 2. Classify the failure
 

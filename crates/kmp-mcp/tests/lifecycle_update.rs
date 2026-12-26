@@ -103,7 +103,7 @@ fn unpinned_update_uses_latest_and_converges_both_hosts_and_the_shared_engine() 
 #[test]
 fn setup_of_current_plugins_uses_the_running_release_without_mutating_host_managers() {
     let target = ReleaseVersion::current();
-    // A machine of the two-plugin-host era: Hermes is not on PATH.
+    // A machine of the two-plugin-host era: Pi is not on PATH.
     let hosts = FakeHostGateway::with_installations(vec![
         installation(Host::Claude, target.as_str(), "/tmp/claude"),
         installation(Host::Codex, target.as_str(), "/tmp/codex"),
@@ -134,7 +134,7 @@ fn setup_of_current_plugins_uses_the_running_release_without_mutating_host_manag
 #[test]
 fn clean_setup_provisions_both_native_hosts_from_the_running_binary() {
     let target = ReleaseVersion::current();
-    // A machine of the two-plugin-host era: Hermes is not on PATH.
+    // A machine of the two-plugin-host era: Pi is not on PATH.
     let hosts =
         FakeHostGateway::with_installations(Vec::new()).on_path(vec![Host::Claude, Host::Codex]);
     let releases = FakeReleaseRepository::publishing(target.clone());
@@ -253,15 +253,14 @@ fn update_rejects_non_identical_codex_and_claude_plugin_trees() {
     );
 }
 
-// #849: Hermes ships skills and an MCP registration, not the marketplace
-// plugin tree. Its installation root is the whole Hermes home, so digesting it
-// beside the Claude and Codex trees could never match. Pi is the same shape:
-// skills in its agent home, the connection through the pi-runtime package.
+// #849: Pi carries skills in its agent home and its connection through the
+// pi-runtime package, not the marketplace plugin tree. Its installation root is
+// that whole home, so digesting it beside the Claude and Codex trees could
+// never match.
 fn native_host_machine() -> FakeHostGateway {
     FakeHostGateway::with_installations(vec![
         installation(Host::Claude, "0.4.2", "/tmp/claude"),
         installation(Host::Codex, "0.4.2", "/tmp/codex"),
-        installation(Host::Hermes, "0.4.2", "/tmp/hermes"),
         installation(Host::Pi, "0.4.2", "/tmp/pi"),
     ])
 }
@@ -271,7 +270,7 @@ fn marketplace_digest() -> String {
 }
 
 #[test]
-fn update_with_hermes_installed_proves_parity_only_between_marketplace_trees() {
+fn update_with_pi_installed_proves_parity_only_between_marketplace_trees() {
     let hosts = native_host_machine();
     let target = version("0.5.2");
     let releases = FakeReleaseRepository::publishing(target.clone());
@@ -289,12 +288,12 @@ fn update_with_hermes_installed_proves_parity_only_between_marketplace_trees() {
         BTreeSet::new(),
         Some(target),
     ))
-    .expect("Hermes beside identical Claude and Codex trees must converge");
+    .expect("Pi beside identical Claude and Codex trees must converge");
 
     assert_eq!(
         hosts.refreshes(),
-        vec![Host::Claude, Host::Codex, Host::Hermes, Host::Pi],
-        "Hermes and Pi still converge; they only stay out of the tree comparison"
+        vec![Host::Claude, Host::Codex, Host::Pi],
+        "Pi still converges; it only stays out of the tree comparison"
     );
     assert_eq!(
         receipt.plugin_tree().map(ToString::to_string),
@@ -303,12 +302,12 @@ fn update_with_hermes_installed_proves_parity_only_between_marketplace_trees() {
 }
 
 #[test]
-fn clean_setup_with_hermes_on_path_converges_all_three_hosts() {
+fn clean_setup_with_pi_on_path_converges_all_three_hosts() {
     let target = ReleaseVersion::current();
     let hosts = FakeHostGateway::with_installations(Vec::new()).on_path(vec![
         Host::Claude,
         Host::Codex,
-        Host::Hermes,
+        Host::Pi,
     ]);
     let releases = FakeReleaseRepository::publishing(target.clone());
     let engines = FakeEngineStore::running(EngineArtifact::verified(
@@ -324,48 +323,16 @@ fn clean_setup_with_hermes_on_path_converges_all_three_hosts() {
         &FakeBridgeStore::default(),
     )
     .execute(request(LifecycleAction::Setup, BTreeSet::new(), None))
-    .expect("clean setup with Hermes on PATH");
+    .expect("clean setup with Pi on PATH");
 
     assert_eq!(
         hosts.provisions(),
-        vec![Host::Claude, Host::Codex, Host::Hermes]
+        vec![Host::Claude, Host::Codex, Host::Pi]
     );
     assert_eq!(receipt.hosts().len(), 3);
     assert_eq!(
         receipt.plugin_tree().map(ToString::to_string),
         Some(marketplace_digest())
-    );
-}
-
-#[test]
-fn a_hermes_only_update_claims_no_marketplace_tree() {
-    let hosts = FakeHostGateway::with_installations(vec![installation(
-        Host::Hermes,
-        "0.4.2",
-        "/tmp/hermes",
-    )]);
-    let target = version("0.5.2");
-    let releases = FakeReleaseRepository::publishing(target.clone());
-    let engines = FakeEngineStore::empty();
-
-    let receipt = UpdateKmp::new(
-        &hosts,
-        &releases,
-        &engines,
-        &FakePluginCache::default(),
-        &FakeBridgeStore::default(),
-    )
-    .execute(request(
-        LifecycleAction::Update,
-        BTreeSet::new(),
-        Some(target),
-    ))
-    .expect("Hermes-only update");
-
-    assert_eq!(
-        receipt.plugin_tree(),
-        None,
-        "a Hermes home is not a plugin tree and must not be reported as one"
     );
 }
 
@@ -450,7 +417,7 @@ fn autodetected_setup_skips_an_unusable_pi_and_says_why() {
 
         assert_eq!(
             hosts.provisions(),
-            vec![Host::Claude, Host::Codex, Host::Hermes],
+            vec![Host::Claude, Host::Codex],
             "{status:?}"
         );
         let pi = receipt
@@ -627,7 +594,6 @@ fn an_autodetected_dry_run_plans_the_pi_skip() {
         vec![
             (Host::Claude, ConvergenceStatus::PlannedChange),
             (Host::Codex, ConvergenceStatus::PlannedChange),
-            (Host::Hermes, ConvergenceStatus::PlannedChange),
             (Host::Pi, ConvergenceStatus::Skipped),
         ]
     );
@@ -693,7 +659,7 @@ fn autodetection_keeps_a_registered_pi() {
 
     assert_eq!(
         hosts.provisions(),
-        vec![Host::Claude, Host::Codex, Host::Hermes, Host::Pi]
+        vec![Host::Claude, Host::Codex, Host::Pi]
     );
     assert!(receipt.hosts().iter().all(|host| host.warning().is_none()));
 }
@@ -730,8 +696,8 @@ fn a_tree_mismatch_names_the_hosts_whose_trees_differ() {
         assert!(detail.contains(named), "`{detail}` does not name `{named}`");
     }
     assert!(
-        !detail.contains("hermes"),
-        "`{detail}` blames Hermes, which installs no plugin tree"
+        !detail.contains("pi "),
+        "`{detail}` blames Pi, which installs no plugin tree"
     );
 }
 
@@ -1359,8 +1325,8 @@ fn an_unreadable_host_inventory_never_stops_the_other_hosts() {
         target.as_str(),
         "/tmp/claude",
     )])
-    .on_path(vec![Host::Claude, Host::Hermes])
-    .with_unreadable_inventory(Host::Hermes, "Hermes MCP config is not a mapping");
+    .on_path(vec![Host::Claude, Host::Codex])
+    .with_unreadable_inventory(Host::Codex, "Codex plugin list is not a mapping");
     let releases = FakeReleaseRepository::publishing(target.clone());
     let engines = FakeEngineStore::running(EngineArtifact::verified(
         target.clone(),
@@ -1377,23 +1343,23 @@ fn an_unreadable_host_inventory_never_stops_the_other_hosts() {
         .execute(request(LifecycleAction::Setup, hosts_named, None))
     };
 
-    let receipt = setup(BTreeSet::new()).expect("Claude converges without Hermes");
-    let hermes = receipt
+    let receipt = setup(BTreeSet::new()).expect("Claude converges without Codex");
+    let codex = receipt
         .hosts()
         .iter()
-        .find(|host| host.host() == Host::Hermes)
-        .expect("the skipped Hermes is reported");
-    assert_eq!(hermes.status(), ConvergenceStatus::Skipped);
+        .find(|host| host.host() == Host::Codex)
+        .expect("the skipped Codex is reported");
+    assert_eq!(codex.status(), ConvergenceStatus::Skipped);
     assert!(
-        hermes
+        codex
             .warning()
             .is_some_and(|warning| warning.contains("not a mapping")),
         "{:?}",
-        hermes.warning()
+        codex.warning()
     );
-    assert!(!hosts.provisions().contains(&Host::Hermes));
+    assert!(!hosts.provisions().contains(&Host::Codex));
 
-    let named = setup(BTreeSet::from([Host::Hermes])).expect_err("named Hermes fails");
+    let named = setup(BTreeSet::from([Host::Codex])).expect_err("named Codex fails");
     assert!(named.to_string().contains("not a mapping"), "{named}");
 }
 

@@ -259,7 +259,7 @@ impl<'a> ConvergeLifecycle<'a> {
     /// tidy up does not undo a convergence that is already proved, and a
     /// convergence that removed a live session's skill root would not be
     /// tidying up at all (#521). Only a versioned plugin cache has superseded
-    /// releases; a Hermes home is not one, and its siblings are the user's
+    /// releases; a Pi agent home is not one, and its siblings are the user's
     /// own directories (#849).
     fn defer_superseded(
         &self,
@@ -286,7 +286,7 @@ impl<'a> ConvergeLifecycle<'a> {
     }
 
     /// Only hosts that install the marketplace plugin tree take part; a
-    /// Hermes home is never one, and digesting it made every three-host
+    /// Pi agent home is never one, and digesting such a home made every
     /// convergence fail (#849).
     fn require_equal_plugin_trees(
         &self,

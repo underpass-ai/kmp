@@ -50,11 +50,9 @@ cargo install kmp-mcp --locked
 Keep the native plugin as the MCP owner and rerun its setup workflow. Detailed
 plugin ownership and packaging live in [`plugins/kmp`](../../plugins/kmp/README.md).
 
-For Hermes Agent, run `kmp-mcp setup --hermes` with an installed engine,
-then restart Hermes. The native lifecycle registers MCP through Hermes’ CLI
-and installs the `kmp-*` skills. The Pi coding agent needs the `pi-runtime`
+The Pi coding agent needs the `pi-runtime`
 package, which is not public yet; then `kmp-mcp setup --pi` copies the skills.
-Both take the skills from an installed Claude Code or Codex plugin of the same
+It takes them from an installed Claude Code or Codex plugin of the same
 release, so install one first. See the
 [plugin guide](../../plugins/kmp/README.md#install) for packaging details.
 

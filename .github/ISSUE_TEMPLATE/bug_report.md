@@ -38,7 +38,7 @@ Steps, inputs, and commands to reproduce.
 
 - `kmp-mcp --version`:
 - operating system:
-- agent host (Claude Code, Codex, Hermes Agent, Pi, other):
+- agent host (Claude Code, Codex, Pi, other):
 - commit or branch, if you built it yourself:
 
 Paste what `kmp-mcp doctor` prints. It holds no memory text, but it names

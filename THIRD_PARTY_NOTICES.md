@@ -25,7 +25,7 @@ We are grateful to their authors and contributors.
 | [rusqlite](https://crates.io/crates/rusqlite) | MIT | Embedded store; bundles SQLite, which is in the public domain |
 | [serde](https://crates.io/crates/serde) | MIT/Apache-2.0 | Serialization framework |
 | [serde_json](https://crates.io/crates/serde_json) | MIT/Apache-2.0 | JSON serialization |
-| [serde-saphyr](https://crates.io/crates/serde-saphyr) | MIT/Apache-2.0 | YAML parsing of host configuration |
+| [serde-saphyr](https://crates.io/crates/serde-saphyr) | MIT/Apache-2.0 | YAML parsing in the evaluation test kit |
 | [tiktoken-rs](https://crates.io/crates/tiktoken-rs) | MIT | BPE tokenizer (cl100k_base) |
 | [tokio](https://crates.io/crates/tokio) | MIT | Async runtime |
 | [tokio-rustls](https://crates.io/crates/tokio-rustls) | MIT/Apache-2.0 | TLS for Tokio |

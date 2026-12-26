@@ -5,7 +5,7 @@
 //! holds — plugin caches a serve start would prune, a saved store
 //! selection, a machine index, a store exported in `KMP_MCP_DATA_DIR` — and
 //! points every location variable at it, including the ones that live
-//! outside `HOME` (`CODEX_HOME`, `XDG_CACHE_HOME`, `HERMES_HOME`, ...). It
+//! outside `HOME` (`CODEX_HOME`, `XDG_CACHE_HOME`, ...). It
 //! then reruns this test binary in that environment and lets the probe
 //! spawn `kmp-mcp` through `isolated_home::command` in every shape the test
 //! suites use. The sentinel must be byte-identical afterwards.
@@ -63,7 +63,7 @@ fn spawned_binaries_leave_the_developer_home_untouched() {
         ),
     )
     .expect("machine index");
-    for directory in ["cache", "state", "hermes", "claude-config", "pi"] {
+    for directory in ["cache", "state", "claude-config", "pi"] {
         std::fs::create_dir_all(home.join(directory)).expect("location");
     }
     let before = snapshot(home);
@@ -78,7 +78,6 @@ fn spawned_binaries_leave_the_developer_home_untouched() {
         .env("XDG_STATE_HOME", home.join("state"))
         .env("CODEX_HOME", home.join("codex"))
         .env("CLAUDE_CONFIG_DIR", home.join("claude-config"))
-        .env("HERMES_HOME", home.join("hermes"))
         .env("PI_CODING_AGENT_DIR", home.join("pi"))
         .env("KMP_MCP_DATA_DIR", &exported)
         .output()

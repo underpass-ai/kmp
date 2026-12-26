@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn hosts_kmp_provisions_itself_are_never_skipped() {
-        for host in [Host::Claude, Host::Codex, Host::Hermes] {
+        for host in [Host::Claude, Host::Codex] {
             assert_eq!(
                 HostSkipReason::for_status(host, &HostRuntimeStatus::Missing),
                 None,

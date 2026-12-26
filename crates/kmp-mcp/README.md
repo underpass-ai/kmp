@@ -2,9 +2,9 @@
 
 <!-- kmp:public-overview:begin -->
 KMP, the Kernel Memory Protocol, is local-first memory for coding agents. It
-runs beside Claude Code, Codex, Hermes Agent or Pi as one small binary with an
-embedded SQLite store, and it remembers what was decided, what the evidence
-was and when it happened. Never the transcript. No account, no service, no API
+runs beside Claude Code, Codex or Pi as one small binary with an embedded
+SQLite store, and it remembers what was decided, what the evidence was and when
+it happened. Never the transcript. No account, no service, no API
 key: memory stays on your machine.
 
 Ask your agent **"Why did we choose SQLite?"** and it answers from stored
@@ -25,7 +25,7 @@ cargo install kmp-mcp --locked
 
 For native installation, diagnosis and the worked `kmp-mcp demo`, see the
 [KMP plugin](https://github.com/underpass-ai/kmp/tree/main/plugins/kmp) for
-Claude Code, Codex, Hermes Agent and Pi.
+Claude Code, Codex and Pi.
 
 ## Local by default
 
