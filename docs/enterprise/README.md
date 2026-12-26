@@ -34,7 +34,8 @@ that `kmp-mcp setup` installs on a machine, and its image carries it, so
 `kmp_ask` and `kmp_relate` cross languages there as they do locally
 ([which table it reads](operations.md#word-table-between-languages)). Release
 1.1.0 did not: with the table installed locally, 3 of those 20 questions reached
-one more memory on the local side.
+one more memory on the local side. With the table on both sides, the image built
+from this tree gave the same 20 answers as the local store on the same cluster.
 
 What the server does not have is the optional local encoder and the Jev judges.
 Backend support is not universal either:

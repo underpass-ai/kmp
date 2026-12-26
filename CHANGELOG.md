@@ -148,6 +148,13 @@ Detailed notes from the early release cycle remain available in the
 ### Security
 - The update closes RUSTSEC-2026-0592, RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
   RUSTSEC-2026-0659.
+- The server image holds only what its binaries load: glibc, libgcc and the CA
+  certificates. The shell, the package manager, perl, gnupg and OpenSSL are
+  gone, and both the build and the final base are pinned by digest. `kubectl
+  exec` with a shell no longer works in it; use `kubectl debug`.
+- NATS key signing (`nkeys`), which KMP never used, is no longer compiled in. It
+  brought `curve25519-dalek`, the subject of RUSTSEC-2026-0620; the way KMP is
+  built was not affected.
 
 ## [1.1.0] - 2026-12-01
 
