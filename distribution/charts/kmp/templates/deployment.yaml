@@ -41,6 +41,13 @@ spec:
             - name: grpc
               containerPort: {{ .Values.service.grpcPort }}
               protocol: TCP
+          # The port opens only once Neo4j, Valkey and NATS have answered, so
+          # an open port is a kernel that can serve.
+          readinessProbe:
+            tcpSocket:
+              port: grpc
+            periodSeconds: 5
+            failureThreshold: 3
           env:
             - name: KMP_DATA_DIR
               value: {{ .Values.serverData.mountPath | quote }}

@@ -42,7 +42,7 @@ Use the same words everywhere. They are a short form of the canonical overview
 block in `plugins/kmp/README.md`.
 
 > **KMP** is local-first memory for coding agents. It runs beside Claude
-> Code, Codex, Hermes Agent or Pi as one small binary with an embedded SQLite
+> Code, Codex or Pi as one small binary with an embedded SQLite
 > store, and it remembers what was decided, what the evidence was and when it
 > happened. Never the transcript. Ask "Why did we choose SQLite?" and the
 > agent answers from stored evidence or says UNKNOWN. Ask "Show me the memory

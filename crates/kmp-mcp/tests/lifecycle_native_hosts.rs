@@ -120,100 +120,6 @@ fn codex_clean_install_accepts_an_existing_local_marketplace_snapshot() {
     assert!(processes.is_exhausted());
 }
 
-#[test]
-fn hermes_convergence_registers_through_its_own_cli() {
-    let config = command(
-        "hermes",
-        &["config", "get", "mcp_servers"],
-        true,
-        "other:\n  command: uvx\n  enabled: true\n",
-    );
-    let registered = command(
-        "hermes",
-        &["config", "get", "mcp_servers"],
-        true,
-        "kmp:\n  command: kmp-mcp\n  enabled: true\n",
-    );
-    let processes = FakeProcessExecutor::expecting(vec![
-        config,
-        command(
-            "sh",
-            &["-c", "echo Y | hermes mcp add kmp --command kmp-mcp"],
-            true,
-            "  ✓ Saved 'kmp' to ~/.hermes/config.yaml (18/18 tools enabled)\n",
-        ),
-        registered,
-    ]);
-    let homes = tempfile::tempdir().expect("homes");
-    let gateway = NativeHostGateway::with_homes(
-        &processes,
-        homes.path().join("codex"),
-        homes.path().join("hermes"),
-    )
-    .expect("gateway");
-
-    let installed = gateway
-        .provision(Host::Hermes, &ReleaseVersion::current())
-        .expect("Hermes installation");
-
-    assert_eq!(installed.host(), Host::Hermes);
-    assert!(installed.is_enabled());
-    assert!(processes.is_exhausted());
-}
-
-/// An updater one release behind the target must still converge Hermes: its
-/// installation carries the target it is converged to, not the version of the
-/// binary running the update (#868).
-#[test]
-fn hermes_refresh_answers_the_target_release_not_the_running_updater() {
-    let processes = FakeProcessExecutor::expecting(vec![command(
-        "hermes",
-        &["config", "get", "mcp_servers"],
-        true,
-        "kmp:\n  command: kmp-mcp\n  enabled: true\n",
-    )]);
-    let homes = tempfile::tempdir().expect("homes");
-    let gateway = NativeHostGateway::with_homes(
-        &processes,
-        homes.path().join("codex"),
-        homes.path().join("hermes"),
-    )
-    .expect("gateway");
-    let current = ReleaseVersion::current().to_string();
-    let (major, rest) = current.split_once('.').expect("major");
-    let (minor, _) = rest.split_once('.').expect("minor");
-    let next = ReleaseVersion::parse(&format!(
-        "{major}.{}.0",
-        minor.parse::<u64>().expect("minor number") + 1
-    ))
-    .expect("next release");
-
-    let refreshed = gateway
-        .refresh(Host::Hermes, &next)
-        .expect("Hermes converges to a newer target");
-
-    assert_eq!(refreshed.version(), &next);
-    assert!(processes.is_exhausted());
-}
-
-#[test]
-fn hermes_runtime_status_reads_the_config_surface() {
-    let processes = FakeProcessExecutor::expecting(vec![command(
-        "hermes",
-        &["config", "get", "mcp_servers"],
-        true,
-        "kmp:\n  command: kmp-mcp\n  enabled: true\n",
-    )]);
-    let gateway = NativeHostGateway::new(&processes);
-
-    let status = gateway
-        .runtime_status(Host::Hermes)
-        .expect("runtime status");
-
-    assert_eq!(status, HostRuntimeStatus::Registered);
-    assert!(processes.is_exhausted());
-}
-
 /// A Pi agent home under a temporary root, carrying `settings` when given.
 fn pi_home(settings: Option<&str>) -> (tempfile::TempDir, std::path::PathBuf) {
     let root = tempfile::tempdir().expect("pi root");
@@ -233,14 +139,9 @@ fn pi_convergence_mirrors_skills_and_reports_registration() {
     let processes = FakeProcessExecutor::expecting(vec![]);
     let (_root, home) = pi_home(Some(r#"{"packages":["../../Documents/ai/pi-runtime"]}"#));
     let homes = tempfile::tempdir().expect("homes");
-    let gateway = NativeHostGateway::with_homes(
-        &processes,
-        homes.path().join("codex"),
-        homes.path().join("hermes"),
-    )
-    .expect("gateway")
-    .with_pi_home(&home)
-    .expect("pi home");
+    let gateway = NativeHostGateway::without_pi_home(&processes, homes.path().join("codex"))
+        .with_pi_home(&home)
+        .expect("pi home");
 
     let installed = gateway
         .provision(Host::Pi, &ReleaseVersion::current())
@@ -288,14 +189,9 @@ fn setup_without_underpass_package_warns_to_run_underpass_setup() {
     let processes = FakeProcessExecutor::expecting(vec![]);
     let (_root, home) = pi_home(None);
     let homes = tempfile::tempdir().expect("homes");
-    let gateway = NativeHostGateway::with_homes(
-        &processes,
-        homes.path().join("codex"),
-        homes.path().join("hermes"),
-    )
-    .expect("gateway")
-    .with_pi_home(&home)
-    .expect("pi home");
+    let gateway = NativeHostGateway::without_pi_home(&processes, homes.path().join("codex"))
+        .with_pi_home(&home)
+        .expect("pi home");
 
     assert_eq!(
         gateway.runtime_status(Host::Pi).expect("runtime status"),

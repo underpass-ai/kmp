@@ -152,15 +152,13 @@ fn the_tool_surface_is_reported_as_the_binarys_own_declaration() {
 }
 
 /// #849: the doctor compares the same trees the convergence compares. A
-/// Hermes home is not a marketplace plugin tree, so identical Claude and Codex
-/// trees are reported identical while Hermes is installed beside them. The
-/// same holds for a Pi agent home.
+/// Pi agent home is not a marketplace plugin tree, so identical Claude and
+/// Codex trees are reported identical while Pi is installed beside them.
 #[test]
-fn hermes_beside_identical_plugin_trees_is_not_a_parity_failure() {
+fn pi_beside_identical_plugin_trees_is_not_a_parity_failure() {
     let hosts = FakeHostGateway::with_installations(vec![
         installed(Host::Claude, "/tmp/claude"),
         installed(Host::Codex, "/tmp/codex"),
-        installed(Host::Hermes, "/tmp/hermes"),
         installed(Host::Pi, "/tmp/pi"),
     ]);
     let engines = FakeEngineStore::empty();
@@ -178,7 +176,7 @@ fn hermes_beside_identical_plugin_trees_is_not_a_parity_failure() {
         !findings
             .iter()
             .any(|finding| finding.headline().contains("plugin trees differ")),
-        "Hermes produced a false parity failure: {:?}",
+        "Pi produced a false parity failure: {:?}",
         findings
             .iter()
             .map(LifecycleFinding::headline)
@@ -192,7 +190,6 @@ fn a_parity_failure_names_the_hosts_whose_trees_differ() {
     let hosts = FakeHostGateway::with_installations(vec![
         installed(Host::Claude, "/tmp/claude"),
         installed(Host::Codex, "/tmp/codex"),
-        installed(Host::Hermes, "/tmp/hermes"),
         installed(Host::Pi, "/tmp/pi"),
     ]);
     let engines = FakeEngineStore::empty().with_divergent_trees();
@@ -205,7 +202,7 @@ fn a_parity_failure_names_the_hosts_whose_trees_differ() {
     assert_eq!(parity.severity(), DiagnosticSeverity::Fail);
     assert!(says(&parity, "claude"));
     assert!(says(&parity, "codex"));
-    assert!(!says(&parity, "hermes"));
+    assert!(!says(&parity, "pi"));
 }
 
 /// Pi is a peer in the doctor: its pi-runtime package is inventory, never a
@@ -285,7 +282,7 @@ fn an_older_doctor_warns_about_a_newer_consistent_install_instead_of_failing_it(
 fn an_unreadable_host_inventory_is_that_hosts_failure_alone() {
     let hosts = FakeHostGateway::with_installations(vec![installed(Host::Claude, "/tmp/claude")])
         .reporting(HostRuntimeStatus::Connected)
-        .with_unreadable_inventory(Host::Hermes, "Hermes MCP config is not a mapping");
+        .with_unreadable_inventory(Host::Codex, "Codex returned invalid plugin JSON");
     let engines = FakeEngineStore::empty();
 
     let findings = DiagnoseLifecycle::new(&hosts, &engines)
@@ -293,8 +290,8 @@ fn an_unreadable_host_inventory_is_that_hosts_failure_alone() {
         .findings()
         .to_vec();
 
-    let hermes = one(&findings, "hermes: plugin inventory failed");
-    assert_eq!(hermes.severity(), DiagnosticSeverity::Fail);
+    let codex = one(&findings, "codex: plugin inventory failed");
+    assert_eq!(codex.severity(), DiagnosticSeverity::Fail);
     let claude = one(&findings, "claude: live MCP connection verified");
     assert_eq!(claude.severity(), DiagnosticSeverity::Ok);
 }

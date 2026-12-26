@@ -25,7 +25,7 @@ listed by the server's `tools/list` and explained by `kmp_guide`.
 
 | Command | What it does |
 |:--|:--|
-| `kmp-mcp setup [--claude] [--codex] [--hermes] [--pi] [--version X.Y.Z] [--engine-dir DIR] [--lexical-bridge FILE \| --no-lexical-bridge] [--dry-run]` | Aligns plugins and engine with one release, and installs the machine's lexical-bridge table. Every host that already has KMP is included; a host flag adds one. With no flag, it also installs KMP in every supported host found on `PATH`. |
+| `kmp-mcp setup [--claude] [--codex] [--pi] [--version X.Y.Z] [--engine-dir DIR] [--lexical-bridge FILE \| --no-lexical-bridge] [--dry-run]` | Aligns plugins and engine with one release, and installs the machine's lexical-bridge table. Every host that already has KMP is included; a host flag adds one. With no flag, it also installs KMP in every host it knows that is on `PATH`. |
 | `kmp-mcp update [same flags]` | The same, but with no flag it only touches hosts that already have KMP. |
 | `kmp-mcp uninstall [--store <absolute-path> \| --engine <absolute-path>] [--apply] [--purge] [--keep-memory]` | Without `--apply`, a preview of everything it would remove. With `--apply`, removes it. A copy of each store is saved in the current directory (`kmp-memory-<name>-<hash>.jsonl`) and verified first, unless `--purge`; `--keep-memory` leaves the stores in place. A committed bundle is never removed. |
 | `kmp-mcp plugin resolve-engine --plugin-root DIR` | Used by the plugin launchers: picks the engine that matches both host manifests. |

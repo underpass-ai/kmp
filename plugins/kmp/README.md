@@ -2,9 +2,9 @@
 
 <!-- kmp:public-overview:begin -->
 KMP, the Kernel Memory Protocol, is local-first memory for coding agents. It
-runs beside Claude Code, Codex, Hermes Agent or Pi as one small binary with an
-embedded SQLite store, and it remembers what was decided, what the evidence
-was and when it happened. Never the transcript. No account, no service, no API
+runs beside Claude Code, Codex or Pi as one small binary with an embedded
+SQLite store, and it remembers what was decided, what the evidence was and when
+it happened. Never the transcript. No account, no service, no API
 key: memory stays on your machine.
 
 Ask your agent **"Why did we choose SQLite?"** and it answers from stored
@@ -18,8 +18,8 @@ surface.
 <!-- kmp:public-overview:end -->
 
 The native plugin supplies skills, host discovery and one MCP registration
-for Claude Code and Codex. Setup installs the matching engine. Hermes Agent
-and the Pi coding agent use the native lifecycle described below. The host
+for Claude Code and Codex. Setup installs the matching engine. The Pi
+coding agent uses the native lifecycle described below. The host
 and platform matrix is in [Install](../../docs/install.md). Project instructions can opt into
 memory routing; setup does not edit `AGENTS.md` or `CLAUDE.md`.
 
@@ -106,24 +106,6 @@ the result. Re-running it preserves the plugin as the single MCP owner.
 The native plugin is the only supported Codex owner. Do not add a second
 global `mcp_servers.kmp` table or copy prompts and AGENTS fragments beside it.
 
-**Hermes Agent** — no plugin marketplace; the native lifecycle registers the
-engine through Hermes' own CLI and mirrors the `kmp-*` skills into
-`$HERMES_HOME/skills`:
-
-```bash
-kmp-mcp setup --hermes
-```
-
-That runs `hermes mcp add kmp --command kmp-mcp` (answering its one
-tool-enable prompt non-interactively) and copies the skill directories where
-Hermes scans for them. The skills come from the KMP plugin tree of the same
-release: the Claude Code or Codex plugin cache, or `KMP_PLUGIN_ROOT`. With no
-tree on the machine, setup fails and says where it looked, so install the
-Claude Code or Codex plugin first. Finish with a Hermes restart so the MCP tools load —
-the same one-restart rule as Codex and Claude Code. `kmp-mcp doctor`
-inventories Hermes as a peer host: registration owner, skills present and
-the engine proof from `PATH`.
-
 **Pi coding agent** — Pi has no native MCP and no plugin marketplace. KMP
 reaches Pi through the `pi-runtime` Pi package, which is not public yet;
 the `underpass` installer adds it (`pi install …`) and the KMP lifecycle never
@@ -147,11 +129,11 @@ The Pi agent home is resolved the way Pi resolves it: `$PI_CODING_AGENT_DIR`
   Pi — it converges the other hosts and reports Pi as `skipped` with a `warning` in the
   receipt.
 - Skills are copied into `<Pi home>/skills` from the KMP plugin tree of the
-  same release, as for Hermes: the Claude Code or Codex plugin cache, or
+  same release: the Claude Code or Codex plugin cache, or
   `KMP_PLUGIN_ROOT`. With no tree, `setup --pi` fails and says where it looked.
 
 The package's extension runs `kmp-mcp` from `PATH`, so `kmp-mcp doctor`
-inventories Pi as a peer host with the same engine proof as Codex and Hermes.
+inventories Pi as a peer host with the same engine proof as Codex.
 
 ### The guide needs no step
 
