@@ -6,6 +6,10 @@ use serde::Deserialize;
 pub(super) struct SemanticRetrieverConfig {
     pub endpoint: String,
     pub model_revision: String,
+    /// Tell the sidecar's `/warm` what each write carried. Off unless said:
+    /// a sidecar that only ranks is never sent anything else.
+    #[serde(default)]
+    pub warm_on_write: bool,
 }
 
 impl SemanticRetrieverConfig {
@@ -47,7 +51,8 @@ mod tests {
             assert!(
                 SemanticRetrieverConfig {
                     endpoint: endpoint.into(),
-                    model_revision: "model@revision".into()
+                    model_revision: "model@revision".into(),
+                    warm_on_write: false,
                 }
                 .validate()
                 .is_ok()
@@ -63,7 +68,8 @@ mod tests {
             assert!(
                 SemanticRetrieverConfig {
                     endpoint: endpoint.into(),
-                    model_revision: "model@revision".into()
+                    model_revision: "model@revision".into(),
+                    warm_on_write: false,
                 }
                 .validate()
                 .is_err()

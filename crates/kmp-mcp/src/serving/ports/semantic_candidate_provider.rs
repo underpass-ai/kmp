@@ -13,4 +13,8 @@ pub(crate) trait SemanticCandidateProvider: Send + Sync {
         sources: &'a [SemanticSource],
         continuation: bool,
     ) -> Pin<Box<dyn Future<Output = Result<SemanticRetrievalOutcome, String>> + Send + 'a>>;
+
+    /// Tells the encoder what was just written, so the first ask does not pay
+    /// for it. It never waits and never fails: an ask encodes what is missing.
+    fn warm(&self, _texts: Vec<String>) {}
 }
