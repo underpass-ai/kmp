@@ -108,6 +108,69 @@ fn a_turn_is_read_with_the_turn_it_answers() {
     );
 }
 
+/// `TURNS` under one label, with a link that says why `from` was written.
+fn explained(from: &str, to: &str, why: &str) -> KmpBundle {
+    let plain = bundle(&TURNS, |_| "label:all".to_string());
+    let link = BundleRelationship::new(
+        from,
+        to,
+        "caused_by",
+        RelationExplanation::new(RelationSemanticClass::Causal)
+            .with_rationale(why)
+            .with_evidence("Ana told it later."),
+    );
+    KmpBundle::new(
+        CaseId::new("chat").expect("fixture"),
+        Role::new("reader").expect("fixture"),
+        plain.root_node().clone(),
+        plain.neighbor_nodes().to_vec(),
+        plain
+            .relationships()
+            .iter()
+            .cloned()
+            .chain([link])
+            .collect(),
+        Vec::new(),
+        BundleMetadata::initial("test"),
+    )
+    .expect("fixture bundle")
+}
+
+/// Two turns say the same of the question; the one whose link says the word
+/// neither of them does comes first, whichever of the two it is.
+#[test]
+fn a_memory_is_read_with_the_reasons_of_its_links() {
+    let question = "Which race was finished in four hours?";
+    for (reasoned, other) in [("s1:2", "s2:2"), ("s2:2", "s1:2")] {
+        let bundle = explained(reasoned, "s3:1", "The race had been planned for a year.");
+        let read = AnswerEvidenceRanker::from_bundle(&bundle).rank(
+            question,
+            MemoryAnswerPolicy::BestEffort,
+            evidence(&TURNS),
+        );
+
+        assert!(
+            position(&read, reasoned) < position(&read, other),
+            "{reasoned}: {read:?}"
+        );
+    }
+}
+
+/// A reason orders what the question reached by its own words: a memory
+/// whose link alone says them is no answer.
+#[test]
+fn the_reason_of_a_link_admits_nothing() {
+    let question = "Which medal was sold?";
+    let bundle = explained("s1:3", "s3:1", "The medal was sold.");
+    let read = AnswerEvidenceRanker::from_bundle(&bundle).rank(
+        question,
+        MemoryAnswerPolicy::EvidenceOrUnknown,
+        evidence(&TURNS),
+    );
+
+    assert!(read.iter().all(was_among_the_nearest), "{read:?}");
+}
+
 /// A label over the whole memory tells no turn from another, so the order is
 /// the one the words alone give.
 #[test]

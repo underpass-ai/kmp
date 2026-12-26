@@ -267,8 +267,10 @@ whole admitted pool: no semantic retrieval, no remote re-ranking, no doubt band
    Those may be candidates the read left out, so an indexed ask takes them from
    `lex_relation`, `lex_clock` and the rows (`sqlite_stretches.rs`), and a
    whole-about ask from its bundle and candidates. A label that holds every
-   entry of the about is no stretch. An ask an anchor decides keeps the order
-   its own words give.
+   entry of the about is no stretch. The why and the evidence of a candidate's
+   explanatory links count too, as said for the most part by the memories they
+   join; both paths read them with the candidate's relations. An ask an anchor
+   decides keeps the order its own words give.
 
 A question nothing answers shows its nearest leads (`nearest_leads.rs`), which
 no reading finds eligible, so top-k leaves them unread at first. When a round

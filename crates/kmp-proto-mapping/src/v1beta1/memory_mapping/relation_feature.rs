@@ -6,6 +6,7 @@ use kmp_domain::RelationSemanticClass;
 use super::search_terms::terms_match;
 
 use super::relation_direction::RelationDirection;
+use super::term_counts::TermCounts;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct RelationFeature {
@@ -28,6 +29,15 @@ impl RelationFeature {
             .chain(&self.why_terms)
             .chain(&self.evidence_terms)
             .chain(&self.relation_terms)
+            .cloned()
+            .collect()
+    }
+
+    /// What the writer said of this edge: its why and the proof it carries.
+    /// Empty when it carries no proof and says nothing of its own.
+    pub(super) fn reason(&self) -> TermCounts {
+        self.why_terms
+            .union(&self.evidence_terms)
             .cloned()
             .collect()
     }

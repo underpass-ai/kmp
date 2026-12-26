@@ -146,6 +146,36 @@ fn run_ids_page_after_the_memories_at_every_detail_and_none_is_excluded() {
     }
 }
 
+/// A store rich in links keeps room on the page for the memories ranked next:
+/// ahead of them go only the hops that touch what the answer cites.
+#[test]
+fn an_ask_pages_the_links_of_what_it_cites_before_the_other_links() {
+    let mut packet = fixture();
+    packet["proof"]["path"] = json!([
+        {"from": "claim:x", "to": "claim:y", "rel": "depends_on", "class": "causal", "why": "another matter"},
+        {"from": "claim:a", "to": "claim:z", "rel": "triggers", "class": "causal", "why": "about the answer"}
+    ]);
+    let order = |value| {
+        let budget = ProjectionBudget::from_arguments(&json!({}), 2_400).expect("budget");
+        ProjectionPlan::build(value, &budget)
+            .items
+            .iter()
+            .filter_map(|item| {
+                item.value
+                    .get("why")
+                    .or_else(|| item.value.get("id"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(ToString::to_string)
+            })
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        order(packet),
+        ["about the answer", "evidence:b", "another matter"]
+    );
+}
+
 #[test]
 fn cached_item_lengths_match_exact_json_for_ranked_and_label_keys() {
     let arguments = json!({"budget": {"max_bytes": 60_000, "detail": "full"}});
