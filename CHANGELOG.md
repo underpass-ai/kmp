@@ -15,9 +15,9 @@ Detailed notes from the early release cycle remain available in the
   write's texts to the sidecar, in the background, so the first ask no longer
   waits for them. Off unless the store says so. The sidecar also runs without a
   GPU (`--device`), can read only the first N tokens of a text (`--max-tokens`)
-  and keeps the vectors it has read in memory. On 410 LongMemEval questions
-  asked with `best_effort`, every passage needed was inside the first 7,000
-  tokens 97 % of the time with the encoder and 93 % without it.
+  and keeps the vectors it has read in memory. Of the 470 LongMemEval-S
+  questions that have an answer, asked with `best_effort`, every passage needed
+  was inside the first 7,000 tokens for 466 with the encoder and 432 without it.
 - Each `kmp_mcp_tool` log line says what the call waited on: `judged_us` (Jev),
   `store_lock_us` (another writer) and `store_commit_us` (the disk). A field is
   absent when the call did not wait on it.

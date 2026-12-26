@@ -2,8 +2,9 @@
 
 The embedded MCP backend can supplement Ask proof with a local encoder. This
 is experimental and outside the 1.0 compatibility promise: its file, protocol
-and sidecar may change in a minor release. Enabling it does not establish an
-accuracy improvement. The remote gRPC backend does not use this adapter.
+and sidecar may change in a minor release. What it was measured to gain is
+under [Measured gain](#measured-gain); it says nothing about other memories. The
+remote gRPC backend does not use this adapter.
 
 Place `semantic-retrieval.json` beside the selected store and restart its MCP
 process to opt in:
@@ -70,12 +71,31 @@ The SQLite cache stores normalized vectors keyed by encoder revision and exact
 text hash. It is an accelerator, not a memory store: candidates always come
 from the source list of the current request. A restart reuses vectors; edits
 produce a different key; deleted, out-of-scope or expired sources cannot enter
-the ranking through a cache hit. Vectors read once stay in memory. It currently scans the requested vector batch,
-so large-store indexing and cache garbage collection remain future work.
+the ranking through a cache hit. Vectors read once stay in memory. It currently
+scans the requested vector batch, so large-store indexing and cache garbage
+collection remain future work.
 
 Tests cover the real MCP boundary, byte-limited continuation with the sidecar
 gone after its first response, temporal/scope admission and unavailable-encoder
 fallback. The sidecar tests check persistent cache reuse and isolation.
+
+## Measured gain
+
+LongMemEval-S, all 500 questions, a new store for each, raw turns and no links.
+`best_effort`, the lexical bridge `kmp-mcp setup` installs, up to 7,000 tokens of
+memories a question. Encoder: Qwen3-Embedding-0.6B at the revision above, with
+`--max-tokens 512` and the `dense` policy.
+
+| | Without the encoder | With it |
+|---|---|---|
+| Every passage needed was brought (470 questions with an answer) | 432 (91.9 %) | 466 (99.1 %) |
+| Correct answers (500 questions) | 447 (89.4 %) | 471 (94.2 %) |
+
+The encoder brought every passage for 34 more questions and lost none. GPT-6.2 Sol
+answered and judged with the benchmark's published prompts; given only the
+passages that hold the answer, it scored 93.2 % in the same run. Part of
+`best_effort`'s ordering was tuned on questions of this same benchmark, so this
+is not a blind test, and scores judged by another model do not compare with it.
 
 ## Fixed lexical/dense candidate ablation
 
