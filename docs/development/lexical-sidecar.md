@@ -22,7 +22,7 @@ and `off` (with the on/off spellings every switch reads); `shadow` and
 
 An unknown value is logged and the default stands. On by default because every
 response it gave was byte-identical to the about's on every corpus measured
-(below; decision of Tirso, 27 Sept 2026: on by default only with 100 %
+(below; maintainer decision, 27 Sept 2026: on by default only with 100 %
 parity). BT18 `sidecar_catch_up` and the sidecar's own tests open it
 explicitly (`EmbeddedKernelMcpBackend::with_lexical_index`).
 
@@ -213,7 +213,7 @@ builds nothing and no longer regresses.
 ## Accepted costs
 
 - Following the log after every write costs about 6 ms per single-entry write
-  at 10^4 entries (accepted, Tirso, 27 Sept 2026).
+  at 10^4 entries (accepted, 27 Sept 2026).
 - In a project store (commit-native), the process keeps the head bundle it last
   published in memory to extend it by the next write's events: about 121 MB at
   10^5 entries (accepted).
@@ -314,7 +314,7 @@ once on the other half and on LoCoMo:
 
 **Always on** since 1.0: the `KMP_LEXICAL_MAXSCORE=off` switch, which read
 every candidate the postings reach as P13 did, was removed. Implemented without a measurement campaign
-(decision of Tirso, 28 Sept 2026): **not measured at scale**. Exactness is
+(maintainer decision, 28 Sept 2026): **not measured at scale**. Exactness is
 tested (a randomized parity test, below) and observable in `verify`.
 
 KMP's ask returns every candidate that clears the eligibility floor, ranked,
@@ -374,7 +374,7 @@ reached) beside `candidates` (what was read).
 
 ## Top-k and lazy pages (P14)
 
-**On by default**, not measured at scale (Tirso's decision). Breaking for the
+**On by default**, not measured at scale (maintainer decision). Breaking for the
 answer's semantics, as decided.
 
 **What a ranking is now.** An ask's ranking is a *head* and a *tail*
@@ -394,13 +394,13 @@ does not carry the whole ranking sets `AskResponse.more_ranked` (new additive
 field) and its page offers a deeper continuation.
 
 **Per store.** `lexical-index.json` also takes `head_window` and
-`continuation_chunk` (64 each by default, 1 to 4096; decision of Tirso,
+`continuation_chunk` (64 each by default, 1 to 4096; maintainer decision,
 28 Sept 2026). They shape every ask of the store, indexed or not. The gRPC
 server reads the same keys from `lexical-index.json` in its data directory
 (`KMP_DATA_DIR`) with the same rule (`RankPages`), so API and MCP page an ask
 alike. A file with an unknown key or any value out of range is discarded
 whole on both surfaces, index limits and page sizes alike, with a warning
-(`kmp_store_config`, `status = "ignored"`); decisions of Tirso, 28 Sept 2026.
+(`kmp_store_config`, `status = "ignored"`); maintainer decisions, 28 Sept 2026.
 
 **What changed in the answer (breaking):**
 
@@ -513,7 +513,7 @@ continuation resumes only after that exact item; anything else is
 `SELECTION_CHANGED` with a restart call, never a shifted page. A `kmp1`
 cursor is refused with its own reason, `RECALL_CURSOR_ERROR_REASON_OUTDATED`
 (gRPC `ABORTED`; MCP feedback code `READ_CURSOR_OUTDATED`), and a restart
-call. Contract break accepted (Tirso, 27 Sept 2026).
+call. Contract break accepted (27 Sept 2026).
 
 ## Write in O(delta) (P13)
 

@@ -61,10 +61,22 @@ both.
 
 ```bash
 kubectl -n <namespace> rollout status deployment/<server-deployment>
-bash scripts/ci/kubernetes-transport-smoke.sh
 ```
 
-When the HTTP MCP gateway is enabled, also run:
+Then check that the same image serves every transport on this cluster. The
+script installs its own temporary `kmp-smoke-*` releases; it does not test the
+running one, so give it a scratch namespace:
+
+```bash
+NAMESPACE=<scratch-namespace> VALUES_FILE=<values.yaml> \
+  IMAGE_TAG=<vX.Y.Z> CLEANUP_RELEASE=true \
+  bash scripts/ci/kubernetes-transport-smoke.sh
+```
+
+When the HTTP MCP gateway is enabled, set `KMP_MCP_HTTP_URL`,
+`KMP_MCP_HTTP_TOKEN`, `KMP_MCP_SMOKE_ABOUT`, `KMP_KERNEL_GRPC_ENDPOINT`,
+`KMP_KERNEL_GRPC_TLS_CA_PATH`, `KMP_KERNEL_GRPC_TLS_CERT_PATH` and
+`KMP_KERNEL_GRPC_TLS_KEY_PATH`, and run:
 
 ```bash
 bash scripts/ci/mcp-http-live-smoke.sh

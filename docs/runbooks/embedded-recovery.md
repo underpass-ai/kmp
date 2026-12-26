@@ -63,7 +63,7 @@ written again), or keep the store's history with
 committed bundle whose events it would not keep unless that flag is given.
 
 A store directory whose `store/kernel.sqlite3` is missing or empty, beside a
-telemetry salt, a write-ahead log or an indexed lexical index, is refused
+`held-memory` file, a telemetry salt, a write-ahead log or an indexed lexical index, is refused
 instead of being restarted empty. Restore the database file, or move the
 directory aside; a project store is then rebuilt from its bundle.
 
@@ -90,23 +90,16 @@ them into 1.0: the bundles their releases exported use event format 1, which
 1.0 refuses. Keep the source directory untouched and select another store.
 See [Store format](../embedded/store-format.md).
 
-## 4B. Move a portable bundle to a fresh directory
-
-```bash
-KMP_MCP_DATA_DIR=/exact/fresh-destination kmp-mcp import .kmp/memory.jsonl
-```
-
-The destination must not contain a store. Point one test session at the
-destination with `KMP_MCP_DATA_DIR`, verify it, then update the intended host
-configuration.
-
-## 4C. Restore a repository bundle
+## 4B. Restore or move a bundle
 
 Point KMP at an empty data directory and import:
 
 ```bash
 KMP_MCP_DATA_DIR=/exact/empty/destination kmp-mcp import .kmp/memory.jsonl
 ```
+
+The destination must not contain a store. Point one test session at it with
+`KMP_MCP_DATA_DIR`, verify it, then update the intended host configuration.
 
 `import <file>` is restore, not merge: it refuses a non-empty destination.
 

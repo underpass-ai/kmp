@@ -1,6 +1,6 @@
 # Store configuration and retrieval defaults
 
-Every setting `kmp-mcp` reads: environment switches, the optional files
+Every KMP setting: environment switches, the optional files
 beside the store, and the user config file. Check `kmp-mcp --version` before
 comparing an installed engine with this page.
 
@@ -45,7 +45,7 @@ to it under that host's data policy.
 
 ## Optional files beside the store
 
-These are the twelve files `doctor` and `info` report under **Store config**.
+These are the thirteen files `doctor` and `info` report under **Store config**.
 Each goes in the data directory, beside `store/`. An absent file leaves its
 default; a file that cannot apply is reported `rejected` and the default
 stands. Restart the host after a change: a session reads them when it opens
@@ -54,15 +54,15 @@ its store.
 | File | Default without it | What it does | Needs `typesafe.json` |
 |:--|:--|:--|:--|
 | `ask-gate.json` | Anchored gate on, with partial answers | `mode` (`anchored` or `off`), `partial`, `confidence_calibration`, `attribute_check`, `expansion_rescue_focus`. [How Ask decides](README.md#how-ask-decides). | No |
-| `lexical-index.json` | Index limits as shipped | `max_candidate_share_percent`, `min_about_entries`, `head_window`, `continuation_chunk`. [Index contract](../development/lexical-sidecar.md). | No |
+| `lexical-index.json` | Index limits as shipped | `max_candidate_share_percent`, `min_about_entries`, `head_window`, `continuation_chunk`. `head_window` is 1–4096. [Index contract](../development/lexical-sidecar.md). | No |
 | `lexical-bridge.kmpb` | The machine table `<data home>/kmp/lexical-bridge.kmpb`, if any | A bridge table for this store only. `KMP_LEXICAL_BRIDGE` names another file or `none`. [Languages](languages.md). | No |
-| `semantic-retrieval.json` | Off | Experimental: a local encoder on a loopback address. [Adapter contract](../development/semantic-retrieval.md). | No |
+| `semantic-retrieval.json` | Off | Experimental: a local encoder. `endpoint` (a literal loopback `http` address), `model_revision`, and `warm_on_write` (default `false`: `true` also sends the text of each write). [Adapter contract](../development/semantic-retrieval.md). | No |
 | `typesafe.json` | Off: nothing is sent | Opt this store into TypeSafe Jev: `{"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-1.14.0","timeout_ms":20000}`. Only a pinned model is accepted. Turns on `kmp_curate` and `kmp_summaries_audit` judgements. `kmp-mcp doctor` asks TypeSafe whether the pinned model is still served (`GET /v1/models`, the key and no store text). To reach Jev through OpenRouter instead, add `"provider":"openrouter"`: [Jev through OpenRouter](#jev-through-openrouter). | — |
 | `rerank.json` | Off | Re-rank Ask candidates with Jev (`pool_size` 1–400 is required). [Configuration](../development/evidence-rerank.md). | Yes |
 | `wake-focus.json` | Off | Focus a Wake with an `intent` through Jev. Same shape as `rerank.json`. | Yes |
 | `ask-judge.json` | Off | The doubt band: Jev judges asks the gate settled in doubt. `{}` takes the defaults. [Doubt band](README.md#the-doubt-band-opt-in-sends-text-to-typesafe). | Yes |
 | `ask-cross-language.json` | Off | Jev as the cross-language judge of Ask: `veto` (keep a translated citation only on a yes at `keep_at`, 0.7) and `rescue` (cite one memory the lexical bridge reached in another language for an unanchored UNKNOWN, at `rescue_at`, 0.9), each off unless named. [Cross-language judge](README.md#the-cross-language-judge-opt-in-sends-text-to-typesafe). | Yes |
-| `write-relations.json` | Off | Jev proposes relations for memories just written. Each judgement it asks (up to three per write) waits at most 3 s; a late one is reported as not judged and the write stands. | Yes |
+| `write-relations.json` | Off | Jev proposes relations for memories just written. `lifecycle` (`off` by default, `rule` or `jev`). Each judgement it asks (up to three per write) waits at most 3 s; a late one is reported as not judged and the write stands. | Yes |
 | `write-expansions.json` | Off | Keep writer-proposed search expansions that Jev accepts (it belongs to the memory at `accept_at`, 0.5, and adds no fact; its judgement waits at most 3 s, else not judged and not stored). [Write expansions](README.md#search-expansions-at-write-opt-in-sends-text-to-typesafe). | Yes |
 | `judgement-book.json` | Verdict book on, 64 MiB | `max_bytes` (1 MiB – 4 GiB) for `judgements.sqlite3`, or `{"mode":"off"}`. It never turns judging on by itself. | Yes |
 | `curate.json` | 120 facts per about for a review without focus | `partner_facts` (up to 512), `partner_filter`, `paths_corridor`. [Pairing orphans](README.md#how-a-review-without-focus-pairs-orphans). | Yes |
@@ -119,8 +119,8 @@ for all of them:
 
 - A value kmp-mcp does not accept is **refused at startup**, naming the
   accepted values: the MCP server does not start, and every CLI verb except
-  `info`, `doctor`, `--help` and `--version` exits 2. Nothing is read as its
-  default any more (`KMP_KERNEL_GRPC_TLS_MODE=mutal` used to run plaintext).
+  `info`, `doctor`, `plugin resolve-engine`, `--help` and `--version` exits 2.
+  A refused value is never read as the default.
 - Words are case-insensitive. An on/off switch accepts `on`, `off`, `true`,
   `false`, `1`, `0`, `yes`, `no`.
 - An empty or blank value means unset, except `KMP_VIEWER_ADDR`, where an
@@ -132,14 +132,14 @@ for all of them:
 | Name | Default | Accepted values | Effect |
 |:--|:--|:--|:--|
 | `KMP_MCP_DATA_DIR` | nearest project `.kernel/`, then the saved selection, then the per-user store | an absolute path; `~` and relative paths are refused | Which store opens, above every other rule. |
-| `KMP_VIEWER_ADDR` | `127.0.0.1:7317`, or a free loopback port when it is busy | a loopback `host:port`; `off`, `none` or empty for no viewer | Where ChronoLoom listens. The `viewer` verb reads it the same way. |
+| `KMP_VIEWER_ADDR` | `127.0.0.1:7317`, or a free loopback port when it is busy | a loopback `host:port`; `off`, `none` or empty for no viewer | Where ChronoLoom listens. `kmp-mcp viewer` reads it too but never picks another port: if the address is busy it exits 2. |
 | `KMP_MCP_OUTPUT_SCHEMAS` | off | on/off | `outputSchema` in `tools/list`. |
 | `KMP_MCP_PASSAGES` | `inline` | `inline`, `shared` | Shared-passage tables in read results. |
 | `KMP_LEXICAL_INDEX` | on | on/off | Whether asks are answered from the lexical index; `off` is the kill switch. |
 | `KMP_LEXICAL_BRIDGE` | `<store>/lexical-bridge.kmpb`, then `<data home>/kmp/lexical-bridge.kmpb` | a file path, or `none` | The cross-language word table `kmp_ask` uses. |
 | `TYPESAFE_API_KEY` | unset, then `typesafe.env` | a token of at most 512 characters | Key for TypeSafe Jev; read only when the store has `typesafe.json`. Its value is never printed. |
 | `OPENROUTER_API_KEY` | unset, then `openrouter.env` | a token of at most 512 characters | Key for Jev through OpenRouter; read only when the store's `typesafe.json` names `"provider":"openrouter"`. Its value is never printed. |
-| `KMP_VERSION_CHECK` | on | on/off | Whether `plugin notice` asks GitHub for the latest release, at most once a day: the only network call KMP makes by default. |
+| `KMP_VERSION_CHECK` | on | on/off | Whether `plugin notice` asks GitHub for the latest release, until one check a day succeeds: the only network call KMP makes by default. |
 | `KMP_PLUGIN_ROOT` | set by the plugin launchers | a directory | The plugin tree `guide sync` installs the longer guide from. |
 | `KMP_INSTALL_DIR` | `~/.local/bin` | a directory | Default of `setup`/`update --engine-dir`. |
 | `KMP_MCP_BACKEND` | `embedded`; `grpc` when `KMP_KERNEL_GRPC_ENDPOINT` is set | `embedded`, `grpc` | Which kernel answers. gRPC is experimental and outside the 1.0 promise. |

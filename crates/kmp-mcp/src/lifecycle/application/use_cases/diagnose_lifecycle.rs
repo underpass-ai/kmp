@@ -124,7 +124,7 @@ impl<'a> DiagnoseLifecycle<'a> {
         for installation in installed {
             findings.extend(self.diagnose_host(installation, &target));
         }
-        // The same trees the convergence compares: a Hermes home is never a
+        // The same trees the convergence compares: a Pi agent home is never a
         // marketplace plugin tree (#849).
         let trees = installed
             .iter()

@@ -167,7 +167,11 @@ serverData:
 
 resources: {}
 
-nodeSelector: {}
+# The published image is linux/amd64 only: on a mixed cluster an ARM node would
+# fail to start it. With an image of your own for another architecture, set
+# this key to it, or to null.
+nodeSelector:
+  kubernetes.io/arch: amd64
 tolerations: []
 affinity: {}
 

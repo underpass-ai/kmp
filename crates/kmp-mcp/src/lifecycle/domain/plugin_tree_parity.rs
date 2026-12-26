@@ -3,7 +3,7 @@ use super::lifecycle_error::LifecycleError;
 use super::tree_digest::TreeDigest;
 
 /// Byte-for-byte agreement between the marketplace plugin trees that hosts
-/// installed. Only hosts that install such a tree take part: a Hermes home is
+/// installed. Only hosts that install such a tree take part: a Pi agent home is
 /// the host's own configuration directory and never equals a plugin tree
 /// (#849).
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -83,18 +83,18 @@ mod tests {
     }
 
     #[test]
-    fn a_hermes_home_never_breaks_parity_between_identical_trees() {
+    fn a_pi_home_never_breaks_parity_between_identical_trees() {
         let parity = PluginTreeParity::of([
             (Host::Claude, digest("a")),
             (Host::Codex, digest("a")),
-            (Host::Hermes, digest("c")),
+            (Host::Pi, digest("c")),
         ]);
         assert_eq!(parity, PluginTreeParity::Identical(digest("a")));
     }
 
     #[test]
-    fn a_machine_with_only_hermes_observes_no_plugin_tree() {
-        let parity = PluginTreeParity::of([(Host::Hermes, digest("c"))]);
+    fn a_machine_with_only_pi_observes_no_plugin_tree() {
+        let parity = PluginTreeParity::of([(Host::Pi, digest("c"))]);
         assert_eq!(parity, PluginTreeParity::Unobserved);
         assert_eq!(parity.require_identical().expect("no tree"), None);
     }
@@ -104,7 +104,7 @@ mod tests {
         let error = PluginTreeParity::of([
             (Host::Claude, digest("a")),
             (Host::Codex, digest("b")),
-            (Host::Hermes, digest("c")),
+            (Host::Pi, digest("c")),
         ])
         .require_identical()
         .expect_err("different trees");

@@ -90,7 +90,20 @@ case "${VALKEY_TLS_ENABLED}" in
 esac
 
 TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "${TMP_DIR}"' EXIT
+DEPLOYED_RELEASES=()
+
+cleanup_on_exit() {
+  local status=$?
+  local release_name
+
+  for release_name in ${DEPLOYED_RELEASES[@]+"${DEPLOYED_RELEASES[@]}"}; do
+    cleanup_release "${release_name}"
+  done
+  rm -rf "${TMP_DIR}"
+
+  return "${status}"
+}
+trap cleanup_on_exit EXIT
 
 bool_is_true() {
   if [[ "${1}" == "true" || "${1}" == "1" || "${1}" == "yes" ]]; then
@@ -115,7 +128,11 @@ cleanup_release() {
   local release_name="$1"
 
   if bool_is_true "${CLEANUP_RELEASE}"; then
-    helm uninstall "${release_name}" --namespace "${NAMESPACE}" >/dev/null 2>&1 || true
+    helm uninstall "${release_name}" --namespace "${NAMESPACE}" --wait >/dev/null 2>&1 || true
+    cleanup_temp_resources "${release_name}" || true
+    # Helm keeps the claims a StatefulSet made; this release's are scratch.
+    kubectl delete pvc -n "${NAMESPACE}" --ignore-not-found \
+      -l "app.kubernetes.io/instance=${release_name}" >/dev/null || true
   fi
 
   return 0
@@ -309,6 +326,7 @@ EOF
 
 helm_deploy() {
   local release_name="$1"
+  DEPLOYED_RELEASES+=("${release_name}")
   local override_file="$2"
   local set_image_args=()
 
@@ -488,6 +506,25 @@ EOF
   return 0
 }
 
+# The kernel answers with the snapshot (seeded database) or NotFound (empty
+# database, as in a scratch namespace). Both prove the transport reached it.
+assert_kernel_answered() {
+  local label="$1"
+  local probe_output="$2"
+
+  if grep -q "${SNAPSHOT_PERSISTED_PATTERN}" <<<"${probe_output}"; then
+    echo "  ${label}: snapshotPersisted confirmed"
+  elif grep -qi "NotFound" <<<"${probe_output}"; then
+    echo "  ${label}: kernel responded NOT_FOUND (empty database, transport verified)"
+  else
+    echo "${probe_output}" >&2
+    echo "  ${label}: unexpected response (not snapshotPersisted nor NotFound)" >&2
+    return 1
+  fi
+
+  return 0
+}
+
 smoke_payload() {
   cat <<'EOF'
 {"rootNodeId":"node:smoke:transport-security","roles":["system"],"persistSnapshot":true,"snapshotTtl":"300s"}
@@ -506,7 +543,10 @@ run_grpc_server_smoke() {
 
   helm_deploy "${release_name}" "${override_file}"
   assert_rollout "${release_name}"
-  grpcurl_run "${release_name}" "${release_name}-probe" "${GRPC_MODE_SERVER}" "true" "$(smoke_payload)" | grep -q "${SNAPSHOT_PERSISTED_PATTERN}"
+
+  local probe_output
+  probe_output="$(grpcurl_run "${release_name}" "${release_name}-probe" "${GRPC_MODE_SERVER}" "true" "$(smoke_payload)" 2>&1)" || true
+  assert_kernel_answered "server TLS" "${probe_output}"
   return 0
 }
 
@@ -530,7 +570,9 @@ run_grpc_mutual_smoke() {
     return 1
   fi
 
-  grpcurl_run "${release_name}" "${release_name}-probe-auth" "${GRPC_MODE_MUTUAL}" "true" "$(smoke_payload)" | grep -q "${SNAPSHOT_PERSISTED_PATTERN}"
+  local probe_output
+  probe_output="$(grpcurl_run "${release_name}" "${release_name}-probe-auth" "${GRPC_MODE_MUTUAL}" "true" "$(smoke_payload)" 2>&1)" || true
+  assert_kernel_answered "mutual TLS" "${probe_output}"
   return 0
 }
 
@@ -546,8 +588,6 @@ run_outbound_smoke() {
   helm_deploy "${release_name}" "${override_file}"
   assert_rollout "${release_name}"
 
-  # Run probe and capture output. The kernel may respond with snapshotPersisted
-  # (seeded DB) or NotFound (empty DB). Both prove mTLS transport works.
   local probe_output
   set +e
   if [[ "${GRPC_SMOKE_MODE}" == "${GRPC_MODE_MUTUAL}" ]]; then
@@ -557,15 +597,7 @@ run_outbound_smoke() {
   fi
   set -e
 
-  if echo "${probe_output}" | grep -q "${SNAPSHOT_PERSISTED_PATTERN}"; then
-    echo "  outbound smoke: snapshotPersisted confirmed"
-  elif echo "${probe_output}" | grep -qi "NotFound"; then
-    echo "  outbound smoke: kernel responded NOT_FOUND (empty DB — mTLS transport verified)"
-  else
-    echo "${probe_output}" >&2
-    echo "  outbound smoke: unexpected response (not snapshotPersisted nor NotFound)" >&2
-    return 1
-  fi
+  assert_kernel_answered "outbound" "${probe_output}"
 
   # Assert OTel Collector is running and receiving (when enabled)
   if bool_is_true "${OTEL_TLS_ENABLED}"; then

@@ -5,7 +5,7 @@ use crate::lifecycle::domain::host::Host;
 use crate::lifecycle::domain::lifecycle_error::LifecycleError;
 
 /// The plugin's skill directories a host without a plugin manager should be
-/// able to discover. Hermes and Pi both scan plain skill directories.
+/// able to discover. Pi scans plain skill directories.
 pub const NATIVE_SKILL_NAMES: [&str; 13] = [
     "kmp-catchup",
     "kmp-doctor",
@@ -130,7 +130,7 @@ mod tests {
         fs::create_dir_all(skills.join("kmp-doctor")).expect("stale skill");
         fs::write(skills.join("kmp-doctor/stale.md"), "old").expect("stale file");
 
-        NativeSkillMirror::for_host(Host::Hermes)
+        NativeSkillMirror::for_host(Host::Pi)
             .mirror(plugin.path(), &skills)
             .expect("mirror");
 

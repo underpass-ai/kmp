@@ -20,5 +20,5 @@ memory that exists, low-level `ingest`, `summaries_audit` to see which memories
 an English question cannot reach before writing their renderings, `curate` to
 review missing and doubtful relations with Jev before declaring them yourself), with the
 view tools controlling ChronoLoom's semantic state. Use
-`tools/list` as the authority for relation vocabulary. State that temporal
+`kmp_guide {"topic":"relations"}` as the authority for relation vocabulary. State that temporal
 intent uses the time group before semantic Ask.

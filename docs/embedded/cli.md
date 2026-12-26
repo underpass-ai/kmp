@@ -10,8 +10,8 @@ listed by the server's `tools/list` and explained by `kmp_guide`.
 | Code | Meaning |
 |:--|:--|
 | `0` | Done. `info` exits 0 even when its report shows a `FAIL`: it states, `doctor` judges. |
-| `1` | The command ran and failed: `doctor` found a `FAIL`; `setup`, `update` or `uninstall` could not finish. |
-| `2` | Refused: wrong usage, a refused environment switch, or the command refused to act (an unsupported store, a non-empty store for `import`, a local verb with a remote kernel selected). |
+| `1` | The command ran and failed: `doctor` found a `FAIL`; `setup`, `update` or `uninstall` could not finish (a wrong option included); `snapshot read` got a tool error; `export` wrote the bundle but pending writes still need `--repair-pending`. |
+| `2` | Refused: wrong usage of any other verb, a refused environment switch, an address already in use for `viewer`, or the command refused to act (an unsupported store, a non-empty store for `import`, a local verb with a remote kernel selected). |
 
 ## Diagnose
 
@@ -25,11 +25,11 @@ listed by the server's `tools/list` and explained by `kmp_guide`.
 
 | Command | What it does |
 |:--|:--|
-| `kmp-mcp setup [--claude] [--codex] [--hermes] [--pi] [--version X.Y.Z] [--engine-dir DIR] [--lexical-bridge FILE \| --no-lexical-bridge] [--dry-run]` | Aligns the installed plugins and engines of the named hosts (all installed hosts when none is named) with one release, and installs the machine's lexical-bridge table. |
-| `kmp-mcp update [same flags]` | The same convergence, for every installed host. |
+| `kmp-mcp setup [--claude] [--codex] [--pi] [--version X.Y.Z] [--engine-dir DIR] [--lexical-bridge FILE \| --no-lexical-bridge] [--dry-run]` | Aligns plugins and engine with one release, and installs the machine's lexical-bridge table. Every host that already has KMP is included; a host flag adds one. With no flag, it also installs KMP in every host it knows that is on `PATH`. |
+| `kmp-mcp update [same flags]` | The same, but with no flag it only touches hosts that already have KMP. |
 | `kmp-mcp uninstall [--store <absolute-path> \| --engine <absolute-path>] [--apply] [--purge] [--keep-memory]` | Without `--apply`, a preview of everything it would remove. With `--apply`, removes it. A copy of each store is saved in the current directory (`kmp-memory-<name>-<hash>.jsonl`) and verified first, unless `--purge`; `--keep-memory` leaves the stores in place. A committed bundle is never removed. |
 | `kmp-mcp plugin resolve-engine --plugin-root DIR` | Used by the plugin launchers: picks the engine that matches both host manifests. |
-| `kmp-mcp plugin notice --plugin-root DIR` | Used by the Claude Code session hook: reports version drift. Asks GitHub at most once a day unless `KMP_VERSION_CHECK=off`. |
+| `kmp-mcp plugin notice --plugin-root DIR` | Used by the plugin's session hook: reports version drift. Asks GitHub until one check a day succeeds, unless `KMP_VERSION_CHECK=off`. |
 | `kmp-mcp guide sync --plugin-root DIR [--dry-run]` | Installs the two longer guides (`guide:kmp-agent`, `guide:kmp`) into the selected store. `kmp_guide` needs neither. |
 
 ## Configure
@@ -45,12 +45,12 @@ listed by the server's `tools/list` and explained by `kmp_guide`.
 
 | Command | What it does |
 |:--|:--|
-| `kmp-mcp demo [--no-viewer] [--dry-run]` | Writes the worked example (about `example:kmp-demo`) into the store selected here and opens ChronoLoom on it. Idempotent. It never writes a project's store: inside a project it writes the store a directory outside any project would open (the saved selection, else the per-user default) and says so, so it stays out of the committed bundle and snapshots. `KMP_MCP_DATA_DIR` still decides when set. `--dry-run` only says where it would write. |
+| `kmp-mcp demo [--no-viewer] [--dry-run]` | Writes the worked example (about `example:kmp-demo`) into the store selected here and serves ChronoLoom on it, printing the link to open. Idempotent. It never writes a project's store: inside a project it writes the store a directory outside any project would open (the saved selection, else the per-user default) and says so, so it stays out of the committed bundle and snapshots. `KMP_MCP_DATA_DIR` still decides when set. `--dry-run` only says where it would write. |
 | `kmp-mcp memories [--json]` | Every store this machine knows, how it is reached, its format, size and abouts. Opens nothing for use. |
 | `kmp-mcp memories register <absolute-path>` | Adds an existing store directory to that list. |
 | `kmp-mcp document <about> [--out FILE]` | Renders one about as Markdown. Refuses an `--out` that is a committed `.kmp/memory.jsonl`, however it is named. |
 | `kmp-mcp summaries pending [<about>…] [--json]` | Lists memories that owe an English search summary (`summary_en`). |
-| `kmp-mcp viewer [addr]` | Serves ChronoLoom without an agent session, on a loopback address (default `127.0.0.1:7317`). |
+| `kmp-mcp viewer [addr]` | Serves ChronoLoom without an agent session, on a loopback address (default `127.0.0.1:7317`). It never picks another port: if the address is busy it exits 2, so pass a free one, such as `kmp-mcp viewer 127.0.0.1:7318`. |
 
 ## Back up, restore, move
 
@@ -59,9 +59,9 @@ listed by the server's `tools/list` and explained by `kmp_guide`.
 | `kmp-mcp export [file] [--about <about>]...` | Writes a bundle of the whole log or of exact abouts. With no file in a project, writes the committed `.kmp/memory.jsonl`, first catching the store up with a bundle a pull brought ahead. The same holds when the file is named: `.kmp/memory.jsonl`, `./.kmp/memory.jsonl`, an absolute path or a symlink to it is the committed file. |
 | `kmp-mcp export --overwrite-committed` | Replaces a committed bundle whose events the export would not keep. |
 | `kmp-mcp export --repair-pending` | Publishes and acknowledges a write whose bundle publish was cut short. Stop other sessions first. |
-| `kmp-mcp import <file>` | Replays a bundle into an **empty** store. |
+| `kmp-mcp import [file]` | Replays a bundle into an **empty** store. Inside a project the file defaults to `.kmp/memory.jsonl`. |
 | `kmp-mcp import --from <store-dir\|bundle-file> --about <about>...` | Brings exact abouts into the store selected here: imported, unchanged, or extended. A different history refuses the whole import and writes nothing. Running it again is a no-op. |
-| `kmp-mcp snapshot create\|list\|verify\|read\|merge ...` | Named, immutable recovery points. Project stores only; elsewhere use `export <file>`. |
+| `kmp-mcp snapshot create <name>`, `list`, `verify <name>`, `read <name> <read-tool> <arguments-json>`, `merge <left> <right> <new-name>` | Named, immutable recovery points. Project stores only; elsewhere use `export <file>`. |
 
 ### What `export` refuses
 

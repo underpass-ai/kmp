@@ -4,7 +4,7 @@ use super::host_installation::HostInstallation;
 /// What every host's plugin manager reported, one host at a time.
 ///
 /// One host whose inventory cannot be read is that host's problem. It used
-/// to fail the whole inventory, so a Hermes on PATH with no KMP mapping
+/// to fail the whole inventory, so one host with an unexpected answer
 /// stopped setup, update and doctor for Claude Code and Codex too (S11).
 /// The hosts that answered are kept; the ones that did not are named with
 /// the reason, for the caller to report against that host alone.

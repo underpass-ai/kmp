@@ -17,13 +17,22 @@ requirement.
 |:--|:--|:--|
 | Kernel | Inside local `kmp-mcp` | `kmp-server` exposes `KernelMemoryService` |
 | Agent transport | Local stdio | Local `kmp-mcp` forwards to gRPC, or optional HTTP MCP gateway |
-| Storage | Local SQLite store | Neo4j graph, Valkey detail/state, NATS JetStream events |
+| Storage | Local SQLite store | Neo4j graph; Valkey details, state and event log; NATS JetStream projection events |
 | Operations | No service | Container image, Helm release and external dependencies |
 | Security | No memory network boundary | TLS/mTLS, identity and authorization boundaries |
 | Observability | Local logs and quality journal | Structured logs and optional OTLP pipeline |
 
 The agent-facing MCP server uses the shared memory contract. The plugin and
-skills do not become a second protocol. Backend support is not universal:
+skills do not become a second protocol. On 2026-12-26 the released 1.1.0 ran
+from this chart on a real Kubernetes cluster beside the same release running
+locally: over the same memory, 20 of 20 `kmp_ask` answers were identical, and
+so were the memories that the time, trace, inspect and relate moves returned.
+
+What the server does not have is the set of optional aids that live beside a
+local store: the [word table between languages](../embedded/languages.md) that
+`kmp-mcp setup` installs, the optional local encoder and the Jev judges. A
+question in another language than the memory can therefore find less there.
+Backend support is not universal either:
 `kmp_curate` and `kmp_summaries_audit` are unavailable over gRPC, the
 local-store commands (`export`, `import`, `snapshot`, `demo`, `viewer` and
 others) refuse to run with a remote kernel selected, and the embedded
@@ -85,6 +94,9 @@ migration.
 
 - The container runs `kmp-server`; it does not create Neo4j, Valkey or NATS by
   itself.
+- The image is published for linux/amd64 only. The chart sends its pods to amd64
+  nodes; on ARM, build the [`Dockerfile`](../../Dockerfile) yourself and change
+  `nodeSelector`.
 - The repository has no maintained Docker Compose deployment. Kubernetes via
   the Helm chart is the supported assembled topology.
 - The default chart enables neither infrastructure dependencies nor TLS and

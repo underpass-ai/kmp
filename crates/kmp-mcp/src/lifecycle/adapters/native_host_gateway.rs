@@ -1,15 +1,12 @@
 use crate::lifecycle::adapters::codex_plugin_cache::CodexPluginCache;
-use crate::lifecycle::adapters::hermes_host_adapter::HermesHostAdapter;
 use crate::lifecycle::adapters::mappers::claude_installation_mapper::ClaudeInstallationMapper;
 use crate::lifecycle::adapters::mappers::claude_runtime_status_mapper::ClaudeRuntimeStatusMapper;
 use crate::lifecycle::adapters::mappers::codex_installation_mapper::CodexInstallationMapper;
 use crate::lifecycle::adapters::mappers::codex_runtime_status_mapper::CodexRuntimeStatusMapper;
-use crate::lifecycle::adapters::mappers::hermes_runtime_status_mapper::HermesRuntimeStatusMapper;
 use crate::lifecycle::adapters::pi_host_adapter::PiHostAdapter;
 use crate::lifecycle::adapters::plugin_tree_locator::PluginTreeLocator;
 use crate::lifecycle::domain::engine_executable::EngineExecutable;
 use crate::lifecycle::domain::engine_install_dir::EngineInstallDir;
-use crate::lifecycle::domain::hermes_skill_dir::HermesSkillDir;
 use crate::lifecycle::domain::host::Host;
 use crate::lifecycle::domain::host_installation::HostInstallation;
 use crate::lifecycle::domain::host_inventory::HostInventory;
@@ -22,13 +19,11 @@ use crate::lifecycle::ports::host_gateway::HostGateway;
 use crate::lifecycle::ports::process_executor::ProcessExecutor;
 use crate::lifecycle::ports::process_output::ProcessOutput;
 
-/// Native Claude/Codex/Hermes/Pi adapter. Their JSON and YAML contracts end
-/// at the mappers.
+/// Native Claude/Codex/Pi adapter. Their JSON contracts end at the mappers.
 pub struct NativeHostGateway<'a> {
     processes: &'a dyn ProcessExecutor,
     codex_cache: CodexPluginCache,
     marketplace: MarketplaceSource,
-    hermes: Option<HermesHostAdapter<'a>>,
     pi: Option<PiHostAdapter<'a>>,
 }
 
@@ -38,7 +33,6 @@ impl<'a> NativeHostGateway<'a> {
             processes,
             codex_cache: CodexPluginCache::from_environment(),
             marketplace: MarketplaceSource,
-            hermes: HermesHostAdapter::new(processes).ok(),
             pi: PiHostAdapter::new(processes).ok(),
         }
     }
@@ -51,28 +45,23 @@ impl<'a> NativeHostGateway<'a> {
             processes,
             codex_cache: CodexPluginCache::new(codex_home),
             marketplace: MarketplaceSource,
-            hermes: HermesHostAdapter::new(processes).ok(),
             pi: PiHostAdapter::new(processes).ok(),
         }
     }
 
-    /// A gateway whose Codex and Hermes homes are both explicit, so a test
-    /// never mirrors skills into the operator's own Hermes home. It names no
-    /// Pi home at all — Pi inventories as absent — so it never reads or
-    /// writes the operator's own Pi either; `with_pi_home` adds one.
-    pub fn with_homes(
+    /// A gateway whose Codex home is explicit and which names no Pi home at
+    /// all — Pi inventories as absent — so a test never reads or writes the
+    /// operator's own Pi; `with_pi_home` adds one.
+    pub fn without_pi_home(
         processes: &'a dyn ProcessExecutor,
         codex_home: impl AsRef<std::path::Path>,
-        hermes_home: impl AsRef<std::path::Path>,
-    ) -> Result<Self, LifecycleError> {
-        let skills = HermesSkillDir::from_home_dir(hermes_home.as_ref())?;
-        Ok(Self {
+    ) -> Self {
+        Self {
             processes,
             codex_cache: CodexPluginCache::new(codex_home),
             marketplace: MarketplaceSource,
-            hermes: Some(HermesHostAdapter::with_skill_dir(processes, skills)),
             pi: None,
-        })
+        }
     }
 
     /// Names the Pi agent home explicitly, so a test never mirrors skills
@@ -96,24 +85,11 @@ impl<'a> NativeHostGateway<'a> {
         })
     }
 
-    fn hermes(&self) -> Result<&HermesHostAdapter<'a>, LifecycleError> {
-        self.hermes.as_ref().ok_or_else(|| {
-            LifecycleError::HostNotInstalled(
-                "no HOME resolves, so the Hermes host cannot be inspected".to_string(),
-            )
-        })
-    }
-
     fn inventory_host(&self, host: Host) -> Result<Vec<HostInstallation>, LifecycleError> {
         if !self.processes.is_available(host.executable()) {
             return Ok(Vec::new());
         }
         match host {
-            Host::Hermes => Ok(self
-                .hermes()?
-                .installation(&ReleaseVersion::current())?
-                .into_iter()
-                .collect()),
             // A Pi whose home does not resolve holds no installation this
             // process can see; it must never fail every other host's run.
             Host::Pi => match &self.pi {
@@ -178,15 +154,6 @@ impl<'a> NativeHostGateway<'a> {
         CodexInstallationMapper::map_add_result(output.stdout())
     }
 
-    /// Hermes holds no versioned artifact of its own: it runs whatever
-    /// `kmp-mcp` PATH resolves, and the convergence installs and proves that
-    /// engine at the target as its final step. Its release is therefore the
-    /// target, never the version of the binary performing the update (#868).
-    fn refresh_hermes(&self, target: &ReleaseVersion) -> Result<HostInstallation, LifecycleError> {
-        self.hermes()?
-            .refresh(target, Self::plugin_root(target).as_deref())
-    }
-
     fn provision_claude(&self) -> Result<HostInstallation, LifecycleError> {
         let refreshed = self.processes.execute(
             Host::Claude.executable(),
@@ -238,14 +205,6 @@ impl<'a> NativeHostGateway<'a> {
         }
         let output = self.required(Host::Codex, &["plugin", "add", "kmp@underpass", "--json"])?;
         CodexInstallationMapper::map_add_result(output.stdout())
-    }
-
-    fn provision_hermes(
-        &self,
-        target: &ReleaseVersion,
-    ) -> Result<HostInstallation, LifecycleError> {
-        self.hermes()?
-            .provision(target, Self::plugin_root(target).as_deref())
     }
 
     /// The plugin tree skills mirror from, for `target`. Without one the
@@ -322,7 +281,7 @@ impl HostGateway for NativeHostGateway<'_> {
         let manifest = match host {
             Host::Claude => ".claude-plugin/plugin.json",
             Host::Codex => ".codex-plugin/plugin.json",
-            Host::Hermes | Host::Pi => return Self::verify_skills(host, root, target),
+            Host::Pi => return Self::verify_skills(host, root, target),
         };
         if root.join(manifest).is_file() {
             return Ok(());
@@ -348,10 +307,6 @@ impl HostGateway for NativeHostGateway<'_> {
             Host::Codex => {
                 let output = self.required(host, &["mcp", "list", "--json"])?;
                 CodexRuntimeStatusMapper::map(output.stdout())
-            }
-            Host::Hermes => {
-                let output = self.required(host, &["config", "get", "mcp_servers"])?;
-                HermesRuntimeStatusMapper::map(output.stdout())
             }
             Host::Pi => Ok(self.pi.as_ref().map_or_else(
                 || {
@@ -383,7 +338,6 @@ impl HostGateway for NativeHostGateway<'_> {
                         "Codex declares `kmp-mcp`, but no executable resolves on PATH".to_string(),
                     )
                 }),
-            Host::Hermes => self.hermes()?.runtime_engine(),
             Host::Pi => self.pi()?.runtime_engine(),
         }
     }
@@ -403,7 +357,6 @@ impl HostGateway for NativeHostGateway<'_> {
         let installation = match host {
             Host::Claude => self.provision_claude()?,
             Host::Codex => self.provision_codex()?,
-            Host::Hermes => self.provision_hermes(target)?,
             Host::Pi => self
                 .pi()?
                 .provision(target, Self::plugin_root(target).as_deref())?,
@@ -427,7 +380,6 @@ impl HostGateway for NativeHostGateway<'_> {
         let installation = match host {
             Host::Claude => self.refresh_claude()?,
             Host::Codex => self.refresh_codex()?,
-            Host::Hermes => self.refresh_hermes(target)?,
             Host::Pi => self
                 .pi()?
                 .refresh(target, Self::plugin_root(target).as_deref())?,
@@ -443,9 +395,7 @@ mod tests {
     use crate::lifecycle::adapters::tests_support::FakeProcessExecutor;
 
     fn without_pi_home(processes: &FakeProcessExecutor) -> NativeHostGateway<'_> {
-        let homes = std::env::temp_dir();
-        NativeHostGateway::with_homes(processes, homes.join("codex"), homes.join("hermes"))
-            .expect("gateway")
+        NativeHostGateway::without_pi_home(processes, std::env::temp_dir().join("codex"))
     }
 
     #[test]

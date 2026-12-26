@@ -36,7 +36,6 @@ impl KmpBinaryGuideEngine {
         for name in [
             "CODEX_HOME",
             "CLAUDE_CONFIG_DIR",
-            "HERMES_HOME",
             "PI_CODING_AGENT_DIR",
             "XDG_CACHE_HOME",
             "XDG_STATE_HOME",

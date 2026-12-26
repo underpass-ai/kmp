@@ -25,8 +25,8 @@ the tag still promotes the exact verified candidate bytes.
 
 ## Two commands and a gate
 
-A release is one editorial act and two words. Write the `[Unreleased]` notes,
-then, on a version branch:
+A release is one editorial act and two words. Write the `[Unreleased]` notes
+and commit them on a version branch, then run:
 
 ```bash
 bash scripts/release.sh prepare X.Y.Z
@@ -89,6 +89,8 @@ Keep these in lockstep with the release script:
 - Helm `version` and `appVersion`;
 - Codex and Claude plugin manifests;
 - `server.json` and the MCPB manifest;
+- `kernel_version` in `plugins/kmp/guide/memory.jsonl`: `version` rebuilds the
+  engine and regenerates the guide assets;
 - the `ref` in `.claude-plugin/marketplace.json`, which pins the immutable tag
   Claude Code clones.
 
@@ -210,8 +212,8 @@ bash scripts/release/storefronts.sh X.Y.Z
 ```
 
 prints one line per storefront and exits non-zero when any of them lags. It
-is read-only. `storefronts.yml` runs it after every published release, once a
-day and on request, so a quiet failure turns a workflow red instead of waiting
+is read-only. `storefronts.yml` runs it once a day and on request (GitHub does
+not start it for a release that `release.yml` creates with its own token), so a quiet failure turns a workflow red instead of waiting
 for an install to find it. The crates.io lag is resumed as above; the
 Registry is published by dispatching `mcp-registry.yml` on the tag once the
 crate is there; the branch is advanced by `release.sh publish`, which does not

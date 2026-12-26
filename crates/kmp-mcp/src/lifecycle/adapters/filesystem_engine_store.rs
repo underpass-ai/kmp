@@ -234,7 +234,6 @@ impl EngineStore for FilesystemEngineStore {
             let home = scratch.join("home");
             let mut child = Command::new(executable.as_path())
                 .env_remove("KMP_MCP_BIN")
-                .env_remove("HERMES_HOME")
                 .env_remove("PI_CODING_AGENT_DIR")
                 .env("HOME", &home)
                 .env("USERPROFILE", &home)

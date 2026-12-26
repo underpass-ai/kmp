@@ -21,7 +21,6 @@ impl LifecycleCliParser {
             match arguments[position] {
                 "--claude" => hosts.push("claude".to_string()),
                 "--codex" => hosts.push("codex".to_string()),
-                "--hermes" => hosts.push("hermes".to_string()),
                 "--pi" => hosts.push("pi".to_string()),
                 "--dry-run" => dry_run = true,
                 "--no-lexical-bridge" => decline_bridge = true,
@@ -164,10 +163,9 @@ mod tests {
 
     #[test]
     fn every_native_host_has_its_own_flag() {
-        let dto = LifecycleCliParser::parse(&["--claude", "--codex", "--hermes", "--pi"])
-            .expect("command");
+        let dto = LifecycleCliParser::parse(&["--claude", "--codex", "--pi"]).expect("command");
 
-        assert_eq!(dto.hosts, vec!["claude", "codex", "hermes", "pi"]);
+        assert_eq!(dto.hosts, vec!["claude", "codex", "pi"]);
     }
 
     #[test]

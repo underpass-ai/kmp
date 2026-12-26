@@ -50,11 +50,10 @@ cargo install kmp-mcp --locked
 Keep the native plugin as the MCP owner and rerun its setup workflow. Detailed
 plugin ownership and packaging live in [`plugins/kmp`](../../plugins/kmp/README.md).
 
-For Hermes Agent, run `kmp-mcp setup --hermes` with an installed engine,
-then restart Hermes. The native lifecycle registers MCP through Hermes’ CLI
-and installs the `kmp-*` skills. For the Pi coding agent, `underpass setup`
-installs the `pi-runtime` package that carries KMP into Pi, and
-`kmp-mcp setup --pi` mirrors the `kmp-*` skills. See the
+The Pi coding agent needs the `pi-runtime`
+package, which is not public yet; then `kmp-mcp setup --pi` copies the skills.
+It takes them from an installed Claude Code or Codex plugin of the same
+release, so install one first. See the
 [plugin guide](../../plugins/kmp/README.md#install) for packaging details.
 
 ## Verify
@@ -66,8 +65,8 @@ kmp-mcp doctor
 `doctor` identifies the binary, backend, switches in effect, data directory,
 store format and optional files, then checks the host plugins and the engines
 on `PATH`, and ends with one verdict. `kmp-mcp info` states the installation
-without judging it, and also lists every store on this machine. [Troubleshooting](../troubleshooting.md) explains every
-`FAIL` and `warn`.
+without judging it, and also lists every store on this machine. [Troubleshooting](../troubleshooting.md) explains the
+`FAIL` and `warn` lines.
 
 `KMP_MCP_BACKEND=fixture` is only for deterministic protocol tests. It stores
 nothing and must never be mistaken for a real memory, so it exists only in
@@ -86,6 +85,10 @@ The data directory is selected in this order:
 4. the per-user local data directory: `$XDG_DATA_HOME/kmp/default` or
    `~/.local/share/kmp/default` on Unix, and `%LOCALAPPDATA%\kmp\default`
    on Windows (with `APPDATA` and `USERPROFILE` fallbacks).
+
+One exception: when a project has a committed `.kmp/memory.jsonl` but its
+`.kernel/` cannot be opened, KMP uses the per-user store, and `doctor` reports
+`FAIL  this project's committed memory is no longer being maintained`.
 
 `kmp-mcp config` and `kmp-mcp doctor` print which rule won (`chosen by:`).
 A project's memory stays with the project even when a machine-wide selection
@@ -122,6 +125,10 @@ brings it into 1.0. Formats, upgrade and rollback: [Store format](store-format.m
 
 ### The lexical index beside the store
 
+KMP answers from this index on large abouts and reads small ones whole. The
+answer is the same; only the time changes. It is on by default and safe to
+delete.
+
 `lexical-index.sqlite3` sits beside `store/` (not inside it: the format gate
 refuses files it does not know there). It is a derived index of what `kmp_ask`
 reads: for each about, every candidate's terms with their counts
@@ -132,7 +139,7 @@ both readings an ask can take (with the alias terms the anchored gate reads,
 and plain for `best_effort`). It records the event of the store's log it has
 followed and the derivation that wrote it.
 
-An about is indexed the first time it is asked about. From then on every write
+An about of 2,250 entries or more is indexed the first time it is asked about. From then on every write
 this binary makes is followed at once, and every ask first follows whatever
 other writers (older binaries included) appended to the log: the nodes and
 edges the new events touched are read again and the difference applied, so
@@ -146,7 +153,7 @@ answered from it: only the memories that carry a word the question weighs (its
 own words, their associations in this memory, the words the lexical bridge
 finds for them) are read, with their neighbourhood, and ranked against the
 whole about as the index describes it; the response is the one reading the
-whole about gives, byte for byte. When those memories are more than a third of
+whole about gives, byte for byte. When those memories are more than 35 % of
 the about, the about has fewer than 2,250 entries (never indexed), or the ask is
 any other kind, it reads the about as before; `lexical-index.json` beside the
 store tunes both limits. It is on by default; `KMP_LEXICAL_INDEX=off` closes it. The measurement modes
@@ -263,7 +270,8 @@ beside the store; each effect is off unless the file names it:
 {"veto": true, "rescue": true}
 ```
 
-Jev makes one judgement per passage, a Noul: "Does `passage` state the
+Jev makes one judgement per passage, a Noul (a yes/no question answered with a
+probability): "Does `passage` state the
 answer to `user_question`?", with the language the kernel read for each side
 given as a fact (`user_question_language`, `passage_language`) and criteria
 that name the confusing case ("the passage is about the same subject but does
@@ -453,8 +461,7 @@ structured bundle directly; they do not render and tokenize a discarded prompt
 to produce journal metrics. Over MCP, `kmp_ask`, `kmp_relate` and `kmp_curate`
 project the bundle and never return the prompt, and `kmp_wake` reads only the
 rendered sections it projects, so none of them measures a prompt for the
-journal. The journal is a passive observer (`QualityMetricsObserver::is_active`
-is false): it records the renders that are measured anyway, such as
+journal. The journal is a passive observer: it records the renders that are measured anyway, such as
 `kmp_trace` and the `kmp-embedded` API's recall, which returns the rendered
 content. A composition that installs an active observer makes those reads
 measure again. Their MCP response quality remains computed from

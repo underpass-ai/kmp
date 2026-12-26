@@ -22,7 +22,6 @@ fn kmp(scratch: &Path) -> Command {
         .env("USERPROFILE", &home)
         .env("CODEX_HOME", home.join(".codex"))
         .env("CLAUDE_CONFIG_DIR", home.join(".claude"))
-        .env("HERMES_HOME", home.join(".hermes"))
         .env("XDG_CONFIG_HOME", home.join(".config"))
         .env("XDG_DATA_HOME", home.join(".local/share"))
         .env("XDG_CACHE_HOME", home.join(".cache"))

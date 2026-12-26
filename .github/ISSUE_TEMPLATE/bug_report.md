@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a defect in the kernel, contracts, or integration flows
+about: Report something in KMP that is wrong or broken
 title: "[Bug] "
 labels: bug
 assignees: ''
@@ -12,14 +12,15 @@ Describe the problem clearly.
 
 ## Affected Area
 
-- [ ] Domain
-- [ ] Application
-- [ ] gRPC contract
-- [ ] Async contract
-- [ ] Adapter
-- [ ] Runtime integration
-- [ ] CI or tooling
+- [ ] Install, setup or update
+- [ ] Plugin or skills
+- [ ] MCP tools (`kmp_*`)
+- [ ] Command line (`kmp-mcp …`)
+- [ ] ChronoLoom viewer
 - [ ] Documentation
+- [ ] Kernel (domain, application, adapters)
+- [ ] gRPC or async contract
+- [ ] CI or tooling
 
 ## Expected Behavior
 
@@ -35,9 +36,13 @@ Steps, inputs, and commands to reproduce.
 
 ## Environment
 
-- commit or branch:
-- local or CI:
-- container runtime, if relevant:
+- `kmp-mcp --version`:
+- operating system:
+- agent host (Claude Code, Codex, Pi, other):
+- commit or branch, if you built it yourself:
+
+Paste what `kmp-mcp doctor` prints. It holds no memory text, but it names
+folders on your machine: remove what you do not want to share.
 
 ## Validation
 

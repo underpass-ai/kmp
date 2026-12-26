@@ -1,6 +1,6 @@
 ---
 name: kmp-setup
-description: Install, update, and configure KMP for Claude Code, Codex, Hermes Agent or Pi. Use for first setup, upgrades, ownership repair, memory store selection or memory routing.
+description: Install, update, and configure KMP for Claude Code, Codex or Pi. Use for first setup, upgrades, ownership repair, memory store selection or memory routing.
 ---
 
 # KMP setup
@@ -97,5 +97,6 @@ version supersedes only changed guide entries.
 Finish by rerunning `<plugin-root>/scripts/kmp-doctor.sh`. A running Codex
 session needs one restart to load changed skills or MCP wiring. Offer
 `kmp-mcp demo` to someone who has just installed KMP: it writes a worked
-example into this project's store, opens ChronoLoom on it and prints the
+example into the user's own store, never a project's (`KMP_MCP_DATA_DIR` still
+decides when set), serves ChronoLoom on it and prints its link and the
 questions to ask.

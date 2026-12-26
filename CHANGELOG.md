@@ -28,7 +28,29 @@ Detailed notes from the early release cycle remain available in the
 - Error lines carry `error_code`, the code the caller got, so a write the store
   refused (`conflict`, `invalid_argument`) reads apart from a store failure.
 
+### Removed
+- Hermes Agent is no longer a host: `setup` and `update` refuse `--hermes`, and
+  `doctor` does not look for it. Hermes has a memory system of its own, and KMP
+  does not fit beside it as an MCP server. This is the one exception to the 1.x
+  promise not to remove a flag. If you registered KMP there, undo it with
+  `hermes mcp remove kmp` and delete the `kmp-*` folders in its skills folder.
+
+### Fixed
+- Helm chart: the server pod is ready only once it accepts gRPC. It was reported
+  ready while it still waited for Neo4j, so `helm --wait` ended too early.
+- Helm chart: pods that run the KMP image go to amd64 nodes by default, because
+  that is the only architecture the image is published for. The HTTP gateway now
+  follows `nodeSelector`, `affinity` and `tolerations` too.
+- `kubernetes-transport-smoke.sh` passes on an empty database, as the runbook
+  asks for, and `CLEANUP_RELEASE=true` now removes what the script installed.
+
 ### Changed
+- The documentation was checked line by line against the code and corrected:
+  what `setup` installs and where, how `demo` shows its link, when the release
+  check runs, what each opt-in sends, exit codes, and the recovery and
+  deployment runbooks. The README carries scores anyone can repeat, the two
+  guide lessons that no longer replayed do so again, and `kmp-mcp demo` suggests
+  a question about the past that its example answers.
 - `kmp_ask` with `answer_policy:"best_effort"` brings more of what was asked
   into the same room. It left out every memory that shared only a common word
   with the question, however much room was left; now one word of the question

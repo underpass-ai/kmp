@@ -41,8 +41,8 @@ impl FakeHostGateway {
         }
     }
 
-    /// Makes one host's plugin manager unreadable, the way a Hermes with an
-    /// unexpected config answer is.
+    /// Makes one host's plugin manager unreadable, the way a host
+    /// with an unexpected answer is.
     pub fn with_unreadable_inventory(mut self, host: Host, reason: &str) -> Self {
         self.unreadable.push((host, reason.to_string()));
         self
@@ -57,7 +57,7 @@ impl FakeHostGateway {
 
     /// Simulates a machine where only these host executables resolve. Tests
     /// that exercise the two-plugin-host era keep their shape by leaving
-    /// Hermes and Pi off PATH.
+    /// Pi off PATH.
     pub fn on_path(mut self, hosts: Vec<Host>) -> Self {
         self.hosts_on_path = Some(hosts);
         self
@@ -135,7 +135,6 @@ impl FakeHostGateway {
         let root = match host {
             Host::Claude => "/tmp/claude",
             Host::Codex => "/tmp/codex",
-            Host::Hermes => "/tmp/hermes",
             Host::Pi => "/tmp/pi",
         };
         HostInstallation::discovered(
@@ -183,7 +182,6 @@ impl HostGateway for FakeHostGateway {
         Ok(match host {
             Host::Claude => HostRuntimeStatus::Connected,
             Host::Codex => HostRuntimeStatus::Registered,
-            Host::Hermes => HostRuntimeStatus::Registered,
             Host::Pi => HostRuntimeStatus::Registered,
         })
     }

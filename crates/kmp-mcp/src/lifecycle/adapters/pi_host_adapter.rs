@@ -191,8 +191,8 @@ impl<'a> PiHostAdapter<'a> {
         )
     }
 
-    /// Pi's KMP extension spawns `kmp-mcp` by its PATH name, as Codex and
-    /// Hermes do, so the runtime engine is whatever PATH resolves.
+    /// Pi's KMP extension spawns `kmp-mcp` by its PATH name, as Codex
+    /// does, so the runtime engine is whatever PATH resolves.
     pub fn runtime_engine(&self) -> Result<EngineExecutable, LifecycleError> {
         self.processes
             .resolve("kmp-mcp")

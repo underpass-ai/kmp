@@ -6,12 +6,9 @@ basic files group independent small cases so each relation has its own source,
 rationale and limit. Read the source and prerequisite writes before a selected
 call; a binding to an earlier result is not a ref you can invent.
 
-This index was reviewed against the development tools/list on September 8,
-2026: fifteen tools, ten memory kinds and thirty-one writer relations. Four
-of those tools, Goto, Near, Rewind and Forward, are now the moves of one
-`kmp_time` tool; its rows keep one concrete call per move. It is an
-informative map, not a CI gate or a promise that another LLM has learned
-these choices. Runtime names and allowed classes come from tools/list.
+Goto, Near, Rewind and Forward are the moves of one `kmp_time` tool; its rows
+keep one concrete call per move. Names come from `tools/list`; allowed classes
+from `kmp_guide {"topic":"relations"}`.
 
 A `save_as` name identifies the exact JSON call inside its lesson. In KMP,
 inspect the corresponding guide ref from the table at the end, using about
@@ -34,6 +31,8 @@ returned-ref bindings, expected evidence and negative limits.
 | `kmp_trace` | [first-decision](./first-decision.md), `packet_proof` | For an absent path, use no_path in budget-proof. |
 | `kmp_inspect` | [first-decision](./first-decision.md), `constraint_read` | If a page is partial, finish it before claiming full evidence. |
 | `kmp_relabel` | [labels-negation](./labels-negation.md), `canonical_label` | Rename a label without inventing identity or replacing the source. |
+| `kmp_condense` | [reader-cards](./reader-cards.md) | A card is a shorter reading, not new evidence. |
+| `kmp_curate` | [curate-review](./curate-review.md) | A proposal writes nothing until you apply it. |
 | `kmp_view_open` | [first-decision](./first-decision.md), `view` | The view is process-scoped; memory is durable. |
 | `kmp_view_apply_intent` | [first-decision](./first-decision.md), `frame` | After a revision conflict, read the human frame before another move. |
 | `kmp_view_get_state` | [shared-resumption](./shared-resumption.md), `human_state` | A screen gesture is not authorization to write feedback. |

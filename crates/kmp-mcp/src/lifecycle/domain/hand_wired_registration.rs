@@ -52,7 +52,7 @@ impl HandWiredRegistration {
     pub fn removal(&self) -> String {
         match self.host {
             Host::Codex => format!("delete the [mcp_servers.{}] block", self.server_id),
-            Host::Claude | Host::Hermes | Host::Pi => format!(
+            Host::Claude | Host::Pi => format!(
                 "remove with:  {} mcp remove {}",
                 self.host.executable(),
                 self.server_id

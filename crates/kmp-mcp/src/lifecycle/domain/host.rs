@@ -8,18 +8,16 @@ use serde::Serialize;
 pub enum Host {
     Claude,
     Codex,
-    Hermes,
     Pi,
 }
 
 impl Host {
-    pub const CONVERGENCE_ORDER: [Self; 4] = [Self::Claude, Self::Codex, Self::Hermes, Self::Pi];
+    pub const CONVERGENCE_ORDER: [Self; 3] = [Self::Claude, Self::Codex, Self::Pi];
 
     pub fn executable(self) -> &'static str {
         match self {
             Self::Claude => "claude",
             Self::Codex => "codex",
-            Self::Hermes => "hermes",
             Self::Pi => "pi",
         }
     }
@@ -29,10 +27,9 @@ impl Host {
     }
 
     /// Whether this host installs the marketplace plugin tree whose bytes must
-    /// be identical across hosts. Hermes ships skills and an MCP registration
-    /// into its own home instead, so it takes no part in tree parity (#849);
-    /// neither does Pi, whose skills live in its agent home and whose MCP
-    /// connection comes from the `pi-runtime` package.
+    /// be identical across hosts. Pi takes no part in tree parity (#849): its
+    /// skills live in its agent home and its MCP connection comes from the
+    /// `pi-runtime` package.
     pub fn installs_plugin_tree(self) -> bool {
         matches!(self, Self::Claude | Self::Codex)
     }
@@ -43,7 +40,7 @@ impl Host {
     pub fn external_package(self) -> Option<&'static str> {
         match self {
             Self::Pi => Some("pi-runtime"),
-            Self::Claude | Self::Codex | Self::Hermes => None,
+            Self::Claude | Self::Codex => None,
         }
     }
 }
@@ -53,7 +50,6 @@ impl fmt::Display for Host {
         formatter.write_str(match self {
             Self::Claude => "claude",
             Self::Codex => "codex",
-            Self::Hermes => "hermes",
             Self::Pi => "pi",
         })
     }
@@ -64,31 +60,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hermes_is_a_peer_in_convergence_order_after_the_plugin_hosts() {
-        assert_eq!(
-            Host::CONVERGENCE_ORDER[..3],
-            [Host::Claude, Host::Codex, Host::Hermes]
-        );
-    }
-
-    #[test]
-    fn hermes_declares_its_own_executable_name() {
-        assert_eq!(Host::Hermes.executable(), "hermes");
-        assert_eq!(Host::Hermes.to_string(), "hermes");
-    }
-
-    #[test]
     fn only_claude_owns_a_plugin_engine() {
         assert!(Host::Claude.owns_plugin_engine());
         assert!(!Host::Codex.owns_plugin_engine());
-        assert!(!Host::Hermes.owns_plugin_engine());
     }
 
     #[test]
     fn pi_is_the_last_peer_in_convergence_order() {
         assert_eq!(
             Host::CONVERGENCE_ORDER,
-            [Host::Claude, Host::Codex, Host::Hermes, Host::Pi]
+            [Host::Claude, Host::Codex, Host::Pi]
         );
     }
 
@@ -107,7 +88,7 @@ mod tests {
     #[test]
     fn only_pi_depends_on_a_package_kmp_does_not_install() {
         assert_eq!(Host::Pi.external_package(), Some("pi-runtime"));
-        for host in [Host::Claude, Host::Codex, Host::Hermes] {
+        for host in [Host::Claude, Host::Codex] {
             assert_eq!(host.external_package(), None, "{host}");
         }
     }
@@ -116,6 +97,5 @@ mod tests {
     fn only_the_marketplace_hosts_install_a_plugin_tree() {
         assert!(Host::Claude.installs_plugin_tree());
         assert!(Host::Codex.installs_plugin_tree());
-        assert!(!Host::Hermes.installs_plugin_tree());
     }
 }

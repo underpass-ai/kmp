@@ -561,7 +561,7 @@ were compared on payments (abouts under 60, the same request at every cap)
 and on two deterministic subsets of the atlas case, 120 and 240 facts, that
 keep every fact of its gold (3 recorded samples each, measured in replay; the
 cap-60 arm read the verdict book of the same sample). The registered rule
-kept 60; Tirso then set the default to 120 (27 Sept 2026) and allowed 512
+kept 60; the maintainer then set the default to 120 (27 Sept 2026) and allowed 512
 by configuration:
 
 | | cap 60 | cap 120 | cap 240 |

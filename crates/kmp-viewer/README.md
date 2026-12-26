@@ -87,7 +87,8 @@ embedded MCP session can serve the viewer over its own kernel at
 `127.0.0.1:7317`, but listens on no port until the viewer is requested. The
 first `kmp_view_open` (or `kmp-mcp viewer`, or `kmp-mcp demo`) binds it and it
 stays up for the session. When another session already owns that default,
-the new process takes a free loopback port instead. The session's printed
+a new session or `kmp-mcp demo` takes a free loopback port instead, while
+`kmp-mcp viewer` stops with an error: pass it a free address. The session's printed
 link carries a random capability for that process only; `kmp_view_open`
 returns the same link when the host hides server output, and
 `kmp_view_get_state` does once the viewer listens. The first browser
@@ -132,7 +133,7 @@ operation; the tool is absent from the model-facing catalogue.
 
 | Limit | Detail |
 |:--|:--|
-| Size | Promised to stay fluid up to **10,000 memories per about** in 1.x. Larger abouts work but slow down: each new time window reads the whole about on the server, one read at a time. Windowed reading is planned for 1.1. |
+| Size | Promised to stay fluid up to **10,000 memories per about** in 1.x. Larger abouts work but slow down: each new time window reads the whole about on the server, one read at a time. Windowed reading is planned for a later release. |
 | One read | At most 65,536 entries of an about. Above that the window still spans them all and the status bar says "Showing the newest 65,536 of N". |
 | 3D scene | Needs WebGL. Without it, layers, labels, search, the time window and memory detail still work. |
 | Search | Reads only the memories the window has loaded at Memories detail. |

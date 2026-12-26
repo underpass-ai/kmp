@@ -3,10 +3,9 @@
 This section is for contributors to KMP itself. Users installing local memory
 start with [Embedded KMP](../embedded/README.md).
 
-Everything listed here describes how KMP works today; what the 1.0 pass did
-not re-check is listed in its verification notes, not here. Dated
-records of finished work (increment notes, acceptance matrices, issue
-evidence) are in the [archive](../archive/README.md).
+Everything listed here describes how KMP works today. Dated records of
+finished work (increment notes, acceptance matrices, issue evidence) are in the
+[archive](../archive/README.md).
 
 ## Contributing and testing
 
@@ -22,6 +21,8 @@ evidence) are in the [archive](../archive/README.md).
 
 ## The agent surface
 
+- [Tool behavior in detail](tool-behavior.md) — what each `kmp-mcp` tool
+  guarantees.
 - [Agent-facing surface](agent-surface.md) — maintenance procedure: where each
   part of the surface is owned, how it is generated, validated and measured.
 - [Conditional argument schemas](agent-schema-conditions.md) — the

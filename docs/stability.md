@@ -32,7 +32,7 @@ with an embedded SQLite store on your machine.
 | Faster reads, smaller results within the same fields | Yes. |
 | A derived file beside the store rebuilt once (the lexical index) | Yes, with a changelog line. |
 | A bug fix that refuses a call the docs already forbade | Yes. The rule was the promise; the old acceptance was the bug. |
-| Removing or renaming a promised tool, argument, field, verb, flag, switch or file | **No.** Only in 2.0. |
+| Removing or renaming a promised tool, argument, field, verb, flag, switch or file | **No.** Only in 2.0. One exception: 1.2.0 removes `--hermes`, for the reason given in the [changelog](../CHANGELOG.md). |
 | A store or bundle that a 1.x release can no longer open | **No.** |
 
 A behaviour change that is not a fix is called out under **Changed** in the
@@ -62,15 +62,33 @@ store may reach Jev through OpenRouter instead by naming
 `OPENROUTER_API_KEY`); a file without `provider` keeps meaning TypeSafe. What
 each opt-in sends is in [Security and privacy](security-privacy.md).
 
-## Known limits of 1.0
+## Known limits
 
 | Limit | Detail |
 |:--|:--|
-| Viewer size | ChronoLoom is promised to stay fluid up to **10,000 memories per about**. Above that it works but slows: each change of the time window reads the whole about. Windowed reading is planned for 1.1. |
-| Read latency on a large about | Measured on one about with the lexical bridge table `kmp setup` installs, release build, p50 of 7 calls (PR #949, 21 Nov 2026, code at 9b6fc2da, `docs/development/performance-baseline.md`): at 10,000 memories an ask takes about 0.46 s (about 0.5 s at the median of the bench's questions; about 0.33 s without the table), a first wake about 0.65 s, a repeated wake about 0.1 s and a rewind about 0.14 s; at 100,000, an ask about 5 s (about 3 s without the table), a wake about 7.5 s and a rewind about 4 s, with a peak of about 4.4 GB. A sidecar written by an earlier version is rebuilt on the first ask after the upgrade (about 4 s at 10,000 memories, 50 s at 100,000). |
+| Viewer size | ChronoLoom is promised to stay fluid up to **10,000 memories per about**. Above that it works but slows: each change of the time window reads the whole about. Windowed reading is planned for a later release. |
+| Read latency on a large about | Reads slow down as an about grows. See [the figures](#read-latency-on-a-large-about). |
 | False answers | Measured, not proved. On the memory bench, Jev off, the false-answer rate is 0.000 with and without the shipped lexical-bridge table, on a real store (124 questions, 64 of them about something not stored) and on a synthetic store of 1,000 memories (integration branch at `c517577b`, 21 Nov 2026). As reported with PR #942 (not re-measured here): on 360 synthetic questions about attributes that are not stored, the shipped table answers none; a wrong translation between Spanish and English can still answer, at `medium` at most (6 of 264 cross-language stress cases); one stray Spanish function word can make an English question read as Spanish (12 of 360, all `medium`). Only Spanish and English are read as languages. |
 | Languages | Questions in Chinese, Japanese or Thai are not segmented into words. See [Languages](embedded/languages.md). |
 | Windows | Release builds exist for Windows x86_64, but `kmp-mcp setup` and `update` do not install an engine there. See [Install](install.md#platforms). |
+
+### Read latency on a large about
+
+One about, release build, with the lexical bridge table that `kmp-mcp setup`
+installs. Median of 7 calls, 21 November 2026:
+
+| Operation | 10,000 memories | 100,000 memories |
+|:--|--:|--:|
+| Ask | 0.46 s | 5 s |
+| Ask, without the table | 0.33 s | 3 s |
+| First wake | 0.65 s | 7.5 s |
+| Repeated wake | 0.1 s | 7.5 s |
+| Rewind | 0.14 s | 4 s |
+
+At 100,000 memories the peak was about 4.4 GB of memory. The first ask after an
+upgrade may rebuild the search index: about 4 s at 10,000 memories and 50 s at
+100,000. How it was measured:
+[performance baseline](development/performance-baseline.md).
 
 ## Deprecation
 
@@ -84,7 +102,8 @@ How something promised is retired:
 
 ## Support window
 
-The 1.x series is supported for **one year from the release of 1.0.0**.
+The 1.x series is supported for **one year from the release of 1.0.0**, until
+21 November 2027.
 During that year security fixes and fixes for wrong answers ship in a new
 1.x release. Fixes are not backported to earlier 1.x releases: upgrade within
 1.x to get them, which this policy keeps safe. Experimental surfaces get
