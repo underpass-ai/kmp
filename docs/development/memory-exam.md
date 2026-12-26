@@ -53,14 +53,8 @@ result is `~/memory-exam/<exam>/score.<reader>.<judge>.<rubric>.md`.
 | `--scratch /dev/shm` | the disposable stores on a memory disk |
 | `--no-ceiling` | skip the second arm and halve the reading |
 
-To measure with the optional local encoder, start the sidecar as
-[Optional local semantic retrieval](semantic-retrieval.md) says, with
-`--max-tokens 512`, and add its address and the revision it was started with:
-
-```sh
-  --semantic-endpoint http://127.0.0.1:8001/rank \
-  --semantic-revision Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/first-512
-```
+The commands above search without the optional encoder. The scores below were
+measured with it: see [Repeat the published scores](#repeat-the-published-scores).
 
 ## What is measured, exactly
 
@@ -111,6 +105,72 @@ Muse-Glimmer 1.5 30B judged, both in 8 bits on vLLM with no `--reader-extra` or
   with Muse on 488 of 500.
 - KMP's ranking was tuned while measuring on these two benchmarks, so neither
   is an unseen test for it.
+
+## Repeat the published scores
+
+Everything the table was measured with, so that a second run can be the same
+run.
+
+| Part | Exactly |
+|---|---|
+| Reader | [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) at `96ea0a8503cae69ab63ba4710bce595e50d2998e` |
+| Judge | [`meta-models/Muse-Glimmer-1.5-30B`](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B) at `4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa`, reduced to 8 bits when loaded |
+| Encoder | [`Qwen/Qwen3-Embedding-0.6B`](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) at `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` |
+| Server | `vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286` |
+| Encoder's Python | 3.12, `torch==2.13.0`, `transformers==5.12.1`, `numpy==2.3.5` |
+
+**1. The weights**, about 121 GB:
+
+```sh
+MODELS=$HOME/models
+hf() { uvx --from huggingface_hub hf download "$1" --revision "$2" --local-dir "$MODELS/${1#*/}"; }
+hf Qwen/Qwen4-35B-A3B-FP8            96ea0a8503cae69ab63ba4710bce595e50d2998e
+hf meta-models/Muse-Glimmer-1.5-30B  4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa
+hf Qwen/Qwen3-Embedding-0.6B         97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3
+```
+
+**2. The two models**, each on two 24 GB cards:
+
+```sh
+IMAGE=vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+
+docker run -d --gpus '"device=0,1"' --ipc=host -p 127.0.0.1:8000:8000 -v "$MODELS:/models:ro" $IMAGE \
+  /models/Qwen4-35B-A3B-FP8 --served-model-name qwen4-35b-a3b \
+  --pipeline-parallel-size 2 --max-model-len 32768 --max-num-seqs 10 --trust-remote-code \
+  --gpu-memory-utilization 0.95 --language-model-only --reasoning-parser qwen4 \
+  --enable-prefix-caching
+
+docker run -d --gpus '"device=2,3"' --ipc=host -p 127.0.0.1:8002:8000 -v "$MODELS:/models:ro" $IMAGE \
+  /models/Muse-Glimmer-1.5-30B --served-model-name muse-glimmer-1.5-30b \
+  --quantization fp8 --tensor-parallel-size 2 --disable-custom-all-reduce --max-model-len 32768 --max-num-seqs 48 \
+  --gpu-memory-utilization 0.95 --language-model-only --reasoning-parser muse_glimmer \
+  --enable-prefix-caching
+```
+
+**3. The encoder**, left running in another terminal, from the repository root:
+
+```sh
+uv run --no-project --python 3.12 --with torch==2.13.0 --with transformers==5.12.1 --with numpy==2.3.5 \
+  python scripts/semantic/server.py --port 8001 --max-tokens 512 \
+  --model "$MODELS/Qwen3-Embedding-0.6B" --cache /tmp/memory-exam-vectors.sqlite \
+  --model-revision Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/first-512
+```
+
+**4. The exam**: the commands of [Run it](#run-it), each with these two options
+added:
+
+```sh
+  --semantic-endpoint http://127.0.0.1:8001/rank \
+  --semantic-revision Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/first-512
+```
+
+Expect the search to bring the same memories, and the scores to land inside the
+intervals above, not on the same figure: a model served to several questions at
+once does not write the same words twice, even at temperature 0.
+
+With this hardware the search took minutes, Qwen4 about half an hour for
+LongMemEval and an hour and a quarter for LoCoMo, and Muse half an hour and two
+hours to judge them. A run that stops goes on with the same command.
 
 ## Licence of the questions
 
