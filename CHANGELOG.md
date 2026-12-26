@@ -9,6 +9,8 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
 ### Added
 - `scripts/performance/memory_exam` repeats the LongMemEval-S and LoCoMo
   end-to-end scores with any local model as reader and judge: one command, the
@@ -3709,7 +3711,8 @@ The initial agent schema that expands with use and persistent consultation profi
 - First public KMP release: crates.io packages, prebuilt MCP binaries, plugin
   bundles, container image, Helm chart and release automation.
 
-[Unreleased]: https://github.com/underpass-ai/kmp/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/underpass-ai/kmp/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/underpass-ai/kmp/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/underpass-ai/kmp/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/underpass-ai/kmp/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/underpass-ai/kmp/compare/v1.0.0...v1.0.1

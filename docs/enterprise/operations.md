@@ -45,7 +45,7 @@ more. Save this as `trial.yaml`, with a password of your own (8 characters or
 more):
 
 ```yaml
-image: {tag: v1.1.0}
+image: {tag: v1.2.0}
 development: {allowInlineConnections: true}
 neo4j: {enabled: true, auth: "neo4j/<password>"}
 valkey: {enabled: true}
