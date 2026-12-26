@@ -32,11 +32,11 @@ E='uv run --no-project --with tiktoken==0.14.0 python -m scripts.performance.mem
 
 $E run --exam longmemeval --out ~/memory-exam \
   --reader qwen4-35b-a3b        --reader-url http://127.0.0.1:8000/v1 \
-  --judge muse-glimmer-1.5-30b  --judge-url  http://127.0.0.1:8001/v1
+  --judge muse-glimmer-1.5-30b  --judge-url  http://127.0.0.1:8002/v1
 
 $E run --exam locomo --out ~/memory-exam \
   --reader qwen4-35b-a3b        --reader-url http://127.0.0.1:8000/v1 \
-  --judge muse-glimmer-1.5-30b  --judge-url  http://127.0.0.1:8001/v1
+  --judge muse-glimmer-1.5-30b  --judge-url  http://127.0.0.1:8002/v1
 ```
 
 `run` downloads the questions and prompts, then does the four steps. Each step
@@ -88,6 +88,31 @@ To measure with the optional local encoder, start the sidecar as
 
 Scores compare only with the same reader, the same judge and a similar number
 of tokens. Say all three when you quote one.
+
+## Measured on 2026-12-26
+
+Both models ran locally, on two RTX 3090 cards each. Qwen4-35B-A3B answered and
+Muse-Glimmer 1.5 30B judged, both in 8 bits on vLLM with no `--reader-extra` or
+`--judge-extra`. KMP searched with the optional local encoder.
+
+| Exam | Judge's prompt | KMP | 95% interval | Ceiling | Tokens a question |
+|---|---|---|---|---|---|
+| LongMemEval-S | `official` | **92.6** (463/500) | 90.4-94.8 | 94.0 | 6,982 |
+| LoCoMo | `mem0`, lenient | **94.9** (1,461/1,540) | 93.7-96.0 | 96.3 | 6,979 |
+| LoCoMo | `strict` | **87.3** (1,344/1,540) | 85.6-88.9 | 89.1 | 6,979 |
+
+- Quote the two LoCoMo scores together: they are the same answers.
+- KMP found all the marked evidence for 466 of 470 LongMemEval questions and
+  1,381 of 1,536 LoCoMo questions. Without the encoder LoCoMo falls to 80.8%.
+- Weakest: LoCoMo's inferences (`open_domain`, 78.1 and 68.8), its lists
+  (`multi_hop`, 74.5 when strict) and LongMemEval's unanswerable questions
+  (22 of 30).
+- GPT-6.2 Sol, given the same LongMemEval answers, scored KMP 93.8 and agreed
+  with Muse on 488 of 500.
+- KMP's ranking was tuned while measuring on these two benchmarks, so neither
+  is an unseen test for it.
+
+## Licence of the questions
 
 LoCoMo is CC BY-NC 4.0: evaluation only. `--out` must be outside this
 repository, and its questions, answers and stores stay there.
