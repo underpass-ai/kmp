@@ -13,6 +13,8 @@ We are grateful to their authors and contributors.
 | Crate | License | Purpose |
 |-------|---------|---------|
 | [async-nats](https://crates.io/crates/async-nats) | Apache-2.0 | NATS client and JetStream |
+| [axum](https://crates.io/crates/axum) | MIT | HTTP server of the MCP gateway |
+| [jsonwebtoken](https://crates.io/crates/jsonwebtoken) | MIT | Token checks of the MCP gateway |
 | [neo4rs](https://crates.io/crates/neo4rs) | MIT | Neo4j graph database driver |
 | [opentelemetry](https://crates.io/crates/opentelemetry) | Apache-2.0 | OpenTelemetry API |
 | [opentelemetry-otlp](https://crates.io/crates/opentelemetry-otlp) | Apache-2.0 | OTLP trace exporter |
@@ -20,6 +22,7 @@ We are grateful to their authors and contributors.
 | [prost](https://crates.io/crates/prost) | Apache-2.0 | Protocol Buffers |
 | [rust-stemmers](https://crates.io/crates/rust-stemmers) | MIT/BSD-3-Clause | Snowball stemming for recall across word forms |
 | [reqwest](https://crates.io/crates/reqwest) | MIT/Apache-2.0 | HTTP client |
+| [rusqlite](https://crates.io/crates/rusqlite) | MIT | Embedded store; bundles SQLite, which is in the public domain |
 | [serde](https://crates.io/crates/serde) | MIT/Apache-2.0 | Serialization framework |
 | [serde_json](https://crates.io/crates/serde_json) | MIT/Apache-2.0 | JSON serialization |
 | [serde-saphyr](https://crates.io/crates/serde-saphyr) | MIT/Apache-2.0 | YAML parsing of host configuration |
@@ -36,7 +39,6 @@ We are grateful to their authors and contributors.
 
 | Crate | License | Purpose |
 |-------|---------|---------|
-| [prost-build](https://crates.io/crates/prost-build) | Apache-2.0 | Protocol Buffers code generation |
 | [tonic-prost-build](https://crates.io/crates/tonic-prost-build) | MIT | gRPC code generation |
 
 ## Vendored Web Assets

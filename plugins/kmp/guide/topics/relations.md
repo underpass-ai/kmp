@@ -158,9 +158,8 @@ Never use a vague relation like `related_to`, invent a causal link, or dress
 one of these fallbacks in motivational or constraint language. A weak honest
 edge is safer than a rich false one.
 
-**The vocabulary is self-documenting.** `tools/list` carries a catalog
-generated from the kernel's own writer spec on `connect_to.rel` and the
-ingest `rel` field: every relation type with its quality tier, its allowed
-semantic classes, and when to use it. Read the schema in front of you rather
-than guessing from these examples — the schema is the authority, and it moves
-with the kernel.
+**The vocabulary is self-documenting.** `kmp_guide {"topic":"relations"}`
+returns `relation_vocabulary`, generated from the kernel's own writer spec:
+every relation type with its quality tier, its allowed semantic classes, and
+when to use it. `tools/list` lists only the names. Read it rather than guessing
+from these examples: it moves with the kernel.

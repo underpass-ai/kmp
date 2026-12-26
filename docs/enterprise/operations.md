@@ -64,7 +64,8 @@ which requires an image tag or digest and supports server-side dry runs.
 
 - render and lint the chart;
 - run [`scripts/ci/kubernetes-transport-smoke.sh`](../../scripts/ci/kubernetes-transport-smoke.sh)
-  for the gRPC transport boundary;
+  for the gRPC transport boundary, in a scratch namespace: it installs its own
+  temporary releases ([variables](../runbooks/enterprise-deployment.md#6-verify-the-release));
 - run [`scripts/ci/mcp-http-live-smoke.sh`](../../scripts/ci/mcp-http-live-smoke.sh)
   when HTTP MCP is enabled;
 - enable and run Helm tests only against an environment intended for live

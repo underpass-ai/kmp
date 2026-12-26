@@ -835,5 +835,211 @@
         }
       ]
     }
+  },
+  {
+    "about": "project:kmp",
+    "idempotency_key": "project:kmp:memory:2026-12-26:v1",
+    "provenance": {
+      "source_agent": "kmp-maintainers",
+      "source_kind": "human",
+      "correlation_id": "project:kmp:memory:v1",
+      "causation_id": "examples/kmp-project",
+      "observed_at": "2026-12-26T12:00:00Z"
+    },
+    "memory": {
+      "dimensions": [
+        {
+          "id": "timeline",
+          "kind": "timeline",
+          "title": "KMP decision history"
+        },
+        {
+          "id": "storage",
+          "kind": "area",
+          "title": "Storage"
+        },
+        {
+          "id": "documentation",
+          "kind": "area",
+          "title": "Documentation"
+        }
+      ],
+      "entries": [
+        {
+          "id": "project:kmp:decision:redb-embedded-engine",
+          "kind": "decision",
+          "text": "KMP first chose redb as the storage engine of the embedded edition: one pure-Rust file that reopens in 2.9 ms, because an agent host starts the server again in every session. SQLite was the documented fallback.",
+          "coordinates": [
+            {
+              "dimension": "timeline",
+              "scope_id": "timeline",
+              "occurred_at": "2026-07-21T12:00:00Z",
+              "observed_at": "2026-07-21T12:00:00Z",
+              "sequence": 19
+            },
+            {
+              "dimension": "area",
+              "scope_id": "storage",
+              "sequence": 19
+            }
+          ],
+          "metadata": {
+            "source": "repository",
+            "document": "archive/docs/adr/ADR-009-embedded-storage-engine.md at tag v0.5.0"
+          }
+        },
+        {
+          "id": "project:kmp:observation:two-hosts-one-store",
+          "kind": "observation",
+          "text": "Two processes wrote 300 durable events each to one store. With redb only one process could open it and 300 of 600 events were written; with SQLite in WAL mode both opened it and all 600 were written.",
+          "coordinates": [
+            {
+              "dimension": "timeline",
+              "scope_id": "timeline",
+              "occurred_at": "2026-08-16T10:00:00Z",
+              "observed_at": "2026-08-16T10:00:00Z",
+              "sequence": 20
+            },
+            {
+              "dimension": "area",
+              "scope_id": "storage",
+              "sequence": 20
+            }
+          ],
+          "metadata": {
+            "source": "repository",
+            "document": "archive/docs/adr/spikes/e-concurrency-spike/README.md at tag v0.5.0"
+          }
+        },
+        {
+          "id": "project:kmp:decision:sqlite-embedded-engine",
+          "kind": "decision",
+          "text": "Choose SQLite as KMP's embedded store, so that two agent hosts, such as Claude Code and Codex, can share one memory at the same time. It started as an opt-in engine and is the only one for new stores since 0.3.0.",
+          "coordinates": [
+            {
+              "dimension": "timeline",
+              "scope_id": "timeline",
+              "occurred_at": "2026-08-16T12:00:00Z",
+              "observed_at": "2026-08-16T12:00:00Z",
+              "sequence": 21
+            },
+            {
+              "dimension": "area",
+              "scope_id": "storage",
+              "sequence": 21
+            }
+          ],
+          "metadata": {
+            "source": "repository",
+            "document": "archive/docs/adr/ADR-018-multi-process-embedded-store.md at tag v0.5.0"
+          }
+        },
+        {
+          "id": "project:kmp:decision:readme-carries-reproducible-scores",
+          "kind": "decision",
+          "text": "The README carries benchmark scores again, with the models, the date and the ceiling beside them, because anyone can repeat them with local models by following docs/development/memory-exam.md.",
+          "coordinates": [
+            {
+              "dimension": "timeline",
+              "scope_id": "timeline",
+              "occurred_at": "2026-12-26T12:00:00Z",
+              "observed_at": "2026-12-26T12:00:00Z",
+              "sequence": 22
+            },
+            {
+              "dimension": "area",
+              "scope_id": "documentation",
+              "sequence": 22
+            }
+          ],
+          "metadata": {
+            "source": "repository",
+            "document": "README.md, section 'Measured, and yours to repeat'"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "id": "evidence:project:kmp:decision:redb-embedded-engine",
+          "text": "ADR-009: \"The embedded edition's storage engine is redb\"; \"SQLite (via rusqlite) is the documented fallback\"; reopen 2.9 ms.",
+          "source": "archive/docs/adr/ADR-009-embedded-storage-engine.md at tag v0.5.0",
+          "time": "2026-07-21T12:00:00Z",
+          "supports": [
+            "project:kmp:decision:redb-embedded-engine"
+          ],
+          "metadata": {
+            "source": "repository"
+          }
+        },
+        {
+          "id": "evidence:project:kmp:observation:two-hosts-one-store",
+          "text": "Concurrency spike, two processes, one store, 300 durable events each: redb \"processes that opened the store: 1/2\", \"events durably written: 300/600\"; sqlite 2/2 and 600/600.",
+          "source": "archive/docs/adr/spikes/e-concurrency-spike/README.md at tag v0.5.0",
+          "time": "2026-08-16T10:00:00Z",
+          "supports": [
+            "project:kmp:observation:two-hosts-one-store"
+          ],
+          "metadata": {
+            "source": "repository"
+          }
+        },
+        {
+          "id": "evidence:project:kmp:decision:sqlite-embedded-engine",
+          "text": "ADR-018, \"A second embedded engine, so two agent hosts can share one memory\"; CHANGELOG 0.3.0: fresh embedded memory uses shareable SQLite unconditionally.",
+          "source": "archive/docs/adr/ADR-018-multi-process-embedded-store.md at tag v0.5.0; CHANGELOG.md, 0.3.0",
+          "time": "2026-08-16T12:00:00Z",
+          "supports": [
+            "project:kmp:decision:sqlite-embedded-engine"
+          ],
+          "metadata": {
+            "source": "repository"
+          }
+        },
+        {
+          "id": "evidence:project:kmp:decision:readme-carries-reproducible-scores",
+          "text": "docs/development/memory-exam.md, section \"Repeat the published scores\": the exact models, commands and the measured table.",
+          "source": "docs/development/memory-exam.md",
+          "time": "2026-12-26T12:00:00Z",
+          "supports": [
+            "project:kmp:decision:readme-carries-reproducible-scores"
+          ],
+          "metadata": {
+            "source": "repository"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "from": "project:kmp:decision:sqlite-embedded-engine",
+          "to": "project:kmp:observation:two-hosts-one-store",
+          "rel": "chosen_because",
+          "class": "motivational",
+          "confidence": "high",
+          "why": "SQLite was the engine that let two processes open and write one store at the same time, which redb refused.",
+          "evidence": "Concurrency spike: redb 1/2 processes and 300/600 events, SQLite 2/2 and 600/600.",
+          "sequence": 1
+        },
+        {
+          "from": "project:kmp:decision:sqlite-embedded-engine",
+          "to": "project:kmp:decision:redb-embedded-engine",
+          "rel": "supersedes",
+          "class": "evidential",
+          "confidence": "high",
+          "why": "SQLite replaced redb as the engine of the embedded store.",
+          "evidence": "CHANGELOG 0.3.0: fresh embedded memory uses shareable SQLite unconditionally.",
+          "sequence": 2
+        },
+        {
+          "from": "project:kmp:decision:readme-carries-reproducible-scores",
+          "to": "project:kmp:constraint:no-benchmark-numbers-in-readme",
+          "rel": "supersedes",
+          "class": "evidential",
+          "confidence": "high",
+          "why": "The old rule kept out numbers nobody could check. These can be repeated by anyone, so the README shows them.",
+          "evidence": "docs/development/memory-exam.md, section \"Repeat the published scores\".",
+          "sequence": 3
+        }
+      ]
+    }
   }
 ]

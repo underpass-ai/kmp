@@ -11,7 +11,7 @@ run setup, restart the host once. Do not also add a KMP server by hand.
 | Claude Code | `/plugin marketplace add underpass-ai/kmp@marketplace`, `/plugin install kmp@underpass`, then `/kmp:setup` | The plugin (`.mcp.json` → launcher script) | From the plugin, as `/kmp:*` commands |
 | Codex CLI | `codex plugin marketplace add underpass-ai/kmp --ref marketplace`, `codex plugin add kmp@underpass`, then ask Codex to run `kmp-setup` | The plugin (runs `kmp-mcp` from `PATH`) | From the plugin, as `kmp-*` skills |
 | Hermes Agent | Install the Claude Code or Codex plugin first (it carries the skills), then `kmp-mcp setup --hermes` | `setup` runs `hermes mcp add kmp` | Copied into `$HERMES_HOME/skills` by `setup` |
-| Pi coding agent | `underpass setup` installs the `pi-runtime` package that carries KMP into Pi; then `kmp-mcp setup --pi` | The `pi-runtime` package (runs `kmp-mcp` from `PATH`) | Mirrored only when `kmp-mcp` runs from a source checkout; a released binary only checks the registration |
+| Pi coding agent | Needs the `pi-runtime` package, which is not public yet; then `kmp-mcp setup --pi` | The `pi-runtime` package (runs `kmp-mcp` from `PATH`) | Copied into `<Pi home>/skills` by `setup`; needs the Claude Code or Codex plugin installed first |
 | MCPB hosts (Claude Desktop and others) | Open the `.mcpb` package attached to each GitHub Release | The MCPB package | None |
 
 Restart the host after setup or an update: a running session keeps the tool
@@ -70,8 +70,8 @@ Then see something:
 kmp-mcp demo
 ```
 
-It writes a worked example into the store this directory selects and opens
-ChronoLoom on it. It never writes a project's store: inside a project it writes
+It writes a worked example into the store this directory selects and prints a
+ChronoLoom link to open in your browser (Ctrl-C stops the viewer). It never writes a project's store: inside a project it writes
 the store a directory outside any project would open, and says so.
 [What to ask next](../examples/README.md).
 

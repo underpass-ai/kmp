@@ -1,8 +1,8 @@
 # Examples
 
-Real memories you can load, ask about and open in ChronoLoom. Each example is
-one directory with the packets that wrote it, the exported bundle, and a
-README that says what is inside and what to ask.
+Real memories you can load, ask about and open in ChronoLoom. Each example has
+a README that says what is inside, what to ask, and where its packets and its
+exported bundle are.
 
 | Example | What it holds | Try |
 |:--|:--|:--|
@@ -11,7 +11,8 @@ README that says what is inside and what to ask.
 
 ## Load one
 
-Into an empty store, replaying the bundle as it was exported:
+The commands run from a clone of this repository. Into an empty store,
+replaying the bundle as it was exported:
 
 ```bash
 KMP_MCP_DATA_DIR=/tmp/kmp-example kmp-mcp import examples/retry-budget/memory.jsonl
@@ -25,6 +26,10 @@ there (refused, writing nothing, if `kmp-mcp demo` already wrote
 ```bash
 kmp-mcp import --from examples/retry-budget/memory.jsonl --about example:kmp-demo
 ```
+
+An agent opens the store its own directory selects. To ask about a store loaded
+into `/tmp/kmp-example`, start the agent with
+`KMP_MCP_DATA_DIR=/tmp/kmp-example`.
 
 Then ask your agent, naming KMP and the about. The guides teach the agent
 which move answers which question; the examples give it something to answer

@@ -16,7 +16,7 @@ const REQUESTS: &str = include_str!("../fixtures/demo/kmp-demo.requests.json");
 /// Questions the demo memory can answer, in the words a person would use.
 pub const ASKS: [&str; 4] = [
     "Why are retries to the payment provider capped at two?",
-    "What did we believe about retries in August 2026?",
+    "How did checkout retry provider calls in August 2026?",
     "What changed about retries in September 2026?",
     "Show me the memory behind the retry cap decision.",
 ];

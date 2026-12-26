@@ -7,7 +7,7 @@ Current public surface:
 
 - `ContextQueryService`
 - `ContextCommandService`
-- `KernelMemoryService` (canonical KMP contract; memory-move nouns: `Ingest`, `Wake`, `Ask`, `Goto`, `Near`, `Rewind`, `Forward`, `Trace`, `Inspect`)
+- `KernelMemoryService` (the canonical KMP contract: `Ingest`, `Wake`, `Ask`, `Goto`, `Near`, `Rewind`, `Forward`, `Trace`, `Inspect`, `Relate`, `Relabel`, `Condense`, `ReadNodes`, `ProjectVisual`)
 
 Primary generic contract:
 
@@ -30,8 +30,7 @@ cd ..
 bash scripts/ci/contract-gate.sh
 ```
 
-Rust code generation will be handled in the application build with
-`tonic-build`. `buf` is used here to keep the contracts linted and ready for
-breaking-change checks. The contract gate also freezes the generic boundary
+`crates/kmp-proto` generates the Rust code at build time with
+`tonic-prost-build`. The contract gate runs `buf lint` and `buf breaking`. It also freezes the generic boundary
 against product-specific nouns, validates the reference fixtures, and runs the
 proto descriptor tests.

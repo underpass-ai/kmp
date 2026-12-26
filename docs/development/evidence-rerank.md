@@ -28,7 +28,9 @@ Beside the selected store, place:
 and set `TYPESAFE_API_KEY` in the environment of the MCP process, or put
 `TYPESAFE_API_KEY=<key>` in `$XDG_CONFIG_HOME/typesafe.env` (else
 `~/.config/typesafe.env`) with mode 600. The model must be a pinned release
-(`jev-<major>.<minor>.<patch>`); an alias such as `jev-latest` is refused. The
+(`jev-<major>.<minor>.<patch>`); an alias such as `jev-latest` is refused. To
+reach Jev through OpenRouter the endpoint, model name and key differ: see
+[Jev through OpenRouter](../embedded/configuration.md#jev-through-openrouter). The
 environment wins when both are set. Then
 restart that process. The key is never written to a file by KMP and never
 appears in logs, warnings or errors.
@@ -41,7 +43,7 @@ appears in logs, warnings or errors.
   still be read. Nothing the selection does not admit is ever sent: scope,
   interval, lifecycle and content version apply first. Each passage is cut
   to `excerpt_chars`.
-- **The margin gate** (DESIGN L4 4c, after AgentIR 2605.25092). An Ask the
+- **The margin gate** (after AgentIR, arXiv 2605.25092). An Ask the
   text already settles is not sent: when the first eligible candidate's
   content score leads the second's by at least `margin_tenths` tenths of a
   BM25 point (a lone eligible candidate leads by its whole score) and the

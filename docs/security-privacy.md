@@ -12,7 +12,7 @@ vulnerability, see [SECURITY.md](../SECURITY.md).
 |:--|:--|:--|
 | Your memory (stored text, evidence, relations) | **No**, by default. | Only if you opt a store into TypeSafe Jev (below; through OpenRouter if the store chooses it, then OpenRouter sees it too), or commit and push a project bundle yourself. |
 | The question an agent asks | No, by default. | Only with a Jev opt-in that judges asks (`rerank.json`, `ask-judge.json`, `ask-cross-language.json`). |
-| A release check | **Yes**, on by default with the Claude Code plugin. | At most once a day, from the plugin's session hook. It sends no memory. `KMP_VERSION_CHECK=off` stops it. |
+| A release check | **Yes**, on by default with the Claude Code plugin, and with the Codex plugin once you trust its hook. | At most one successful check a day, from the plugin's session hook. It sends no memory. `KMP_VERSION_CHECK=off` stops it. |
 | Downloads | Yes. | Only when you run `kmp-mcp setup`, `kmp-mcp update` or `/kmp:setup`. |
 | The viewer | Nothing listens. | Until ChronoLoom is requested; then on loopback only. |
 
@@ -26,8 +26,9 @@ That follows the host's data policy, not KMP's.
 Off unless the store's data directory holds `typesafe.json` **and** a key is
 found (`TYPESAFE_API_KEY`, else `$XDG_CONFIG_HOME/typesafe.env`, which must
 not be readable by group or others). Without `typesafe.json` the key is never
-read. The endpoint must be `https://api.typesafe.ai/v1/systemone`; the model
-must be a pinned release such as `jev-1.14.0`.
+read. The endpoint must be on `https://api.typesafe.ai` (normally
+`/v1/systemone`), without credentials, port or query; the model must be a
+pinned release such as `jev-1.14.0`.
 
 **Through OpenRouter.** A store whose `typesafe.json` names
 `"provider":"openrouter"` sends the same requests to
@@ -45,9 +46,9 @@ only to its own provider. [Configuration](embedded/configuration.md#jev-through-
 | `kmp_summaries_audit` | `typesafe.json` alone | For each memory on the page whose summary stands: its text (up to 1,500 characters) and its `summary_en`. |
 | `kmp_ask` | `rerank.json` | The question, and each candidate memory's text cut to `excerpt_chars` (up to 2,000). |
 | `kmp_ask` | `ask-judge.json` | The question, and at most 8 candidate texts (up to 2,000 characters each), only for asks the gate settled in doubt. |
-| `kmp_ask` | `ask-cross-language.json` | The question and the language it is written in, and at most 8 candidate texts (up to 2,000 characters each, 1,200 by default) with their languages, only for an answer that stands on the lexical bridge's translation or an unanchored UNKNOWN the bridge reached memories in another language for. |
+| `kmp_ask` | `ask-cross-language.json` | The question and its language, and at most 8 candidate texts with theirs (1,200 characters each by default, 2,000 at most). Sent only when the answer rests on the lexical bridge's translation, or when an unanchored `UNKNOWN` has bridge matches in another language. |
 | `kmp_wake` | `wake-focus.json` | The wake's `intent`, and evidence texts cut to `excerpt_chars`. Only when `intent` is set. |
-| `kmp_write_memory` | `write-relations.json` | The memories just written (up to 1,000 characters each) and candidate memories of the same about (up to 300). |
+| `kmp_write_memory` | `write-relations.json` | The memories just written (up to 1,000 characters each) and candidate memories of the same about (up to 300). For the pairs Jev reads as related, both texts again, up to 2,000 characters each; with `lifecycle: jev`, up to 1,000 each. |
 | `kmp_write_memory` | `write-expansions.json` | Each proposed search expansion, with its memory's text (up to 4,000). |
 
 What each question carries beside those texts (since the questions were
@@ -101,8 +102,8 @@ Source: `crates/kmp-mcp/src/serving/adapters/typesafe_model_check.rs` and
 |:--|:--|
 | Request | `GET https://api.github.com/repos/underpass-ai/kmp/releases/latest`, reads only `tag_name`. |
 | Carries | User-Agent `kmp-version-notice`. No body, no memory, no machine data. |
-| Who runs it | The Claude Code plugin hooks `SessionStart` and `Setup` (`kmp-mcp plugin notice`). Codex, Hermes and Pi declare no such hook. `doctor` never calls GitHub. |
-| How often | At most once a day: the answer is cached in `$XDG_CACHE_HOME/kmp/latest-release`. A failed call is not cached. |
+| Who runs it | The plugin hook `kmp-mcp plugin notice`: at `SessionStart` and `Setup` in Claude Code, and at `SessionStart` in Codex once you trust the hook. `doctor` never calls GitHub. |
+| How often | At most one successful check a day, cached in `$XDG_CACHE_HOME/kmp/latest-release`. A failed check is tried again at the next session start. |
 | Turn off | `KMP_VERSION_CHECK=off`. |
 
 ### Setup, update and the plugin bootstrap
@@ -119,7 +120,7 @@ CLI (`claude plugin …`, `codex plugin …`), which setup runs.
 | Path | What it sends |
 |:--|:--|
 | gRPC backend (`KMP_KERNEL_GRPC_ENDPOINT`) | Every tool call, to that kernel. |
-| Semantic retrieval (`semantic-retrieval.json`) | The question and candidate texts, and with `"warm_on_write": true` the texts of each write, to an encoder on a literal loopback address (`127.0.0.1` or `[::1]`) only. |
+| Semantic retrieval (`semantic-retrieval.json`) | On each ask, the question and every current memory and evidence text in its scope, each with its ref. With `"warm_on_write": true`, also the texts of each write, to `/warm` on the same address. Only to an encoder on a literal loopback address (such as `127.0.0.1` or `[::1]`), never through a proxy. |
 
 Nothing else in the embedded path opens an outbound connection.
 
@@ -129,7 +130,7 @@ Nothing else in the embedded path opens an outbound connection.
 |:--|:--|
 | Listens only on request | A stdio session binds nothing until the first successful `kmp_view_open`. `kmp-mcp viewer` and `kmp-mcp demo` bind when they start. |
 | Loopback only | A non-loopback address is refused at startup (`0.0.0.0`, LAN addresses, `[::]`, host names). |
-| Capability link | 32 random bytes per process. Without it every page and API answers `401`. The link sets an `HttpOnly; SameSite=Strict` cookie (`Max-Age=86400`) and redirects (`303`) to the clean URL. |
+| Capability link | 32 random bytes per process. Without it every page and API answers `401`; the static page assets, which hold no memory, need no link. The link sets an `HttpOnly; SameSite=Strict` cookie (`Max-Age=86400`) and redirects (`303`) to the clean URL. |
 | Read-only memory | `GET` reads memory. `POST` changes only view state, and refuses a foreign `Origin` or `Sec-Fetch-Site` (`403`). |
 | Headers | CSP `default-src 'none'` with `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`, same-origin CORP and COOP. No CORS headers. |
 | Limits | At most 64 connections, a request head within 5 s and 16 KiB, at most 64 open views. |
@@ -139,7 +140,9 @@ Memory text reaches the page only as text (`textContent`), never as HTML.
 ## Local files
 
 All of these stay on the machine. `D` is the data directory `kmp-mcp info`
-names.
+names. KMP does not restrict the permissions of the store: its files follow
+your umask, so on a shared machine another user may be able to read them. Keep
+the store in a private directory (`chmod 700`).
 
 | File | Holds |
 |:--|:--|

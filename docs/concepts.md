@@ -40,7 +40,7 @@ The words KMP uses, in one page. Each tool's arguments are explained by
 | `kmp_write_memory` | Validate and record decisions, constraints and outcomes. | `write`, `relations`, `review` |
 | `kmp_ingest` | Ingest one exact canonical memory document. | `ingest` |
 | `kmp_relabel` | Change the labels of a stored memory without rewriting its text. | `relabel` |
-| `kmp_condense` | Write a compact reader card or a search summary for a stored body. | `condense` |
+| `kmp_condense` | Write a compact reader card for one stored body. | `condense` |
 | `kmp_summaries_audit` | List memories whose English search summary is missing, refused or weak. | `condense` |
 | `kmp_curate` | Review relations with TypeSafe Jev as an opt-in second reader. | `curate` |
 | `kmp_view_open` | Open a ChronoLoom view over an about. | `view` |

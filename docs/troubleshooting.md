@@ -16,7 +16,7 @@ It ends with one verdict:
 | `Not usable. Fix the FAIL above first.` | 1 | Fix the first `FAIL` line, then run it again. |
 
 `kmp-mcp doctor` opens the store read-only and changes nothing. Every quote
-below is real output of the 1.0 engine (`<dir>` stands for your path).
+below is real output of a 1.x engine (`<dir>` stands for your path).
 
 ## The tools are missing in the agent
 
@@ -37,6 +37,7 @@ The host shows no `kmp_*` tools. Follow the
 | ``KMP_MCP_DATA_DIR=`relative/path` is not a value kmp-mcp accepts; it accepts an absolute path (no ~, not relative).`` | Relative store path. | Use an absolute path, or unset it. |
 | ``viewer address `0.0.0.0:7317` is not a loopback address; the viewer serves private memory and only binds a loopback address: 127.0.0.0/8 (such as 127.0.0.1) or [::1]`` | The viewer serves private memory and binds loopback only. | A loopback address, `off`, or unset `KMP_VIEWER_ADDR`. |
 | ``FAIL  `fixture` is not a backend`` | The test backend is not in a release binary. | Unset `KMP_MCP_BACKEND`. |
+| `FAIL  grpc, with no kernel to talk to` | `KMP_MCP_BACKEND=grpc` without an address. | Unset it, or set `KMP_KERNEL_GRPC_ENDPOINT`. |
 | `warn  KMP_MCP_ENGINE is set, and this build reads no such switch` | A typo, a switch removed at 1.0, or another program's variable. | Unset it. |
 | `kmp-mcp export: this command works on the local store, and the environment selects a remote gRPC kernel …` | `KMP_MCP_BACKEND=grpc` or `KMP_KERNEL_GRPC_ENDPOINT` is set. | Unset both to work on this machine's store. |
 
@@ -48,6 +49,11 @@ The host shows no `kmp_*` tools. Follow the
 | `uses format version 9, newer than this binary supports (4); upgrade the binary` | A newer engine wrote it. | `kmp-mcp update`. |
 | `FAIL  the selected memory's database cannot be read` (section **Database**) with `database disk image is malformed` or `file is not a database` | `store/kernel.sqlite3` is damaged. | Move the data directory aside, then `kmp-mcp import <bundle>` into the new empty store from your last export. In a project, the next session rebuilds the store from `.kmp/memory.jsonl`. |
 | ``lost its database: `<dir>/store/kernel.sqlite3` is missing, but this directory shows it held memory before`` | The database was deleted or emptied. KMP refuses to start an empty store over it. | Restore the file from a backup. In a project, move the directory aside: the next session rebuilds it from the committed bundle. |
+| `FAIL  memory exists only in the gitignored store` | The project has memory but no committed bundle. | `kmp-mcp export`, read the diff and commit it. |
+| `FAIL  this project's committed memory is no longer being maintained` | The project's own store cannot be opened, so writes go to another store. The lines below it name both. | [Embedded recovery](runbooks/embedded-recovery.md). |
+| `FAIL  the committed memory does not verify` | `.kmp/memory.jsonl` is damaged, or a newer KMP wrote it. | Do not restore it. Update KMP; if it is not newer, `kmp-mcp export --overwrite-committed`. |
+| `warn  the committed memory is behind the live store` | Some writes are not in the bundle yet. | `kmp-mcp export`, then commit the bundle. |
+| `warn  no quality telemetry journal yet` or `this memory has never been started here` | A new store. | Nothing: the first session creates them. |
 | `warn  the committed memory is ahead of the live store` | A `git pull` brought a teammate's events. | Nothing: the next session catches up on open. |
 | `FAIL  the live store and committed memory are divergent histories` | The store and `.kmp/memory.jsonl` forked. Reads answer from the store with a notice; writes are refused. | Keep the committed history: `mv .kernel .kernel.mine` and reopen; bring back an about only you wrote with `kmp-mcp import --from .kernel.mine --about <about>`, then `kmp-mcp export`. Keep yours instead: `kmp-mcp export --overwrite-committed` and commit. |
 | `FAIL  1 write is not proved in the committed bundle` | A write committed but its bundle publish was cut short. | Usually the next session publishes it. Otherwise stop other KMP sessions, `kmp-mcp export`, check the diff, then `kmp-mcp export --repair-pending` and commit. |
@@ -69,7 +75,7 @@ The host shows no `kmp_*` tools. Follow the
 |:--|:--|:--|
 | `invalid_argument` ending in `Help: kmp_guide {"topic":"…"}` | The call breaks the schema or a named rule. | Read that topic; the refusal names the field and the fix. |
 | `GUIDE_UNAVAILABLE` (from `kmp_inspect` of a guide node) | The longer stored guide is not installed in this store. A read never installs it. | `kmp-mcp guide sync --plugin-root <plugin dir>` (or `/kmp:guide`), then retry. `kmp_guide {topic}` works without it. |
-| `CONTINUATION_UNAVAILABLE` | The handle expired (24 hours), or came from 0.27. | Repeat the original call. |
+| `CONTINUATION_UNAVAILABLE` | The handle expired (24 hours), was evicted, or belongs to another store. | Repeat the original call. |
 | `CONTINUATION_ARGUMENT_DIFFERS` | A continuation was sent with a different argument value. | Send the handle alone. |
 | `retryable_conflict` | Another writer won every retry. Nothing was applied. | Replay with the same idempotency key. |
 | `conflict` | A key reused with different content, a moved view, or a guard that needs a decision. | Do not replay unchanged; follow the message. |
@@ -80,6 +86,7 @@ The host shows no `kmp_*` tools. Follow the
 |:--|:--|:--|
 | A link on another port than 7317 | Another session holds 7317. | Nothing to do. |
 | `kmp_view_open` with `"viewer_available":false` and ``ChronoLoom could not start: viewer could not bind `127.0.0.1:7317`: Address already in use`` | You pinned `KMP_VIEWER_ADDR` to a busy port. | Another port, or unset it. |
+| ``viewer could not bind `127.0.0.1:7317` `` from `kmp-mcp viewer` | Another session holds the port. | `kmp-mcp viewer 127.0.0.1:7318`. |
 | `401` and `this ChronoLoom session needs its capability link` | An old or copied link, or another program. | Ask the agent to open the view again for a new link. |
 | `KMP_VIEWER_ADDR turns the viewer off` | `KMP_VIEWER_ADDR=off` with `kmp-mcp viewer`. | Unset it or pass an address. |
 
@@ -107,6 +114,9 @@ process would:
 
 | You see | Cause | Fix |
 |:--|:--|:--|
+| `warn  KMP is not installed in a native host` | No Claude Code or Codex plugin. | `kmp-mcp setup`. |
+| `FAIL  <host>: plugin and engine releases differ` | The plugin and the engine come from different releases. | `kmp-mcp update`, then restart the host. |
+| `FAIL  <host>: plugin inventory failed` | KMP could not ask that host what it has installed. The other hosts were still checked. | Read the reason on the next line and fix that host. |
 | `warn  no kmp-mcp is on PATH` | A Claude Code-only install runs the plugin's own engine; nothing else would find one. | Add the install directory (`~/.local/bin` by default) to `PATH`, or `kmp-mcp setup`. |
 | `FAIL  codex: effective engine failed its runtime proof` / `… did not report <version>` | An older engine comes first on `PATH`. | Put the current engine first, or `kmp-mcp setup`; remove an old one with `kmp-mcp uninstall --engine <path>`. |
 | `warn  codex: MCP registration installed and enabled, live connection unverified` | `doctor` cannot open a host session itself. | Nothing to fix; ask the agent to call a `kmp_*` tool to confirm. |

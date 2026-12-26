@@ -27,13 +27,13 @@ The optional `kmp-mcp-http` gateway:
 - can restrict abouts, dimension scope ids and ref prefixes from token claims;
 - restricts browser origins;
 - applies request timeout and body-size limits;
-- requires mutual TLS from the gateway to the kernel in the chart.
-- keeps what each legacy-dialect host negotiated (client name, MCP Apps) under
-  an `Mcp-Session-Id` it mints on `initialize`, bound to the token subject and
-  bounded to 4096 sessions; another subject, an unknown or forgotten id or no
-  id is answered 404, and the client initializes again (MCP Streamable HTTP).
-  A stateless-dialect request declares its own in `params._meta`. One session
-  never reads another's host.
+- requires mutual TLS from the gateway to the kernel in the chart;
+- never lets one session read what another host negotiated.
+
+Hosts on the older MCP dialect get an `Mcp-Session-Id` on `initialize`, bound
+to the token subject, with at most 4096 sessions. Another subject, a missing id
+or an unknown one is answered 404, and the client initializes again. A request
+in the stateless dialect declares its host in `params._meta`.
 
 The relevant token claims are `scope`, `kmp_abouts`, `kmp_scope_ids` and
 `kmp_ref_prefixes`. Issuing those claims correctly belongs to the operator's

@@ -34,7 +34,7 @@ write-memory -> ingest -> wake -> ask -> goto/near/rewind/forward -> trace -> in
 
 Transport bindings:
 
-- MCP tools expose `kmp_ingest`, `kmp_write_memory`, `kmp_wake`,
+- MCP tools expose the memory moves as `kmp_ingest`, `kmp_write_memory`, `kmp_wake`,
   `kmp_ask`, `kmp_time`, `kmp_relate`, `kmp_trace`, `kmp_inspect`, and
   `kmp_relabel`. `kmp_time` makes the four temporal moves: its `move`
   argument (`goto`, `near`, `rewind`, `forward`) selects the kernel's
@@ -90,7 +90,7 @@ Current binding note:
 - `DimensionSelection.scope_ids` is an exact scope filter applied after
   `mode/include/exclude`. It accepts local dimension ids or fully namespaced
   ids shaped as `about:<about>:dimension:<dimension_id>`.
-- MCP live mode is a thin `KernelMemoryService` client. It must not call
+- The gRPC backend of `kmp-mcp` is a thin `KernelMemoryService` client. It must not call
   `ContextQueryService` or `ContextCommandService` directly for KMP moves.
 - `kmp_ask.answer` is deterministic evidence text, or `UNKNOWN`, not a
   generated answer and not an anchor summary.

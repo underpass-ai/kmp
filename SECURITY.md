@@ -3,7 +3,7 @@
 ## Supported versions
 
 The 1.x series receives security fixes for one year from the release of
-1.0.0. Fixes ship in the next 1.x release and are not backported to earlier
+1.0.0, until 21 November 2027. Fixes ship in the next 1.x release and are not backported to earlier
 ones: upgrade to the latest 1.x release before reporting a version-specific
 issue. Surfaces marked experimental in
 [Stability and support](docs/stability.md) get fixes on a best-effort basis.
