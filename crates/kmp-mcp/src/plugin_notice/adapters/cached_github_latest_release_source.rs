@@ -23,7 +23,9 @@ impl CachedGithubLatestReleaseSource {
     pub fn from_environment() -> Self {
         let cache_home = std::env::var_os("XDG_CACHE_HOME")
             .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))
+            .or_else(|| {
+                crate::lifecycle::adapters::user_home::user_home().map(|home| home.join(".cache"))
+            })
             .unwrap_or_else(|| PathBuf::from(".cache"));
         let client = Client::builder()
             .user_agent("kmp-version-notice")

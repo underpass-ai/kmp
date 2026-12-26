@@ -364,6 +364,79 @@ fn clean_source_marketplace_install_bootstraps_a_verified_rust_engine() {
     PluginBootstrapHarness::new().execute();
 }
 
+/// Claude Code on Windows runs this script in Git Bash, whose `uname` names
+/// the Windows build it runs on. It takes the Windows engine, and moves one
+/// already there aside instead of writing over a file that may be running.
+#[test]
+fn git_bash_bootstraps_the_windows_engine_beside_the_one_it_replaces() {
+    let root = tempfile::tempdir().expect("isolated bootstrap root");
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let install = root.path().join("install");
+    let tools = root.path().join("tools");
+    fs::create_dir_all(&install).expect("install directory");
+    fs::create_dir_all(&tools).expect("tool directory");
+    let executable = |path: &Path, body: &str| {
+        fs::write(path, body).expect("script");
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("executable");
+    };
+    executable(
+        &tools.join("uname"),
+        "#!/bin/sh\n[ \"$1\" = -s ] && echo MINGW64_NT-10.0-20348 || echo x86_64\n",
+    );
+    let engine = "#!/bin/sh\necho \"$0 $1\"\n";
+    let curl_log = root.path().join("curl.log");
+    executable(
+        &tools.join("curl"),
+        &format!(
+            "#!/bin/sh\nfor last; do :; done\necho \"$*\" >> '{0}'\ncase \"$*\" in\n  *.sha256*) echo '{1} *kmp-mcp.exe' > \"$last\" ;;\n  *) printf '{2}' > \"$last\" ;;\nesac\n",
+            curl_log.display(),
+            format_args!("{:x}", Sha256::digest(engine)),
+            engine.replace('\n', "\\n"),
+        ),
+    );
+    fs::write(install.join("kmp-mcp.exe"), "the engine in use").expect("installed engine");
+
+    let output =
+        isolated_home::command(repository.join("plugins/kmp/scripts/kmp-install-binary.sh"))
+            .args(["setup", "--claude"])
+            .env("HOME", root.path().join("home"))
+            .env("KMP_MCP_BIN", root.path().join("none"))
+            .env("PATH", format!("{}:/usr/bin:/bin", tools.display()))
+            .env("KMP_INSTALL_DIR", &install)
+            .output()
+            .expect("bootstrap runs");
+
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        format!("{} setup\n", install.join("kmp-mcp.exe").display())
+    );
+    let requests = fs::read_to_string(&curl_log).expect("download log");
+    let asset = format!(
+        "kmp-mcp-v{}-x86_64-pc-windows-msvc.exe",
+        env!("CARGO_PKG_VERSION")
+    );
+    assert_eq!(requests.lines().count(), 2);
+    assert!(
+        requests.lines().all(|line| line.contains(&asset)),
+        "{requests}"
+    );
+    let aside = fs::read_dir(&install)
+        .expect("install directory")
+        .map(|entry| entry.expect("entry"))
+        .find(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".kmp-previous-engine-")
+        })
+        .expect("the replaced engine stepped aside");
+    assert_eq!(
+        fs::read_to_string(aside.path()).expect("replaced engine"),
+        "the engine in use"
+    );
+}
+
 /// N7: a stale plugin's bootstrap never installs its older release over a
 /// newer shared engine; it runs that engine for its own release instead.
 #[test]

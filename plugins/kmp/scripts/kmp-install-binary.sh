@@ -63,17 +63,20 @@ fi
 # A source marketplace cannot execute Rust before the first Rust binary
 # exists. This is the sole bootstrap boundary: fetch the immutable release,
 # verify its published digest, then hand every lifecycle decision to Rust.
+exe=
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) target=x86_64-unknown-linux-gnu ;;
   Linux-aarch64) target=aarch64-unknown-linux-gnu ;;
   Darwin-arm64) target=aarch64-apple-darwin ;;
   Darwin-x86_64) target=x86_64-apple-darwin ;;
+  # Git Bash, which is where Claude Code runs this script on Windows.
+  MINGW*-x86_64|MSYS*-x86_64) target=x86_64-pc-windows-msvc; exe=.exe ;;
   *) echo "KMP setup: no bootstrap engine for this platform; use cargo install kmp-mcp" >&2; exit 127 ;;
 esac
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT HUP INT TERM
-asset="kmp-mcp-v${version}-${target}"
+asset="kmp-mcp-v${version}-${target}${exe}"
 base="https://github.com/underpass-ai/kmp/releases/download/v${version}/${asset}"
 curl --proto '=https' --tlsv1.2 -fsSL "$base" -o "$scratch/kmp-mcp"
 curl --proto '=https' --tlsv1.2 -fsSL "$base.sha256" -o "$scratch/kmp-mcp.sha256"
@@ -88,5 +91,10 @@ fi
   exit 1
 }
 mkdir -p "$install_dir"
-install -m 755 "$scratch/kmp-mcp" "$install_dir/kmp-mcp"
-exec "$install_dir/kmp-mcp" "$action" --engine-dir "$install_dir" "$@"
+if [ -n "$exe" ] && [ -e "$install_dir/kmp-mcp.exe" ]; then
+  # Windows cannot write over an engine a session is running, only rename
+  # it. The Rust lifecycle deletes files with this name when it can.
+  mv -f "$install_dir/kmp-mcp.exe" "$install_dir/.kmp-previous-engine-$$"
+fi
+install -m 755 "$scratch/kmp-mcp" "$install_dir/kmp-mcp$exe"
+exec "$install_dir/kmp-mcp$exe" "$action" --engine-dir "$install_dir" "$@"

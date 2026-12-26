@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::lifecycle::adapters::native_skill_mirror::NATIVE_SKILL_NAMES;
+use crate::lifecycle::adapters::user_home::user_home;
 use crate::lifecycle::domain::plugin_cache_roots::PluginCacheRoots;
 use crate::lifecycle::domain::release_version::ReleaseVersion;
 
@@ -31,10 +32,7 @@ impl PluginTreeLocator {
         {
             candidates.push(root);
         }
-        if let Some(home) = std::env::var_os("HOME")
-            .or_else(|| std::env::var_os("USERPROFILE"))
-            .map(PathBuf::from)
-        {
+        if let Some(home) = user_home() {
             let codex_home = std::env::var_os("CODEX_HOME")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| home.join(".codex"));

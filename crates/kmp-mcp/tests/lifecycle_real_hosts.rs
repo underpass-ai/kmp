@@ -144,6 +144,8 @@ impl RealHostLifecycleHarness {
             "--cached",
             "--others",
             "--exclude-standard",
+            // The line endings the plugin's scripts are cloned with.
+            ".gitattributes",
             "plugins/kmp",
         ]));
         for relative in String::from_utf8_lossy(&output.stdout).lines() {
@@ -205,7 +207,7 @@ impl RealHostLifecycleHarness {
                     "description": "KMP lifecycle contract fixture",
                     "source": {
                         "source": "git-subdir",
-                        "url": format!("file://{}", product.display()),
+                        "url": Self::file_url(product),
                         "path": "plugins/kmp",
                         "ref": format!("v{version}")
                     }
@@ -224,6 +226,11 @@ impl RealHostLifecycleHarness {
         } else {
             self.initialize_repository(marketplace);
         }
+    }
+
+    fn file_url(path: &Path) -> String {
+        let path = path.display().to_string().replace('\\', "/");
+        format!("file://{}{path}", if cfg!(windows) { "/" } else { "" })
     }
 
     fn initialize_repository(&self, repository: &Path) {
@@ -285,13 +292,22 @@ impl RealHostLifecycleHarness {
             .expect("Claude installed plugin root");
         let shared = self.root.path().join("shared");
         let binary = self.binary.to_str().expect("candidate binary");
-        let output = self.host_with(
-            self.path(&plugin_root.join("scripts/kmp-update.sh")),
-            // This marketplace serves the candidate, which can be newer than
-            // the public latest release used by an unpinned update.
-            &["--version", version, "--engine-dir", self.path(&shared)],
-            &[("KMP_MCP_BIN", binary)],
-        );
+        let script = plugin_root.join("scripts/kmp-update.sh");
+        // This marketplace serves the candidate, which can be newer than the
+        // public latest release used by an unpinned update.
+        let mut command = vec![
+            self.path(&script),
+            "--version",
+            version,
+            "--engine-dir",
+            self.path(&shared),
+        ];
+        // The setup skill runs this script through the host's shell, which
+        // on Windows is Git Bash; nothing else there starts a `.sh`.
+        if cfg!(windows) {
+            command.insert(0, "sh");
+        }
+        let output = self.host_with(command[0], &command[1..], &[("KMP_MCP_BIN", binary)]);
         let receipt: Value =
             serde_json::from_slice(&output.stdout).expect("plugin lifecycle receipt");
         assert_eq!(receipt["version"], version);
@@ -356,7 +372,10 @@ impl RealHostLifecycleHarness {
     }
 
     fn shared_binary(&self) -> PathBuf {
-        self.root.path().join("shared/kmp-mcp")
+        self.root
+            .path()
+            .join("shared")
+            .join(format!("kmp-mcp{}", std::env::consts::EXE_SUFFIX))
     }
 
     // Software updates converge the hosts; they do not migrate old memory.
@@ -403,11 +422,20 @@ impl RealHostLifecycleHarness {
     }
 
     fn require_host(&self, program: &str, arguments: &[&str]) {
-        let output = Command::new(program).args(arguments).output();
+        let output = Self::program(program).args(arguments).output();
         assert!(
             output.is_ok_and(|output| output.status.success()),
             "real lifecycle test requires `{program}`"
         );
+    }
+
+    /// `program` as this platform starts it: npm installs a host on Windows
+    /// as a `.cmd` file, which a bare name does not reach.
+    fn program(program: &str) -> Command {
+        if cfg!(windows) && matches!(program, "claude" | "codex") {
+            return Command::new(format!("{program}.cmd"));
+        }
+        Command::new(program)
     }
 
     fn git(&self, arguments: &[&str]) -> Output {
@@ -423,15 +451,23 @@ impl RealHostLifecycleHarness {
     }
 
     fn host_with(&self, program: &str, arguments: &[&str], env: &[(&str, &str)]) -> Output {
-        let inherited_path = std::env::var("PATH").unwrap_or_default();
-        let path = format!(
-            "{}:{inherited_path}",
-            self.root.path().join("shared").display()
-        );
-        let mut command = Command::new(program);
+        let inherited_path = std::env::var_os("PATH").unwrap_or_default();
+        let path = std::env::join_paths(
+            std::iter::once(self.root.path().join("shared"))
+                .chain(std::env::split_paths(&inherited_path)),
+        )
+        .expect("search path");
+        let mut command = Self::program(program);
+        // A Windows session has its home in USERPROFILE and no HOME at all.
+        if cfg!(windows) {
+            command
+                .env_remove("HOME")
+                .env("USERPROFILE", self.root.path().join("home"));
+        } else {
+            command.env("HOME", self.root.path().join("home"));
+        }
         command
             .args(arguments)
-            .env("HOME", self.root.path().join("home"))
             .env("CLAUDE_CONFIG_DIR", self.root.path().join("claude"))
             .env("CODEX_HOME", self.root.path().join("codex"))
             // A machine with Pi installed must not have its own Pi home read

@@ -27,7 +27,7 @@ Details per host, including release tarballs and the launcher scripts:
 | Linux arm64 | Yes | Yes |
 | macOS arm64 | Yes | Yes |
 | macOS x86_64 | Yes | No (engine only) |
-| Windows x86_64 | **No.** `setup` and `update` say to use `cargo install`. | Yes |
+| Windows x86_64 | Yes | Yes |
 
 Release builds target glibc on Linux. On any other platform, or when no
 engine asset fits, build the engine from crates.io (Rust 1.97 or newer;
@@ -39,9 +39,25 @@ cargo install kmp-mcp --locked
 
 Then keep the plugin as the MCP owner and rerun its setup.
 
-The Windows launcher `plugins/kmp/scripts/run-embedded-mcp.cmd` exists, but
-the plugin's `.mcp.json` names only the POSIX launcher. Claude Code on
-Windows is not verified for 1.0.
+### Windows
+
+This needs a release newer than 1.2.0. In Claude Code, `/kmp:setup` installs
+the engine; it needs [Git for Windows](https://git-scm.com/downloads/win),
+whose shell runs the plugin's scripts. For Codex, or to start outside Claude
+Code, download `kmp-mcp-v<version>-x86_64-pc-windows-msvc.exe` from the
+[latest release](https://github.com/underpass-ai/kmp/releases/latest) and run
+its setup from PowerShell. It installs itself:
+
+```powershell
+.\kmp-mcp-v<version>-x86_64-pc-windows-msvc.exe setup
+```
+
+| On Windows | What happens |
+|:--|:--|
+| Default folder | `%USERPROFILE%\.local\bin`, with `kmp-mcp.exe` in it. Codex needs that folder on `PATH`. |
+| Update while a session is open | It works. The old engine stays beside the new one as `.kmp-previous-engine-…` until the next setup or update removes it. |
+| Uninstall | An engine cannot delete itself while it runs, so `uninstall --apply` leaves `kmp-mcp.exe` in place and says so. Delete that file, and any `.kmp-previous-engine-…` beside it, by hand. |
+| What was tested | On Windows Server 2022, by CI: setup, update, and Claude Code reporting the KMP server as connected (`claude mcp list`). A signed-in Claude Code conversation on Windows has not been tested. |
 
 ## Where the engine goes
 

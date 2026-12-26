@@ -50,4 +50,5 @@ pub(crate) mod telemetry_probe;
 pub(crate) mod tests_support;
 pub(crate) mod typesafe_model_probe;
 pub mod uninstall_report;
+pub(crate) mod user_home;
 pub(crate) mod viewer_probe;
