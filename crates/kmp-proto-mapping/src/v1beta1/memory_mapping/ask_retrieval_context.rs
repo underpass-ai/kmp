@@ -193,7 +193,7 @@ impl AskRetrievalContext {
             super::answer_ranker::AnswerEvidenceRanker::from_bundle_at(&bounded, bridge, lifecycle)
                 .with_lexical_cache(self.lexical_cache.as_deref(), lexical_identity)
                 .with_lexical_witness(self.witness.as_deref())
-                .with_head_window(self.head_window);
+                .reading_for(policy, self.head_window);
         let mut candidates = super::bundle_views::answer_evidence_from_bundle(&self.result.bundle)
             .into_iter()
             .filter(|item| admission.admits(item))

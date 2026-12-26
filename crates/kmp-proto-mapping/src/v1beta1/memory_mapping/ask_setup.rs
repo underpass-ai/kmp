@@ -139,9 +139,10 @@ impl<'a> AskSetup<'a> {
         })
     }
 
-    /// Ranks with a head of `window` eligible candidates (P14).
-    pub(super) fn with_head_window(mut self, window: usize) -> Self {
-        self.ranker = self.ranker.with_head_window(window);
+    /// Reads as `policy` asks, in a store whose head is `window` eligible
+    /// candidates (P14).
+    pub(super) fn reading_for(mut self, policy: MemoryAnswerPolicy, window: usize) -> Self {
+        self.ranker = self.ranker.reading_for(policy, window);
         self
     }
 

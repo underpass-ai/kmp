@@ -284,6 +284,32 @@ abouts, dimensions, a shallower depth, nodes past the indexed depth, a store
 that moved during the read, an about with judged search expansions (field X is
 measured over every expanded candidate), or the cost bound.
 
+## `best_effort` reads openly
+
+The caller of `best_effort` wants the nearest memories and reads what its
+budget holds, so three things differ from a strict ask (`OpenReading`):
+
+- **No floor.** A candidate that says one word of the question is eligible
+  (`Lexicon::open`). One that only an association or the table reaches still
+  has to clear the floor. MaxScore bounds nothing then; top-k still reads only
+  the best of them.
+- **A head twice as wide** (`ask_head_window`): 128 by default.
+- **Room.** After the five cited, the head is ordered by
+  `(place + 3) · max(length, 320 characters)`: between two memories ranked
+  close the short one comes first. When another channel answers too (semantic
+  candidates, a remote judge), it is fused with the order relevance gave, and
+  room is weighed once, on what the fusion gives (`OpenReading::order_fused`).
+
+Every gold memory within a budget of tokens, whole memories only, pages
+followed. The rule was chosen on half of the LongMemEval questions and read
+once on the other half and on LoCoMo:
+
+| Questions | 2,500 before | 2,500 after | 7,000 before | 7,000 after |
+|---|---:|---:|---:|---:|
+| LongMemEval-S, the half it was chosen on (223) | .780 | .874 | .865 | .919 |
+| LongMemEval-S, the other half (247) | .789 | .870 | .834 | .919 |
+| LoCoMo (1,536) | .700 | .719 | .743 | .808 |
+
 ## MaxScore against the floor (P14)
 
 **Always on** since 1.0: the `KMP_LEXICAL_MAXSCORE=off` switch, which read

@@ -81,7 +81,9 @@ impl NamedEvidence<'_> {
     }
 
     fn placed(&self, ranked: RankedEvidence, walked: Vec<(String, String)>) -> RankedEvidence {
-        let RankedEvidence { evidence, mut head } = ranked;
+        let RankedEvidence {
+            evidence, mut head, ..
+        } = ranked;
         let kept = evidence
             .iter()
             .take(KEPT)
@@ -107,7 +109,11 @@ impl NamedEvidence<'_> {
                 .filter(|(entry, _)| indexed.holds(entry))
                 .count();
             if held < walked.len() {
-                return RankedEvidence { evidence, head };
+                return RankedEvidence {
+                    evidence,
+                    head,
+                    ..RankedEvidence::default()
+                };
             }
         }
         let mut rest = evidence.into_iter().map(Some).collect::<Vec<_>>();
@@ -141,7 +147,11 @@ impl NamedEvidence<'_> {
         let mut evidence = rest.drain(..kept).flatten().collect::<Vec<_>>();
         evidence.extend(placed.into_iter().map(|(item, _)| item));
         evidence.extend(rest.into_iter().flatten());
-        RankedEvidence { evidence, head }
+        RankedEvidence {
+            evidence,
+            head,
+            ..RankedEvidence::default()
+        }
     }
 }
 

@@ -18,13 +18,35 @@ pub(super) const HEAD_WINDOW: usize = crate::v1beta1::recall_projection::RANK_HE
 pub(super) struct RankedEvidence {
     pub(super) evidence: Vec<MemoryEvidence>,
     pub(super) head: usize,
+    /// The ids that lead `evidence`, in the order relevance alone gave them,
+    /// when an open reading ordered them by room as well
+    /// ([`super::open_reading::OpenReading`]); empty when nothing did.
+    pub(super) by_relevance: Vec<String>,
 }
 
 impl RankedEvidence {
     /// A ranking with no tail: all of it is head.
     pub(super) fn whole(evidence: Vec<MemoryEvidence>) -> Self {
         let head = evidence.len();
-        Self { evidence, head }
+        Self {
+            evidence,
+            head,
+            by_relevance: Vec::new(),
+        }
+    }
+
+    /// The same ranking before room ordered it: what another channel is fused
+    /// with, since fusion reads places and room is weighed on what it gives.
+    pub(super) fn into_relevance_order(mut self) -> Self {
+        let places = std::mem::take(&mut self.by_relevance)
+            .into_iter()
+            .enumerate()
+            .map(|(place, id)| (id, place))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let ordered = places.len().min(self.evidence.len());
+        self.evidence[..ordered]
+            .sort_by_key(|item| places.get(&item.id).copied().unwrap_or(usize::MAX));
+        self
     }
 
     /// The same ranking carried to `depth` tail items at most, and whether
@@ -49,7 +71,11 @@ impl RankedEvidence {
                 evidence.push(item);
             }
         }
-        Self { evidence, head }
+        Self {
+            evidence,
+            head,
+            by_relevance: Vec::new(),
+        }
     }
 }
 
@@ -69,6 +95,7 @@ mod tests {
         let ranked = RankedEvidence {
             evidence: ["h1", "h2", "t1", "t2", "t3"].map(item).to_vec(),
             head: 2,
+            ..RankedEvidence::default()
         };
         let (shallow, more) = ranked.clone().carried_to(Some(1));
         assert!(more);
@@ -79,5 +106,29 @@ mod tests {
         let kept = ranked.retain(|item| item.id != "h1");
         assert_eq!(kept.head, 1);
         assert_eq!(kept.evidence.len(), 4);
+    }
+
+    #[test]
+    fn relevance_order_comes_back_and_what_follows_the_ranked_stays() {
+        let ranked = RankedEvidence {
+            evidence: ["a", "c", "b", "rescue", "tail"].map(item).to_vec(),
+            head: 4,
+            by_relevance: ["a", "b", "c"].map(String::from).to_vec(),
+        };
+        let ids = |ranked: &RankedEvidence| {
+            ranked
+                .evidence
+                .iter()
+                .map(|item| item.id.clone())
+                .collect::<Vec<_>>()
+        };
+        let restored = ranked.into_relevance_order();
+        assert_eq!(ids(&restored), ["a", "b", "c", "rescue", "tail"]);
+        assert_eq!(restored.head, 4);
+        // Nothing was ordered by room: nothing moves.
+        assert_eq!(
+            ids(&restored.clone().into_relevance_order()),
+            ids(&restored)
+        );
     }
 }

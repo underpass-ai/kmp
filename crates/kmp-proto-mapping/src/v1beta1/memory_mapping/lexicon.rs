@@ -31,6 +31,8 @@ pub(super) struct Lexicon {
     associated: BTreeMap<String, f64>,
     collection: Arc<LexicalCollection>,
     floor: f64,
+    /// Whether one of the question's own words is enough ([`Self::open`]).
+    open: bool,
     /// The word pairs the table vouched for between this question and these
     /// candidates, so a hit can say which ones carried it.
     bridged: Vec<BridgedKey>,
@@ -103,6 +105,7 @@ impl Lexicon {
             associated,
             collection,
             floor,
+            open: false,
             translations: CrossLanguage::translations(&bridged),
             crossing: if bridged.is_empty() {
                 CrossLanguage::default()
@@ -111,6 +114,14 @@ impl Lexicon {
             },
             bridged,
         }
+    }
+
+    /// The same question, reaching every candidate that says one of its own
+    /// words. What only an association or the table carries still has to clear
+    /// the floor.
+    pub(super) fn open(mut self) -> Self {
+        self.open = true;
+        self
     }
 
     /// Every term the question weighs: its own words, their associations in
@@ -130,6 +141,15 @@ impl Lexicon {
     /// [`Self::clears_floor`] over a direct field counted elsewhere (the
     /// lexical index's rows, P14).
     pub(super) fn clears_floor_of<D: CountedText + ?Sized>(&self, direct: &D) -> bool {
+        self.stands_out(direct)
+            || self.open
+                && self.question.terms().any(|term| direct.count(term) > 0)
+                && self.collection.direct.score_weighted(&self.asked, direct) > 0.0
+    }
+
+    /// Whether the question's words single this direct field out, whatever an
+    /// open reading lets in besides.
+    pub(super) fn stands_out<D: CountedText + ?Sized>(&self, direct: &D) -> bool {
         let score = self.collection.direct.score_weighted(&self.asked, direct);
         // The bar is read in the candidate's own length, so a long entry that
         // says the one thing the question asked about is ranked low rather

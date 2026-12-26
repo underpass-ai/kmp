@@ -34,7 +34,7 @@ pub use budget::DEFAULT_MAX_BYTES;
 pub use metadata::PROJECTION_CONTRACT;
 pub use projection_error::RecallProjectionError;
 pub use projection_outcome::ProjectionOutcome;
-pub use rank_depth::{RANK_DEPTH_CHUNK, RANK_HEAD_WINDOW, ask_rank_depth};
+pub use rank_depth::{RANK_DEPTH_CHUNK, RANK_HEAD_WINDOW, ask_head_window, ask_rank_depth};
 pub use rank_pages::{RANK_PAGES_FILE, RankPages};
 pub use recall_output::{project_recall_output, project_recall_output_typed};
 pub use request_arguments::requested_byte_limit;

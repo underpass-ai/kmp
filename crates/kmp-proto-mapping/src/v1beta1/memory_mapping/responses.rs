@@ -21,6 +21,7 @@ use super::answer_ranker::ANSWER_CORE_LIMIT;
 use super::answer_selection::was_reached_indirectly;
 use super::ask_setup::AskSetup;
 use super::lexical_bridge::LexicalBridge;
+use super::open_reading::OpenReading;
 use super::scalars::ProtoMappingResult;
 use super::temporal_admission::TemporalAdmission;
 use super::wake_claim_evidence::WakeClaimEvidence;
@@ -475,7 +476,7 @@ pub fn ask_response_from_result(
         retrieval.indexed.as_ref(),
     )?
     .with_gate(retrieval.gate)
-    .with_head_window(retrieval.head_window)
+    .reading_for(policy, retrieval.head_window)
     .with_prepared_cache(&retrieval.prepared, false);
     let doubt = retrieval.doubt.as_ref();
     let ranker = &setup.ranker;
@@ -543,6 +544,7 @@ pub fn ask_response_from_result(
                         super::ranked_evidence::RankedEvidence {
                             evidence: reading.evidence,
                             head: reading.head,
+                            ..Default::default()
                         },
                         reading.verdict,
                     )
@@ -558,6 +560,14 @@ pub fn ask_response_from_result(
                 .unwrap_or_else(|| ranker.rank_split(asked, policy, candidate_evidence).0),
             None,
         ),
+    };
+    // Another channel is fused with the order relevance gave; an open reading
+    // weighs room on what the fusion gives, below.
+    let fused = supplemental.iter().any(|channel| !channel.is_empty());
+    let ranked = if fused {
+        ranked.into_relevance_order()
+    } else {
+        ranked
     };
     // Where no anchor decided, the names the question says lead to entries
     // its words did not reach.
@@ -588,6 +598,11 @@ pub fn ask_response_from_result(
         usize::MAX
     };
     let relevant_evidence = super::hybrid_evidence::fuse_evidence(ranked.evidence, supplemental);
+    let relevant_evidence = if fused && OpenReading::applies(policy) {
+        OpenReading::order_fused(relevant_evidence)
+    } else {
+        relevant_evidence
+    };
     let (evidence, withheld) = cap_wake_evidence(relevant_evidence, max_entries);
     let head = head.min(evidence.len());
     let selection_projection = selection_cap_projection(withheld.len());
