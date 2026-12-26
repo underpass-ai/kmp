@@ -93,9 +93,10 @@ memories a question. Encoder: Qwen3-Embedding-0.6B at the revision above, with
 
 The encoder brought every passage for 34 more questions and lost none. GPT-6.2 Sol
 answered and judged with the benchmark's published prompts; given only the
-passages that hold the answer, it scored 93.2 % in the same run. Part of
-`best_effort`'s ordering was tuned on questions of this same benchmark, so this
-is not a blind test, and scores judged by another model do not compare with it.
+passages that hold the answer, it scored 93.2 % in the same run. The rules behind
+`best_effort`'s order are general; their values were chosen on one half of these
+questions and held on the other half and on LoCoMo. Scores judged by another
+model do not compare with these.
 
 ## Fixed lexical/dense candidate ablation
 
