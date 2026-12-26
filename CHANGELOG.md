@@ -10,6 +10,10 @@ Detailed notes from the early release cycle remain available in the
 ## [Unreleased]
 
 ### Added
+- `scripts/performance/memory_exam` repeats the LongMemEval-S and LoCoMo
+  end-to-end scores with any local model as reader and judge: one command, the
+  benchmarks' own prompts at a fixed commit, no key and no paid service. See
+  `docs/development/memory-exam.md`.
 - The experimental local encoder can encode memories as they are written:
   `"warm_on_write": true` in `semantic-retrieval.json` makes KMP hand each
   write's texts to the sidecar, in the background, so the first ask no longer

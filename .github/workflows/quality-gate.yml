@@ -424,6 +424,9 @@ jobs:
       - name: Memory bench unit tests
         run: python3 -m unittest discover -s scripts/performance/memory_bench/tests -t .
 
+      - name: Memory exam unit tests
+        run: python3 -m unittest discover -s scripts/performance/memory_exam/tests -t .
+
       - name: Token harness unit tests
         run: python3 -m unittest discover -s scripts/performance/token_harness/tests -t .
 

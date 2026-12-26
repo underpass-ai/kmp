@@ -13,6 +13,9 @@ The bench adds to the existing gates and replaces none of them:
 per-crate coverage floors, the kmp-mcp architecture gate, the API↔MCP parity and
 the proto contract keep running as before.
 
+For the scores memory systems publish on LongMemEval and LoCoMo, read by your
+own model, see [the memory exam](memory-exam.md).
+
 All commands run from the repository root:
 
 ```sh

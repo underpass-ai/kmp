@@ -56,6 +56,8 @@ evidence) are in the [archive](../archive/README.md).
 
 - [Memory bench](memory-bench.md) — the operator-path bench: cycle, modes,
   variants, privacy and the private real-ask corpus.
+- [LongMemEval and LoCoMo with your own model](memory-exam.md) — repeat the
+  end-to-end scores with a local reader and a local judge.
 - [KMP and ChronoLoom baseline](performance-baseline.md) — how to reproduce
   read, write and browser measurements.
 

@@ -1,0 +1,93 @@
+# LongMemEval and LoCoMo with your own model
+
+`scripts/performance/memory_exam` repeats KMP's end-to-end scores on a machine
+you control: KMP finds, a model answers, a model judges.
+
+```text
+ SEARCH ───► ANSWER ───► JUDGE ───► SCORE
+  KMP        your        your       right
+  no model   model       model      of all
+```
+
+The [memory bench](memory-bench.md) measures KMP without a reader and decides
+changes. This one gives the figure memory systems publish.
+
+## What you need
+
+- A `kmp-mcp` binary: `cargo build --release --locked -p kmp-mcp`.
+- `uv`, or Python 3.12 with `tiktoken==0.14.0`. Only the search counts tokens.
+- One or two models behind a server with the OpenAI chat protocol (vLLM,
+  llama.cpp, SGLang, Ollama) that accept about 24,000 tokens: 7,000 of memories
+  and up to 12,000 of reasoning and answer.
+- About 300 MB for LongMemEval-S.
+
+No key and no paid service is involved unless you point it at one.
+
+## Run it
+
+From the repository root, with two servers already listening:
+
+```sh
+E='uv run --no-project --with tiktoken==0.14.0 python -m scripts.performance.memory_exam'
+
+$E run --exam longmemeval --out ~/memory-exam \
+  --reader qwen4-35b-a3b        --reader-url http://127.0.0.1:8000/v1 \
+  --judge muse-glimmer-1.5-30b  --judge-url  http://127.0.0.1:8001/v1
+
+$E run --exam locomo --out ~/memory-exam \
+  --reader qwen4-35b-a3b        --reader-url http://127.0.0.1:8000/v1 \
+  --judge muse-glimmer-1.5-30b  --judge-url  http://127.0.0.1:8001/v1
+```
+
+`run` downloads the questions and prompts, then does the four steps. Each step
+also runs alone (`fetch`, `search`, `answer`, `judge`, `score`), and rows are
+kept as they arrive: the same command goes on where a stopped run was. The
+result is `~/memory-exam/<exam>/score.<reader>.<judge>.<rubric>.md`.
+
+| Option | For |
+|---|---|
+| `--limit 3` | a first try on three stores; use another `--out`, or the full run continues from it |
+| `--reader-url A,B` | several copies of one model, asked in turn |
+| `--reader-key-env NAME` | a server that wants a key: the variable that holds it, never the key |
+| `--reader-extra '{"reasoning_effort":"high"}'` | JSON added to every request |
+| `--scratch /dev/shm` | the disposable stores on a memory disk |
+| `--no-ceiling` | skip the second arm and halve the reading |
+
+To measure with the optional local encoder, start the sidecar as
+[Optional local semantic retrieval](semantic-retrieval.md) says, with
+`--max-tokens 512`, and add its address and the revision it was started with:
+
+```sh
+  --semantic-endpoint http://127.0.0.1:8001/rank \
+  --semantic-revision Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/first-512
+```
+
+## What is measured, exactly
+
+| | LongMemEval-S | LoCoMo |
+|---|---|---|
+| Questions | all 500, 30 of them unanswerable | the 1,540 of categories 1-4; category 5 is left out, as in the published scores |
+| Stores | one per question, about 500 turns | one per conversation, about 600 turns |
+| What KMP is given | raw turns, their order and time | the same, with the caption of a shared image |
+| What the reader gets | up to 7,000 tokens of what KMP returned | the same |
+| Reader's prompt | LongMemEval's own | Mem0's `memory-benchmarks` |
+| Judge's prompt | LongMemEval's own (`official`) | Mem0's (`mem0`), and LongMemEval's (`strict`) |
+
+- No model writes a memory: KMP stores the turns as they are.
+- The store never holds the answer, and the names that give it away
+  (`answer_…` sessions, `…_abs` questions) are masked first.
+- The prompts are downloaded at a fixed commit and refused if a byte differs.
+- Every call is a new conversation at temperature 0. The judge is not told
+  which arm wrote an answer.
+- `evidence` is the ceiling: the same reader with only the passages the
+  benchmark marks as the answer. It separates what the search missed from what
+  the reader got wrong. It can score below `kmp`.
+- LoCoMo publishes no judge. Mem0's accepts one right item of a list and dates
+  14 days off, so read it only beside scores that use it, and read `strict` for
+  whether the answer was whole.
+
+Scores compare only with the same reader, the same judge and a similar number
+of tokens. Say all three when you quote one.
+
+LoCoMo is CC BY-NC 4.0: evaluation only. `--out` must be outside this
+repository, and its questions, answers and stores stay there.

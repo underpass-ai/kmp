@@ -1,0 +1,24 @@
+{
+ "schema": "kmp.exam.prompts_lock.v1",
+ "note": "The wording the reader and the judge get is the benchmarks' own, downloaded at a fixed commit and refused if one byte differs. None of it is copied into this repository.",
+ "files": {
+  "longmemeval-reader": {
+   "url": "https://raw.githubusercontent.com/xiaowu0162/LongMemEval/9e0b455f4ef0e2ab8f2e582289761153549043fc/src/generation/run_generation.py",
+   "sha256": "4f1eb3c69d7ad40f04065b9c0bc86f6582441018fc6ff751d162d66c95baf672",
+   "bytes": 21608,
+   "licence": "MIT"
+  },
+  "longmemeval-judge": {
+   "url": "https://raw.githubusercontent.com/xiaowu0162/LongMemEval/9e0b455f4ef0e2ab8f2e582289761153549043fc/src/evaluation/evaluate_qa.py",
+   "sha256": "ecce9c4c79dc89d99534ac17b383a5cbb5b9f0c69ee98adaf0684742e3d95251",
+   "bytes": 7436,
+   "licence": "MIT"
+  },
+  "locomo-mem0": {
+   "url": "https://raw.githubusercontent.com/mem0ai/memory-benchmarks/4b61c5d31b9c668a12b4f5e78064248a02c82d2b/benchmarks/locomo/prompts.py",
+   "sha256": "8ebac1ef60e9ab5caf99079fdaac038b85472e81491ed35e2d2655f3927c76c2",
+   "bytes": 18499,
+   "licence": "Apache-2.0"
+  }
+ }
+}
