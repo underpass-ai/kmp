@@ -296,7 +296,9 @@ budget holds, so three things differ from a strict ask (`OpenReading`):
 - **A head twice as wide** (`ask_head_window`): 128 by default.
 - **Room.** After the five cited, the head is ordered by
   `(place + 3) · max(length, 320 characters)`: between two memories ranked
-  close the short one comes first.
+  close the short one comes first. When another channel answers too (semantic
+  candidates, a remote judge), it is fused with the order relevance gave, and
+  room is weighed once, on what the fusion gives (`OpenReading::order_fused`).
 
 Every gold memory within a budget of tokens, whole memories only, pages
 followed. The rule was chosen on half of the LongMemEval questions and read

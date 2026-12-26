@@ -708,10 +708,14 @@ impl<'a> AnswerEvidenceRanker<'a> {
         let ranked = diversify_candidates(question_terms, &diversity_focus_terms, candidates);
         let ranked = NewerStatement::read(question).first(ranked, &self.context.occurrences);
         let ranked = prioritize_distinct_claims(ranked);
-        let ranked = if self.open {
-            OpenReading::order(ranked)
+        let (ranked, by_relevance) = if self.open {
+            let by_relevance = ranked
+                .iter()
+                .map(|candidate| candidate.item.id.clone())
+                .collect();
+            (OpenReading::order(ranked), by_relevance)
         } else {
-            ranked
+            (ranked, Vec::new())
         };
         let mut answer = ranked
             .into_iter()
@@ -791,6 +795,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
             RankedEvidence {
                 evidence: answer,
                 head,
+                by_relevance,
             },
             scores,
         )
@@ -1031,6 +1036,7 @@ impl<'a> AnswerEvidenceRanker<'a> {
                 .map(|item| judged.mark(item))
                 .collect(),
             head: ranked.head,
+            ..RankedEvidence::default()
         };
         AnchoredReading::decided(ranked, verdict)
             .with_scores(scores)

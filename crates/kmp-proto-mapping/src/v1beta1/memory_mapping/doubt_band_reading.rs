@@ -125,6 +125,7 @@ pub(super) fn read_doubt_band(
             RankedEvidence {
                 evidence: reading.evidence,
                 head: reading.head,
+                ..Default::default()
             },
             reading.verdict,
         );

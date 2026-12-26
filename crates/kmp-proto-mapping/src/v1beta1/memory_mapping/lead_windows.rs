@@ -7,7 +7,7 @@ use super::nearest_leads::LEAD_WINDOW;
 ///
 /// The window is ordered again with what surrounds each memory, so the leads
 /// shown are the whole about's only when the window is. Top-k over the
-/// lexical index reads the best of the refused; [`Self::all_above`] says
+/// lexical index reads the best of the refused; `all_above` says
 /// whether one left unread could have stood in a window.
 ///
 /// A record, not part of what the ask stands on: two of them always compare

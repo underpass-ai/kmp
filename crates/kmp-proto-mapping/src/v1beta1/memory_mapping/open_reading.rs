@@ -1,5 +1,7 @@
 use kmp_application::MemoryAnswerPolicy;
 
+use kmp_proto::v1beta1::MemoryEvidence;
+
 use super::answer_candidate::AnswerCandidate;
 use super::answer_ranker::ANSWER_CORE_LIMIT;
 
@@ -28,6 +30,12 @@ impl OpenReading {
     /// place and length together.
     pub(super) fn order(head: Vec<AnswerCandidate>) -> Vec<AnswerCandidate> {
         Self::by_room(head, |candidate| candidate.item.text.chars().count())
+    }
+
+    /// The same order over what several channels were fused into. Fusion reads
+    /// places, so it would undo an order by room taken before it.
+    pub(super) fn order_fused(evidence: Vec<MemoryEvidence>) -> Vec<MemoryEvidence> {
+        Self::by_room(evidence, |item| item.text.chars().count())
     }
 
     fn by_room<T>(mut head: Vec<T>, length: impl Fn(&T) -> usize) -> Vec<T> {
@@ -71,6 +79,35 @@ mod tests {
             ordered,
             ["c1", "c2", "c3", "c4", "c5", "short", "shorter", "long"]
         );
+    }
+
+    #[test]
+    fn room_is_weighed_on_what_the_channels_fuse_into() {
+        let item = |id: &str, length: usize| MemoryEvidence {
+            id: id.to_string(),
+            text: "x".repeat(length),
+            ..MemoryEvidence::default()
+        };
+        let lexical = vec![
+            item("c1", 900),
+            item("c2", 900),
+            item("c3", 900),
+            item("c4", 900),
+            item("c5", 900),
+            item("long", 2_000),
+            item("short", 100),
+        ];
+        // The other channel agrees with the long one: fused, it leads again.
+        let fused = super::super::hybrid_evidence::fuse_evidence(
+            lexical,
+            vec![vec![item("long", 2_000), item("short", 100)]],
+        );
+        assert_eq!(fused[5].id, "long");
+        let ids = OpenReading::order_fused(fused)
+            .into_iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>();
+        assert_eq!(ids, ["c1", "c2", "c3", "c4", "c5", "short", "long"]);
     }
 
     #[test]
