@@ -186,3 +186,71 @@ async fn unavailable_encoder_preserves_ordinary_retrieval_with_a_warning() {
             .contains("semantic retrieval unavailable")
     );
 }
+
+/// Answers one HTTP request with what `reply` makes of its body, and hands
+/// back the request line and the body.
+fn one_reply(
+    reply: impl FnOnce(&Value) -> Value + Send + 'static,
+) -> (String, std::thread::JoinHandle<(String, Value)>) {
+    use std::io::{BufRead, BufReader};
+    let listener = TcpListener::bind("127.0.0.1:0").expect("loopback bind");
+    let endpoint = format!("http://{}/rank", listener.local_addr().expect("address"));
+    let handle = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("request");
+        let mut reader = BufReader::new(stream.try_clone().expect("stream"));
+        let (mut first, mut length) = (String::new(), 0usize);
+        reader.read_line(&mut first).expect("request line");
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).expect("header");
+            if line.trim().is_empty() {
+                break;
+            }
+            if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                length = value.trim().parse().expect("length");
+            }
+        }
+        let mut body = vec![0; length];
+        reader.read_exact(&mut body).expect("body");
+        let body: Value = serde_json::from_slice(&body).expect("JSON request");
+        let response = reply(&body).to_string();
+        write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", response.len(), response).expect("response");
+        (first, body)
+    });
+    (endpoint, handle)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stored_write_is_told_to_the_sidecar_and_a_dry_run_is_not() {
+    let data = tempfile::tempdir().expect("store");
+    let (endpoint, told) = one_reply(|_| json!({"queued": 1}));
+    std::fs::write(
+        data.path().join("semantic-retrieval.json"),
+        json!({"endpoint":endpoint,"model_revision":"test@revision","warm_on_write":true})
+            .to_string(),
+    )
+    .expect("configuration");
+    let server = unbridged_server::open(data.path());
+    let mut packet = json!({
+        "about":"project:warm", "actor":"writer", "observed_at":"2026-09-01T10:00:00Z",
+        "idempotency_key":"warm:first", "labels":{"topic":["backup"]},
+        "options":{"dry_run":true},
+        "memories":[{"id":"backup", "kind":"observation",
+            "summary":"The backup runs on Sundays at three.",
+            "evidence":"The schedule file sets the backup to Sunday 03:00."}]
+    });
+    call(&server, 1, "kmp_write_memory", packet.clone()).await;
+    // A notice of the dry run would have taken the only connection by now.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!told.is_finished(), "a dry run stores nothing to encode");
+    packet["options"]["dry_run"] = json!(false);
+    let written = call(&server, 2, "kmp_write_memory", packet).await;
+    assert_eq!(written["accepted"], true, "{written}");
+    let (line, body) = tokio::task::spawn_blocking(|| told.join().expect("sidecar"))
+        .await
+        .expect("join");
+    assert!(line.starts_with("POST /warm "), "{line}");
+    assert_eq!(body["model_revision"], "test@revision");
+    assert_eq!(body["texts"].as_array().map(Vec::len), Some(1), "{body}");
+    assert!(body["texts"].to_string().contains("backup"), "{body}");
+}

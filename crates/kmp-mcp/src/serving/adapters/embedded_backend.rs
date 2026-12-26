@@ -286,6 +286,9 @@ impl KernelMcpToolBackend for EmbeddedKernelMcpBackend {
             // at once (DESIGN L6); asks follow whatever other writers did.
             if outcome.is_ok() && writes {
                 self.lexical.catch_up(self.kernel.store(), None).await;
+                if let Ok(Some(semantic)) = &self.semantic {
+                    semantic.warm(written_texts(arguments));
+                }
                 if let Some(bundle) = &self.commit_native {
                     self.committed_history.note_published(bundle);
                 }
@@ -293,6 +296,22 @@ impl KernelMcpToolBackend for EmbeddedKernelMcpBackend {
             outcome.map(|result| self.committed_history.qualify(name, result))
         })
     }
+}
+
+/// The texts of the entries a write stored, in its own arguments: a dry run
+/// stored none.
+fn written_texts(arguments: &Value) -> Vec<String> {
+    if arguments.get("dry_run").and_then(Value::as_bool) == Some(true) {
+        return Vec::new();
+    }
+    arguments
+        .pointer("/memory/entries")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.get("text").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Whether a tool can append to the store's log.

@@ -17,6 +17,7 @@ use crate::serving::semantic_retrieval_outcome::SemanticRetrievalOutcome;
 pub(super) struct LoopbackSemanticRetriever {
     endpoint: reqwest::Url,
     model_revision: String,
+    warm_on_write: bool,
     client: reqwest::Client,
     selections: Mutex<BTreeMap<String, SemanticRetrievalOutcome>>,
 }
@@ -45,6 +46,7 @@ impl LoopbackSemanticRetriever {
         Ok(Some(Arc::new(Self {
             endpoint,
             model_revision: config.model_revision,
+            warm_on_write: config.warm_on_write,
             client,
             selections: Mutex::new(BTreeMap::new()),
         })))
@@ -103,6 +105,27 @@ impl LoopbackSemanticRetriever {
 }
 
 impl SemanticCandidateProvider for LoopbackSemanticRetriever {
+    fn warm(&self, texts: Vec<String>) {
+        let texts = texts
+            .into_iter()
+            .filter(|text| !text.trim().is_empty())
+            .collect::<Vec<_>>();
+        if !self.warm_on_write || texts.is_empty() {
+            return;
+        }
+        let mut endpoint = self.endpoint.clone();
+        endpoint.set_path("/warm");
+        let request = self
+            .client
+            .post(endpoint)
+            .json(&json!({"model_revision": self.model_revision, "texts": texts}));
+        tokio::spawn(async move {
+            if let Err(error) = request.send().await {
+                tracing::debug!(%error, "the local encoder was not told of a write");
+            }
+        });
+    }
+
     fn rank<'a>(
         &'a self,
         question: &'a str,

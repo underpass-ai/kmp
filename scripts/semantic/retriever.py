@@ -40,11 +40,11 @@ class Retriever:
         candidates = []
         if sources:
             query = self.encoder.query(question)
-            for source in sources:
-                score = float(vectors[source['text_sha256']] @ query)
-                if not np.isfinite(score):
-                    raise ValueError('non-finite similarity')
-                candidates.append((score, source['entry_ref'], source['text_sha256']))
+            scores = np.stack([vectors[source['text_sha256']] for source in sources]) @ query
+            if not np.isfinite(scores).all():
+                raise ValueError('non-finite similarity')
+            candidates = [(float(score), source['entry_ref'], source['text_sha256'])
+                          for score, source in zip(scores, sources)]
         candidates.sort(key=lambda row: (-row[0], row[1], row[2]))
         ranked, seen = [], set()
         for _, ref, fingerprint in candidates:

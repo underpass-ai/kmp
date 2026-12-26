@@ -119,7 +119,7 @@ CLI (`claude plugin …`, `codex plugin …`), which setup runs.
 | Path | What it sends |
 |:--|:--|
 | gRPC backend (`KMP_KERNEL_GRPC_ENDPOINT`) | Every tool call, to that kernel. |
-| Semantic retrieval (`semantic-retrieval.json`) | The question and candidate texts, to an encoder on a literal loopback address (`127.0.0.1` or `[::1]`) only. |
+| Semantic retrieval (`semantic-retrieval.json`) | The question and candidate texts, and with `"warm_on_write": true` the texts of each write, to an encoder on a literal loopback address (`127.0.0.1` or `[::1]`) only. |
 
 Nothing else in the embedded path opens an outbound connection.
 
