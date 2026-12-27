@@ -91,14 +91,26 @@ pub fn validate_request(
         )));
     }
 
-    let Some(version) = header(headers, PROTOCOL_VERSION_HEADER)? else {
-        return Ok(RequestDialect::Legacy);
+    // A request that declares its version in `_meta` is of the stateless
+    // dialect, so its header has to say the same; `initialize` never is.
+    let declares_version = method != "initialize"
+        && request
+            .pointer("/params/_meta/io.modelcontextprotocol~1protocolVersion")
+            .is_some();
+    let version = header(headers, PROTOCOL_VERSION_HEADER)?;
+    let handshake = match version.as_deref() {
+        None => true,
+        Some(version) => ProtocolVersion::named(version)
+            .ok_or_else(|| ProtocolError::unsupported_version(version))?
+            // From 2025-06-18 a client names here what `initialize` negotiated.
+            .has_handshake(),
     };
-    match ProtocolVersion::named(&version) {
-        None => return Err(ProtocolError::unsupported_version(&version)),
-        // From 2025-06-18 a client names here what `initialize` negotiated.
-        Some(version) if version.has_handshake() => return Ok(RequestDialect::Legacy),
-        Some(_) => {}
+    if handshake {
+        return if declares_version {
+            Err(version_mismatch())
+        } else {
+            Ok(RequestDialect::Legacy)
+        };
     }
     let metadata = object
         .get("params")
@@ -113,10 +125,7 @@ pub fn validate_request(
         .and_then(Value::as_str)
         != Some(CURRENT_PROTOCOL_VERSION)
     {
-        return Err(ProtocolError::bad_request(
-            -32020,
-            "MCP-Protocol-Version must match params._meta protocolVersion",
-        ));
+        return Err(version_mismatch());
     }
     if !metadata
         .get("io.modelcontextprotocol/clientCapabilities")
@@ -149,6 +158,13 @@ pub fn validate_request(
     }
     validate_accept(headers)?;
     Ok(RequestDialect::Current)
+}
+
+fn version_mismatch() -> ProtocolError {
+    ProtocolError::bad_request(
+        -32020,
+        "MCP-Protocol-Version must match params._meta protocolVersion",
+    )
 }
 
 pub fn jsonrpc_error(id: Value, code: i64, message: &str) -> Value {
