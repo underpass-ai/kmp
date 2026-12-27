@@ -9,6 +9,15 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Added
+- The Helm chart carries a README, an icon and search keywords, so chart
+  directories such as Artifact Hub can show what it is and that the server is
+  experimental.
+
+### Fixed
+- The published Helm chart names its version as `appVersion`; it used to show
+  the commit hash.
+
 ## [1.2.1] - 2026-12-27
 
 ### Added
