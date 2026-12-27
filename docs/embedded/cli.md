@@ -59,7 +59,7 @@ listed by the server's `tools/list` and explained by `kmp_guide`.
 | `kmp-mcp export [file] [--about <about>]...` | Writes a bundle of the whole log or of exact abouts. With no file in a project, writes the committed `.kmp/memory.jsonl`, first catching the store up with a bundle a pull brought ahead. The same holds when the file is named: `.kmp/memory.jsonl`, `./.kmp/memory.jsonl`, an absolute path or a symlink to it is the committed file. |
 | `kmp-mcp export --overwrite-committed` | Replaces a committed bundle whose events the export would not keep. |
 | `kmp-mcp export --repair-pending` | Publishes and acknowledges a write whose bundle publish was cut short. Stop other sessions first. |
-| `kmp-mcp import [file]` | Replays a bundle into an **empty** store. Inside a project the file defaults to `.kmp/memory.jsonl`. |
+| `kmp-mcp import [file]` | Replays a bundle into an **empty** store, whole or not at all: an import cut short leaves the store empty and the same command can be run again. Inside a project the file defaults to `.kmp/memory.jsonl`. |
 | `kmp-mcp import --from <store-dir\|bundle-file> --about <about>...` | Brings exact abouts into the store selected here: imported, unchanged, or extended. A different history refuses the whole import and writes nothing. Running it again is a no-op. |
 | `kmp-mcp snapshot create <name>`, `list`, `verify <name>`, `read <name> <read-tool> <arguments-json>`, `merge <left> <right> <new-name>` | Named, immutable recovery points. Project stores only; elsewhere use `export <file>`. |
 
