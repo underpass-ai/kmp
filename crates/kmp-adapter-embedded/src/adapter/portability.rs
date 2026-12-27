@@ -6,10 +6,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kmp_domain::{ContextEventStore, ContextUpdatedEvent, PortError, ProjectionMutation};
+use kmp_domain::{ContextUpdatedEvent, PortError, ProjectionMutation};
 use serde::{Deserialize, Serialize};
 
+use super::context_events::append_in_transaction;
+use super::engine::Table;
 use super::head_stream::{HeadStream, content_digest, event_range};
+use super::projection_write::apply_mutations_in_transaction;
 use super::replay::ProjectionRebuildReport;
 use super::store::EmbeddedKernelStore;
 
@@ -141,34 +144,60 @@ impl EmbeddedKernelStore {
     where
         F: Fn(&ContextUpdatedEvent) -> Result<Vec<ProjectionMutation>, PortError> + Send + 'static,
     {
-        let (log_length, _) = self.event_log_stats().await?;
-        if log_length != 0 {
-            return Err(PortError::Conflict(format!(
-                "import requires an empty store; this store already holds {log_length} event{}: \
-                 a bundle is restored whole into an empty store, never merged into one that \
-                 holds memory",
-                if log_length == 1 { "" } else { "s" }
-            )));
-        }
-
         let verified = parse_bundle(bundle)?;
         let header = verified.header;
         let events = verified.events;
         validate_revisions(&events)?;
-        // Projection derivation is pure. Prove every payload is rebuildable
-        // before the first append so a malformed later line cannot leave a
-        // half-restored store behind.
-        for event in &events {
-            derive(event)?;
-        }
-        let events_imported = self.replay_event_stream(events).await?;
-        debug_assert_eq!(events_imported, header.event_count);
-
-        let rebuild = self.rebuild_projections(derive).await?;
-        Ok(ImportReport {
-            events_imported,
-            rebuild,
+        self.run(move |store| {
+            // One transaction holds the emptiness check, every event and its
+            // projections. An import cut short, or one that meets another
+            // session's write, leaves the store as it was: an event log
+            // without its projections reads as a memory that was never
+            // written, and no later import could complete it.
+            let mut tx = store.begin_write()?;
+            let log_length = tx.last_u64(Table::EventLog)?.map_or(0, |(last, _)| last);
+            if log_length != 0 {
+                return Err(PortError::Conflict(format!(
+                    "import requires an empty store; this store already holds {log_length} \
+                     event{}: a bundle is restored whole into an empty store, never merged into \
+                     one that holds memory",
+                    if log_length == 1 { "" } else { "s" }
+                )));
+            }
+            let mut mutations_applied = 0;
+            let mut events_imported = 0;
+            for event in events {
+                let mutations = derive(&event)?;
+                let recorded = event.revision;
+                let previous = recorded.checked_sub(1).ok_or_else(|| {
+                    PortError::InvalidState(
+                        "event carries revision 0; the log is corrupt".to_string(),
+                    )
+                })?;
+                // A replay that silently renumbers history would produce a
+                // store that reads plausibly and cites revisions that never
+                // existed.
+                let assigned = append_in_transaction(tx.as_mut(), event, previous)?;
+                if assigned != recorded {
+                    return Err(PortError::Conflict(format!(
+                        "replay integrity violation: assigned revision {assigned}, \
+                         history recorded {recorded}"
+                    )));
+                }
+                mutations_applied += apply_mutations_in_transaction(tx.as_mut(), mutations)?;
+                events_imported += 1;
+            }
+            tx.commit()?;
+            debug_assert_eq!(events_imported, header.event_count);
+            Ok(ImportReport {
+                events_imported,
+                rebuild: ProjectionRebuildReport {
+                    events_replayed: events_imported,
+                    mutations_applied,
+                },
+            })
         })
+        .await
     }
 }
 
@@ -433,37 +462,6 @@ pub(super) fn validate_revisions(events: &[ContextUpdatedEvent]) -> Result<(), P
         );
     }
     Ok(())
-}
-
-impl EmbeddedKernelStore {
-    /// Replays a history into this store, in order, checking that every
-    /// event lands on the revision it was recorded with.
-    ///
-    /// That check is the whole point: a replay that silently renumbers
-    /// history would produce a store that reads plausibly and cites
-    /// revisions that never existed. Shared by import and migration, which
-    /// are the same operation seen from two different distances.
-    pub(crate) async fn replay_event_stream<I>(&self, events: I) -> Result<u64, PortError>
-    where
-        I: IntoIterator<Item = ContextUpdatedEvent>,
-    {
-        let mut replayed = 0u64;
-        for event in events {
-            let recorded_revision = event.revision;
-            let expected_previous = recorded_revision.checked_sub(1).ok_or_else(|| {
-                PortError::InvalidState("event carries revision 0; the log is corrupt".to_string())
-            })?;
-            let assigned = self.append(event, expected_previous).await?;
-            if assigned != recorded_revision {
-                return Err(PortError::Conflict(format!(
-                    "replay integrity violation: assigned revision {assigned}, \
-                     history recorded {recorded_revision}"
-                )));
-            }
-            replayed += 1;
-        }
-        Ok(replayed)
-    }
 }
 
 fn decode_line<T: for<'de> Deserialize<'de>>(what: &str, line: &str) -> Result<T, PortError> {

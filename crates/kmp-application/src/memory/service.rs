@@ -30,6 +30,10 @@ use crate::queries::{
 
 const MEMORY_EXISTING_REFS_LOOKUP_DEPTH: u32 = 1;
 
+/// How many times a write whose translation depends on the labels an entry
+/// stands in reads them again because another write got in between.
+const LABEL_READ_ATTEMPTS: usize = 8;
+
 #[path = "recall_read.rs"]
 mod recall_read;
 #[path = "temporal_catalogue.rs"]
@@ -118,7 +122,29 @@ where
         &self,
         command: MemoryIngestCommand,
     ) -> Result<MemoryIngestOutcome, ApplicationError> {
-        let reviewing = super::write_neighborhood::requires_review(&command);
+        // A reviewed write, or one of links alone, is bound to the context
+        // its caller read: only the caller can decide to read it again.
+        let attempts = if super::write_neighborhood::requires_review(&command)
+            || command.memory.entries.is_empty()
+        {
+            1
+        } else {
+            LABEL_READ_ATTEMPTS
+        };
+        let mut attempt = 1;
+        loop {
+            match self.ingest_once(&command).await {
+                Err(ApplicationError::RetryableConflict(_)) if attempt < attempts => attempt += 1,
+                result => return result,
+            }
+        }
+    }
+
+    async fn ingest_once(
+        &self,
+        command: &MemoryIngestCommand,
+    ) -> Result<MemoryIngestOutcome, ApplicationError> {
+        let reviewing = super::write_neighborhood::requires_review(command);
         // An attachment has no entries of its own: its endpoint admission
         // depends on stored refs, including for fallback links that need no
         // semantic review. Bind that read to the atomic commit as well.
@@ -147,15 +173,29 @@ where
         let pointed = if consistent_read {
             None
         } else {
-            self.existing_memory_refs_for_write(&command).await?
+            self.existing_memory_refs_for_write(command).await?
         };
+        let mut read_at = pointed.as_ref().map(|pointed| pointed.revision);
         let mut bundles = match pointed {
             Some(_) => Vec::new(),
-            None => self
-                .existing_memory_bundle(&command.about)
-                .await?
-                .into_iter()
-                .collect::<Vec<_>>(),
+            None => {
+                let _projected = match consistent_read {
+                    true => None,
+                    false => {
+                        let guard = self.command_application.projection_read().await;
+                        read_at = Some(
+                            self.command_application
+                                .memory_revision(&command.about)
+                                .await?,
+                        );
+                        Some(guard)
+                    }
+                };
+                self.existing_memory_bundle(&command.about)
+                    .await?
+                    .into_iter()
+                    .collect::<Vec<_>>()
+            }
         };
         let (mut existing, pointed) = match pointed {
             Some(pointed) => (pointed.existing.clone(), Some(pointed)),
@@ -167,6 +207,17 @@ where
                 None,
             ),
         };
+        // A write over a stored entry takes off the labels it read there, so
+        // it commits only if the about has not changed since that read.
+        if let Some(read_at) = read_at
+            && command
+                .memory
+                .entries
+                .iter()
+                .any(|entry| existing.standing_labels.contains_key(&entry.id))
+        {
+            revisions.insert(command.about.clone(), read_at);
+        }
         // A relation that declares an equivalence across abouts must land
         // on a ref that exists somewhere; the translation refuses it unless
         // this read found it, and reads nothing for any other relation.
@@ -212,7 +263,19 @@ where
                 Err(error) => return Err(error),
             }
         }
-        let (update_context, mut outcome) = translate_memory_ingest(&command, &existing)?;
+        for relation in &command.memory.relations {
+            // Only a memory the store holds can have been replaced before.
+            if super::reinstatement::is_replacement(relation)
+                && existing.refs.contains(&relation.source_ref)
+                && self
+                    .replaced_in_turn(&relation.target_ref, &relation.source_ref)
+                    .await?
+            {
+                existing.reinstated.insert(relation.source_ref.clone());
+            }
+        }
+        let (mut update_context, mut outcome) = translate_memory_ingest(command, &existing)?;
+        update_context.expected_revision = revisions.get(&command.about).copied();
         if reviewing
             && self
                 .command_application
@@ -220,7 +283,7 @@ where
                 .await?
                 .is_none()
         {
-            let neighborhood = super::write_neighborhood::build_neighborhood(&command, &bundles);
+            let neighborhood = super::write_neighborhood::build_neighborhood(command, &bundles);
             for about in &neighborhood.abouts {
                 if revisions.get(about).copied()
                     != Some(self.command_application.memory_revision(about).await?)
@@ -267,7 +330,7 @@ where
             && !pointed.frontiers.is_empty()
         {
             let frontiers =
-                super::write_catalogue::advanced(&command, &pointed.existing, &pointed.frontiers);
+                super::write_catalogue::advanced(command, &pointed.existing, &pointed.frontiers);
             if let Ok(mut cache) = self.sequence_frontiers.lock() {
                 cache.remember(
                     &command.about,
@@ -299,6 +362,31 @@ where
         &self,
         command: MemoryRelabelCommand,
     ) -> Result<MemoryRelabelOutcome, ApplicationError> {
+        let mut attempt = 1;
+        loop {
+            match self.relabel_once(&command).await {
+                Err(ApplicationError::RetryableConflict(_)) if attempt < LABEL_READ_ATTEMPTS => {
+                    attempt += 1;
+                }
+                result => return result,
+            }
+        }
+    }
+
+    /// One reading of the entry's labels and the change it allows, committed
+    /// only if the about still stands where it was read: two relabels that
+    /// each take off the label the other left would leave the entry in none.
+    async fn relabel_once(
+        &self,
+        command: &MemoryRelabelCommand,
+    ) -> Result<MemoryRelabelOutcome, ApplicationError> {
+        let read_guard = self.command_application.projection_read().await;
+        let revisions = BTreeMap::from([(
+            command.about.clone(),
+            self.command_application
+                .memory_revision(&command.about)
+                .await?,
+        )]);
         let existing = self.existing_memory_refs(&command.about).await?;
         let current = self
             .entry_coordinates(&command.about, &command.ref_id, &existing)
@@ -312,7 +400,7 @@ where
                 .accepted_outcome(&command.idempotency_key)
                 .await?
         {
-            if accepted.logical_digest.as_deref() != Some(relabel_logical_digest(&command).as_str())
+            if accepted.logical_digest.as_deref() != Some(relabel_logical_digest(command).as_str())
             {
                 return Err(ApplicationError::Ports(kmp_domain::PortError::Conflict(
                     format!(
@@ -323,10 +411,12 @@ where
                     ),
                 )));
             }
-            return replayed_relabel_outcome(&command, &current);
+            return replayed_relabel_outcome(command, &current);
         }
-        let (update_context, mut outcome) =
-            translate_memory_relabel(&command, &existing, &current)?;
+        let (mut update_context, mut outcome) =
+            translate_memory_relabel(command, &existing, &current)?;
+        update_context.expected_revision = revisions.get(&command.about).copied();
+        drop(read_guard);
         if command.dry_run {
             outcome.warnings.push(
                 "dry_run=true; validated the relabel against the store without writing to the kernel"
@@ -337,11 +427,48 @@ where
 
         let accepted = self
             .command_application
-            .update_context(update_context)
+            .update_context_after_read(update_context, &revisions)
             .await?;
         outcome.read_after_write_ready = true;
         outcome.warnings.extend(accepted.warnings);
         Ok(outcome)
+    }
+
+    /// Whether `replacer` replaced `replaced`, directly or through the
+    /// memories it replaced.
+    async fn replaced_in_turn(
+        &self,
+        replacer: &str,
+        replaced: &str,
+    ) -> Result<bool, ApplicationError> {
+        let mut walked = BTreeSet::new();
+        let mut pending = vec![replacer.to_string()];
+        while let Some(node_id) = pending.pop() {
+            if !walked.insert(node_id.clone()) {
+                continue;
+            }
+            let links = match self
+                .query_application
+                .get_node_relationships(GetNodeRelationshipsQuery { node_id })
+                .await
+            {
+                Ok(links) => links,
+                // A ref this same write creates has replaced nothing yet.
+                Err(ApplicationError::NotFound(_)) => continue,
+                Err(error) => return Err(error),
+            };
+            for link in links
+                .outgoing
+                .into_iter()
+                .filter(|link| link.relationship_type == super::reinstatement::SUPERSEDES)
+            {
+                if link.target_node_id == replaced {
+                    return Ok(true);
+                }
+                pending.push(link.target_node_id);
+            }
+        }
+        Ok(false)
     }
 
     /// The coordinates an entry stands in now, read off its `contains_entry`
@@ -1530,6 +1657,7 @@ fn existing_refs_from_bundle(bundle: &KmpBundle) -> ExistingMemoryRefs {
     let mut max_sequences = BTreeMap::new();
 
     let mut labels = BTreeSet::new();
+    let mut standing_labels = BTreeMap::<String, BTreeSet<String>>::new();
     for node in bundle.neighbor_nodes() {
         refs.insert(node.node_id().to_string());
         if node.node_kind() == "memory_dimension" {
@@ -1549,6 +1677,10 @@ fn existing_refs_from_bundle(bundle: &KmpBundle) -> ExistingMemoryRefs {
         .filter(|relationship| relationship.relationship_type() == "contains_entry")
     {
         dimensions.insert(relationship.source_node_id().to_string());
+        standing_labels
+            .entry(relationship.target_node_id().to_string())
+            .or_default()
+            .insert(relationship.source_node_id().to_string());
         let explanation = relationship.explanation();
         if let (Some(dimension), Some(scope_id), Some(sequence)) = (
             explanation.dimension(),
@@ -1567,6 +1699,8 @@ fn existing_refs_from_bundle(bundle: &KmpBundle) -> ExistingMemoryRefs {
         dimensions,
         labels,
         max_sequences,
+        standing_labels,
+        reinstated: BTreeSet::new(),
         foreign: BTreeSet::new(),
     }
 }

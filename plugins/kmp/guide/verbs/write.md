@@ -393,7 +393,9 @@ for relations because this operation does not enumerate source coordinates;
 A `memories` record that supplies `ref` is the other move, and the result says
 so in `replacement`: the ref, the evidence this write put on it and the
 observation it now carries. Read it as what it is — a replacement, not an
-attachment.
+attachment. The labels the record does not carry come off the memory: it stands
+only under the ones this write names, at this write's clocks, so a read placed
+before it does not find the new text.
 
 ## A preview checks the selected store
 

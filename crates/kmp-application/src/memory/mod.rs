@@ -1,6 +1,7 @@
 mod dimension_registry;
 mod evidence_support_clocks;
 mod ingest;
+mod left_labels;
 mod memory_relation_clocks;
 mod merge_memory_bundles;
 mod neighborhood_item;
@@ -11,6 +12,7 @@ mod recall_parts;
 mod receipt;
 mod ref_boundary;
 mod refused_search_expansion;
+mod reinstatement;
 mod relabel;
 mod resolve_relation_clocks;
 mod search_expansion_proposal;
@@ -44,6 +46,7 @@ pub use ref_boundary::{
     validate_ref_token, validate_supplied_entry_ref, validate_supplied_evidence_ref,
     validate_supplied_member_ref,
 };
+pub(crate) use reinstatement::REINSTATEMENT_ENTITY_KIND;
 pub use relabel::{
     RELABEL_ENTITY_KIND, RELABEL_METHOD, relabel_logical_digest, replayed_relabel_outcome,
     translate_memory_relabel,

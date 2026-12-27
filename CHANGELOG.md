@@ -25,6 +25,25 @@ Detailed notes from the early release cycle remain available in the
   shell script. It now names `scripts/run-embedded-mcp`, for which Windows
   starts the `.cmd` launcher. The plugin's scripts also keep their line
   endings when Git for Windows clones them.
+- `kmp-mcp import <file>` brings a bundle in whole or not at all. Cut short, or
+  met by another session's write, it kept the events without what the reads are
+  made from: every read said nothing had ever been written and no later import
+  could repair it. A store left that way by an earlier version still holds
+  nothing readable: import the same bundle into a new data directory.
+- `kmp_relabel` in a project store publishes to `.kmp/memory.jsonl` like any
+  other write. The committed file stayed one event behind, and every write
+  after it was refused with `conflict` until `kmp-mcp export`.
+- Two sessions relabelling one memory at the same moment can no longer leave it
+  without labels, where no read by time finds it. The second one reads the
+  labels again, and is refused when its change would take off the last.
+- Writing a memory again by its `ref` under other labels takes it off the ones
+  it no longer carries. It stayed under them with the old clocks and the new
+  text, so a read placed before the update answered with a value nobody had
+  written yet.
+- Going back to an earlier decision works. When `supersedes` relations go round
+  in a ring — SQLite replaces Postgres, later Postgres replaces SQLite — the
+  last one declared is in force. Every memory in the ring counted as replaced,
+  and `kmp_ask` said `UNKNOWN` about a decision it held.
 
 ## [1.2.0] - 2026-12-26
 
