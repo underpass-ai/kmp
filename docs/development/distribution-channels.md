@@ -51,7 +51,7 @@ machine-written submissions.
 | topoteretes/awesome-ai-memory | [Open](https://github.com/topoteretes/awesome-ai-memory/pull/208) |
 | mnemoverse/awesome-agent-memory | [Open](https://github.com/mnemoverse/awesome-agent-memory/pull/171) |
 | tfatykhov/awesome-agent-memory | [Open](https://github.com/tfatykhov/awesome-agent-memory/pull/77) |
-| TensorBlock/awesome-mcp-servers | [Open](https://github.com/TensorBlock/awesome-mcp-servers/pull/13128) |
+| TensorBlock/awesome-mcp-servers | [Listed on 2026-12-27](https://github.com/TensorBlock/awesome-mcp-servers/pull/13128), with [a page on their site](https://tensorblock.co/mcp/servers/github-underpass-ai-kmp-8366d86a). |
 | Jenqyang/Awesome-AI-Agents | [Open](https://github.com/Jenqyang/Awesome-AI-Agents/pull/1328) |
 | yzfly/awesome-context-engineering | [Open](https://github.com/yzfly/awesome-context-engineering/pull/213) |
 | rohitg00/awesome-claude-code-toolkit | [Open](https://github.com/rohitg00/awesome-claude-code-toolkit/pull/1581) |
