@@ -73,7 +73,7 @@ jobs:
   windows-launcher:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -131,3 +131,18 @@ jobs:
         if: steps.impact.outputs.windows == 'true'
         shell: pwsh
         run: ./scripts/ci/kmp-windows-launcher-smoke.ps1
+
+      - name: Prove the engine download, checksum and replacement on Windows
+        if: steps.impact.outputs.windows == 'true'
+        shell: bash
+        run: cargo test --locked -p kmp-mcp --test lifecycle_engine_download
+
+      - name: Install native plugin managers for lifecycle convergence
+        if: steps.impact.outputs.windows == 'true'
+        shell: bash
+        run: npm install --global @anthropic-ai/claude-code@2.1.251 @openai/codex@0.151.0
+
+      - name: Prove setup, update and the live connection on both real hosts
+        if: steps.impact.outputs.windows == 'true'
+        shell: bash
+        run: cargo test --locked -p kmp-mcp --test lifecycle_real_hosts -- --ignored

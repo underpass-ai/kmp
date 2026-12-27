@@ -9,7 +9,22 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Added
+- `kmp-mcp setup` and `kmp-mcp update` install the published engine on Windows
+  x86_64, verified against its checksum like on every other platform; they
+  used to send the user to `cargo install`. The plugin's bootstrap and
+  `scripts/install/install.sh` do the same from Git Bash. CI runs setup,
+  update and the connection of Claude Code and Codex on Windows.
+
 ### Fixed
+- On Windows, setup and update find the user's home when only `USERPROFILE` is
+  set, as in PowerShell, instead of refusing `.local/bin` as an unsafe path;
+  they start a Claude Code or Codex that npm installed (`claude.cmd`); and
+  they replace an engine that open sessions are still running, every time.
+- Claude Code on Windows could not start the KMP server: `.mcp.json` named a
+  shell script. It now names `scripts/run-embedded-mcp`, for which Windows
+  starts the `.cmd` launcher. The plugin's scripts also keep their line
+  endings when Git for Windows clones them.
 - `kmp-mcp import <file>` brings a bundle in whole or not at all. Cut short, or
   met by another session's write, it kept the events without what the reads are
   made from: every read said nothing had ever been written and no later import

@@ -21,6 +21,9 @@ use crate::lifecycle::ports::engine_store::EngineStore;
 
 static UNIQUE_PATH: AtomicU64 = AtomicU64::new(0);
 
+/// Labels an engine moved out of its replacement's way (Windows only).
+const SET_ASIDE_LABEL: &str = "previous-engine";
+
 /// Filesystem adapter for atomic engine replacement and black-box MCP proof.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FilesystemEngineStore;
@@ -58,7 +61,14 @@ impl FilesystemEngineStore {
         }
         #[cfg(windows)]
         {
-            let previous = destination.with_extension("kmp-previous.exe");
+            // Windows lets a running engine be renamed but neither deleted
+            // nor written over. The engine being replaced is often running —
+            // it may be this very process — so it steps aside under a name
+            // no earlier replacement can still hold, and is deleted now or,
+            // while a session keeps it open, by the next replacement.
+            let parent = destination.parent().unwrap_or(Path::new("."));
+            Self::sweep_set_aside(parent);
+            let previous = Self::unique_path(parent, SET_ASIDE_LABEL);
             if destination.exists() {
                 fs::rename(destination, &previous).map_err(|error| Self::io(destination, error))?;
             }
@@ -71,6 +81,24 @@ impl FilesystemEngineStore {
                     let _ = fs::rename(previous, destination);
                     Err(Self::io(destination, error))
                 }
+            }
+        }
+    }
+
+    /// Whether this file is a replaced engine that was still running when
+    /// its replacement was installed.
+    fn is_set_aside(name: &std::ffi::OsStr) -> bool {
+        name.to_string_lossy()
+            .starts_with(&format!(".kmp-{SET_ASIDE_LABEL}-"))
+    }
+
+    /// Deletes the engines earlier replacements had to leave behind. One
+    /// that is still running stays for the next time.
+    #[cfg(windows)]
+    fn sweep_set_aside(directory: &Path) {
+        for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
+            if Self::is_set_aside(&entry.file_name()) {
+                let _ = fs::remove_file(entry.path());
             }
         }
     }
@@ -94,6 +122,8 @@ impl FilesystemEngineStore {
             if relative == Path::new(".in_use")
                 || relative == Path::new("bin").join("kmp-mcp")
                 || relative == Path::new("bin").join("kmp-mcp.exe")
+                || (relative.parent() == Some(Path::new("bin"))
+                    && Self::is_set_aside(&entry.file_name()))
             {
                 continue;
             }

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use crate::lifecycle::adapters::user_home::user_home;
 use crate::lifecycle::application::dto::lifecycle_command_dto::LifecycleCommandDto;
 use crate::lifecycle::domain::lifecycle_error::LifecycleError;
 
@@ -99,11 +100,7 @@ impl LifecycleCliParser {
         std::env::var_os("KMP_INSTALL_DIR")
             .filter(|dir| !dir.to_string_lossy().trim().is_empty())
             .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("HOME")
-                    .map(PathBuf::from)
-                    .map(|home| home.join(".local").join("bin"))
-            })
+            .or_else(|| user_home().map(|home| home.join(".local").join("bin")))
             .unwrap_or_else(|| PathBuf::from(".local/bin"))
     }
 }

@@ -18,6 +18,31 @@ impl SystemProcessExecutor {
     pub fn new(timeout: ProcessTimeout) -> Self {
         Self { timeout }
     }
+
+    /// The file names `program` may have in one `PATH` directory.
+    ///
+    /// On Windows npm installs a host as `<program>.cmd`, beside an
+    /// extensionless shell script that Windows cannot start, so only the
+    /// names it can start count there.
+    fn file_names(program: &str) -> Vec<String> {
+        if cfg!(windows) && Path::new(program).extension().is_none() {
+            return ["exe", "cmd", "bat"]
+                .map(|extension| format!("{program}.{extension}"))
+                .to_vec();
+        }
+        vec![program.to_string()]
+    }
+
+    /// What to start for `program`: Windows itself only finds `.exe` files
+    /// by bare name, so there the resolved file is named in full.
+    fn launchable(&self, program: &str) -> PathBuf {
+        if cfg!(windows)
+            && let Some(resolved) = self.resolve(program)
+        {
+            return resolved;
+        }
+        PathBuf::from(program)
+    }
 }
 
 impl Default for SystemProcessExecutor {
@@ -34,21 +59,16 @@ impl ProcessExecutor for SystemProcessExecutor {
         }
         std::env::var_os("PATH").and_then(|path| {
             std::env::split_paths(&path).find_map(|directory| {
-                let plain = directory.join(program);
-                if plain.is_file() {
-                    Some(plain)
-                } else if cfg!(windows) {
-                    let executable = directory.join(format!("{program}.exe"));
-                    executable.is_file().then_some(executable)
-                } else {
-                    None
-                }
+                Self::file_names(program)
+                    .into_iter()
+                    .map(|name| directory.join(name))
+                    .find(|candidate| candidate.is_file())
             })
         })
     }
 
     fn execute(&self, program: &str, arguments: &[&str]) -> Result<ProcessOutput, LifecycleError> {
-        let child = Command::new(program)
+        let child = Command::new(self.launchable(program))
             .args(arguments)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

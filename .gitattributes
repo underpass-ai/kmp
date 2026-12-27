@@ -11,3 +11,10 @@ campaign/embedded-launch/evidence-pack/capture/runs/** whitespace=-blank-at-eol
 
 # Preserve shader literals in the pinned, hash-verified vendor bundle.
 crates/kmp-viewer/ui/vendor/three.min.js whitespace=-blank-at-eol
+
+# Hosts clone the plugin from Git, and Git for Windows rewrites text files
+# with CRLF unless told otherwise: a shell script with CRLF does not run, and
+# cmd.exe needs CRLF to find its labels.
+plugins/kmp/** text=auto eol=lf
+plugins/kmp/**/*.cmd text eol=crlf
+*.sh text eol=lf

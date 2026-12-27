@@ -93,6 +93,18 @@ fn plugin_package_contains_one_canonical_tree_and_is_deterministic() {
     assert!(plugin.join("guide/AGENT.md").is_file());
     assert!(plugin.join("guide/memory.jsonl").is_file());
     assert!(plugin.join("bin/kmp-mcp").is_file());
+    // One name in `.mcp.json` starts the launcher everywhere: Windows adds
+    // `.cmd` to it, so both files must ship.
+    let wiring: Value = serde_json::from_str(
+        &std::fs::read_to_string(plugin.join(".mcp.json")).expect("Claude Code wiring"),
+    )
+    .expect("valid Claude Code wiring");
+    let launcher = wiring["mcpServers"]["memory"]["command"]
+        .as_str()
+        .and_then(|command| command.strip_prefix("${CLAUDE_PLUGIN_ROOT}/"))
+        .expect("a launcher inside the plugin");
+    assert!(plugin.join(launcher).is_file());
+    assert!(plugin.join(format!("{launcher}.cmd")).is_file());
     assert!(!plugin.join("guide/build-guide.py").exists());
     assert!(!plugin.join("codex").exists());
     for manifest in [".codex-plugin/plugin.json", ".claude-plugin/plugin.json"] {

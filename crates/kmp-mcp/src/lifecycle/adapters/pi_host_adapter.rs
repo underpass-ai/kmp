@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::lifecycle::adapters::mappers::pi_runtime_status_mapper::PiRuntimeStatusMapper;
 use crate::lifecycle::adapters::native_skill_mirror::NativeSkillMirror;
+use crate::lifecycle::adapters::user_home::user_home;
 use crate::lifecycle::domain::engine_executable::EngineExecutable;
 use crate::lifecycle::domain::host::Host;
 use crate::lifecycle::domain::host_installation::HostInstallation;
@@ -34,7 +35,7 @@ impl<'a> PiHostAdapter<'a> {
     /// The home Pi itself resolves (see [`PiAgentHome::resolve`]).
     pub fn new(processes: &'a dyn ProcessExecutor) -> Result<Self, LifecycleError> {
         let agent_dir = std::env::var_os("PI_CODING_AGENT_DIR");
-        let user_home = std::env::var_os("HOME").map(PathBuf::from);
+        let user_home = user_home();
         let working_dir = std::env::current_dir().ok();
         let home = PiAgentHome::resolve(
             agent_dir.as_deref(),
@@ -98,9 +99,9 @@ impl<'a> PiHostAdapter<'a> {
             return path.to_path_buf();
         }
         if let Some(rest) = source.strip_prefix("~/")
-            && let Some(home) = std::env::var_os("HOME")
+            && let Some(home) = user_home()
         {
-            return PathBuf::from(home).join(rest);
+            return home.join(rest);
         }
         self.home.as_path().join(path)
     }

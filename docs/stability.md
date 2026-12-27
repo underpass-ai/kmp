@@ -70,7 +70,7 @@ each opt-in sends is in [Security and privacy](security-privacy.md).
 | Read latency on a large about | Reads slow down as an about grows. See [the figures](#read-latency-on-a-large-about). |
 | False answers | Measured, not proved. On the memory bench, Jev off, the false-answer rate is 0.000 with and without the shipped lexical-bridge table, on a real store (124 questions, 64 of them about something not stored) and on a synthetic store of 1,000 memories (integration branch at `c517577b`, 21 Nov 2026). As reported with PR #942 (not re-measured here): on 360 synthetic questions about attributes that are not stored, the shipped table answers none; a wrong translation between Spanish and English can still answer, at `medium` at most (6 of 264 cross-language stress cases); one stray Spanish function word can make an English question read as Spanish (12 of 360, all `medium`). Only Spanish and English are read as languages. |
 | Languages | Questions in Chinese, Japanese or Thai are not segmented into words. See [Languages](embedded/languages.md). |
-| Windows | Release builds exist for Windows x86_64, but `kmp-mcp setup` and `update` do not install an engine there. See [Install](install.md#platforms). |
+| Windows | `kmp-mcp setup` and `update` install the engine on Windows x86_64. CI checks that Claude Code connects to it; a signed-in Claude Code conversation on Windows has not been tested. See [Install](install.md#windows). |
 
 ### Read latency on a large about
 

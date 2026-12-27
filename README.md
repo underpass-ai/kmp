@@ -152,7 +152,7 @@ kmp-mcp doctor
 or run `/kmp:doctor`. It ends with `Usable.` when all is well. The plugin
 owns the MCP registration, so do not add a second KMP server by hand.
 `cargo install kmp-mcp --locked` is the fallback where `setup` cannot install
-an engine (Windows included); MCPB packages and release tarballs are
+an engine; Windows, MCPB packages and release tarballs are
 covered in [Install](docs/install.md). Store selection and repair live in
 [Embedded KMP](docs/embedded/README.md); when something is wrong, see
 [Troubleshooting](docs/troubleshooting.md).

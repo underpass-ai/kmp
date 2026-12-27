@@ -1,0 +1,4 @@
+#!/bin/sh
+# The launcher `.mcp.json` names. It has no extension so that one name works
+# everywhere: Windows starts run-embedded-mcp.cmd for it, other systems this.
+exec "$(dirname -- "$0")/run-embedded-mcp.sh" "$@"
