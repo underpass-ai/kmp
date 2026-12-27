@@ -36,7 +36,7 @@ manifest below drifts from it (the `tagline sources` readiness check).
 | [mcp.directory](https://mcp.directory/submit) | Submit form; reads the repository | Submitted on 2026-12-27, waiting for review. |
 | [LibHunt](https://www.libhunt.com/repo/submit) | Submit form; reads the repository | Listed on 2026-12-27. |
 | Community lists on GitHub | A pull request adding one line | [Table below](#community-lists). |
-| [Artifact Hub](https://artifacthub.io) | Reads the published Helm chart: `Chart.yaml`, its icon (`docs/assets/kmp-mark.svg`) and the chart's `README.md` | Not listed yet. A person signs in and adds the repository `oci://ghcr.io/underpass-ai/charts/kmp`; each release then appears on its own. |
+| [Artifact Hub](https://artifacthub.io) | Reads the published Helm chart: `Chart.yaml`, its icon (`docs/assets/kmp-mark.svg`) and the chart's `README.md` | Added on 2026-12-27 as `oci://ghcr.io/underpass-ai/charts/kmp`; each release then appears on its own. `artifact-hub.yml` pushes `distribution/charts/artifacthub-repo.yml`, which earns the Verified publisher label and hides the charts built from `main`. Artifact Hub rereads it only when a version is published, or when the repository is disabled and enabled again in its control panel. |
 | ChatGPT apps | `chatgpt-app-submission.json` describes the app and its tools | Not submitted: that host cannot reach a stdio server. The file is kept in sync with the tagline. |
 
 ## Community lists
