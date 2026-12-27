@@ -8,7 +8,7 @@
 globalThis.KMP_APP = globalThis.KMP_APP || {};
 
 KMP_APP.viewport = (() => {
-  const { model, view, clampWindow } = KMP_APP.state;
+  const { model, view, clampWindow, slideWindow } = KMP_APP.state;
   const dom = () => KMP_APP.dom;
   const scene = () => KMP_APP.scene;
   const data = () => KMP_APP.data;
@@ -18,7 +18,7 @@ KMP_APP.viewport = (() => {
 
   function updateAxisLens() {
     const entryEvents = model.entries
-      .map((entry) => KMP_LOOM.strictMs(entry, view.clock))
+      .map((entry) => KMP_LOOM.windowMs(entry, view.clock, view.t0, view.t1))
       .filter((time) => time !== null);
     const clusterEvents = model.clusters
       .map((cluster) => {
@@ -96,6 +96,14 @@ KMP_APP.viewport = (() => {
     data().scheduleObservability();
   }
 
+  /* Carries the window to a new start without changing its length: a move
+     that reaches the edge of the memory stops there. */
+  function moveWindow(t0, span = view.t1 - view.t0, remember = true) {
+    if (!view.full) return;
+    const moved = slideWindow(view.full, t0, span);
+    setWindow(moved.t0, moved.t1, remember);
+  }
+
   /* A rung of the ladder is a density of time per pixel; asking for
      "moment" asks for a window fine enough to show entries. */
   function applyZoomRung(rung) {
@@ -111,10 +119,9 @@ KMP_APP.viewport = (() => {
     const m = model.byRef.get(ref);
     if (!m) return;
     const t = KMP_LOOM.strictMs(m, view.clock);
-    if (t === null) return;
-    const span = view.t1 - view.t0;
-    if (t < view.t0 || t > view.t1) setWindow(t - span / 2, t + span / 2);
+    if (t === null || KMP_LOOM.windowMs(m, view.clock, view.t0, view.t1) !== null) return;
+    moveWindow(t - (view.t1 - view.t0) / 2);
   }
 
-  return { updateAxisLens, lens, setClock, setWindow, applyZoomRung, centerOn };
+  return { updateAxisLens, lens, setClock, setWindow, moveWindow, applyZoomRung, centerOn };
 })();

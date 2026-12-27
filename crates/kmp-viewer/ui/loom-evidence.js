@@ -61,7 +61,7 @@ KMP_APP.evidence = (() => {
               : palette.cls.evidential;
         track.append(dot);
         dots.push(posOf(t));
-        row.append(track, el("span", "prism-when mono", fmtMsFull(t).slice(5)));
+        row.append(track, el("span", "prism-when mono", fmtMsFull(t)));
       } else {
         row.append(track, el("span", "prism-absent", "not recorded"));
       }
@@ -99,7 +99,7 @@ KMP_APP.evidence = (() => {
         el(
           "span",
           "prism-when mono",
-          until === null ? "open" : fmtMsFull(until).slice(5),
+          until === null ? "open" : fmtMsFull(until),
         ),
       );
       box.append(row);

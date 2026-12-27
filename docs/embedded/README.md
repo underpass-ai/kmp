@@ -443,7 +443,8 @@ requested: the first `kmp_view_open` binds it (a free loopback port when
 another session owns 7317) and it stays up for the session. It binds loopback
 only and prints a random, per-session capability link. `kmp_view_open`
 returns the same link, and `kmp_view_get_state` does once the viewer listens,
-so an agent can hand it over even when its host hides server output. A port
+so an agent can hand it over even when its host hides server output; for a view
+with its own `view_id` the link names it and opens it. A port
 that cannot be bound at that moment comes back in the `kmp_view_open` result,
 naming the address and the reason. Opening the link exchanges the capability for an HttpOnly, SameSite
 cookie and redirects to the clean URL; requests from other local processes

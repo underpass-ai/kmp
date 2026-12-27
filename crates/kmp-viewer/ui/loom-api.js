@@ -47,8 +47,8 @@ KMP_APP.api = (() => {
   }
 
   /* The whole span the kernel could ever hold; the extent probe's frame. */
-  const EXTENT_FROM = "1900-01-01T00:00:00Z";
-  const EXTENT_TO = "2100-01-01T00:00:00Z";
+  const EXTENT_FROM = "0001-01-01T00:00:00Z";
+  const EXTENT_TO = "9999-12-31T23:59:59.999Z";
 
   async function fetchProjection(about, axis, from, to, lod = "atlas", bins = 128, labels = "", signal) {
     const params = {

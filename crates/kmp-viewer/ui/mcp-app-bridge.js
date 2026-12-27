@@ -108,8 +108,8 @@
 
   const projectionArgs = (params) => ({
     about: params.about || currentAbout,
-    from: params.from || "1900-01-01T00:00:00Z",
-    to: params.to || "2100-01-01T00:00:00Z",
+    from: params.from || "0001-01-01T00:00:00Z",
+    to: params.to || "9999-12-31T23:59:59.999Z",
     lod: params.lod || "moment",
     bins: Number(params.bins || 128),
     limit: Number(params.limit || 2048),
@@ -168,7 +168,7 @@
       };
     }
     if (path === "/api/nodes") {
-      const ids = String(params.ids || "").split(",").map(id => id.trim()).filter(Boolean);
+      const ids = KMP_LOOM.parseRefList(params.ids);
       return callTool("kmp_view_read_nodes", {
         about: params.about || await about(), refs: ids,
         ...(params.expect_snapshot ? { expect_snapshot: params.expect_snapshot } : {}),

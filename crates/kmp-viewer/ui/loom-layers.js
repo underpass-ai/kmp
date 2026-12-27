@@ -32,8 +32,7 @@ KMP_APP.layers = (() => {
     if (!ranges.length) return { full: null, bins: [] };
     const t0 = Math.min(...ranges.map((range) => range.t0));
     const t1 = Math.max(...ranges.map((range) => range.t1));
-    const pad = Math.max(1, (t1 - t0) * 0.02);
-    const full = { t0: t0 - pad, t1: t1 + pad };
+    const full = KMP_LOOM.paddedExtent({ t0, t1 });
     // A single full-window projection replaces the navigator with the same
     // bounded bins in applyProjection. Only a deferred frame, or additional
     // abouts whose bins must be combined, needs this separate overview read.
@@ -111,6 +110,7 @@ KMP_APP.layers = (() => {
     KMP_APP.viewport.updateAxisLens();
     KMP_APP.panels.renderRail();
     KMP_APP.panels.renderStats();
+    KMP_APP.panels.refreshSearch();
     KMP_APP.scene.requestDraw();
   }
   function invalidate() {

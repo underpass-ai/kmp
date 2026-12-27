@@ -16,7 +16,7 @@ use kmp_domain::{
 use crate::http::{HttpRequest, HttpResponse};
 use crate::query_params::{
     axis_param, budget_param, depth_param, dimension_selection, max_edges_param, numeric_param,
-    optional_numeric_param,
+    optional_numeric_param, ref_list_param,
 };
 use crate::{MemoryViewerServer, view, views};
 
@@ -38,8 +38,8 @@ macro_rules! param_or_refuse {
 const VIEWER_ROLE: &str = "viewer";
 
 const MAX_BATCH_IDS: usize = 64;
-const DEFAULT_VISUAL_FROM: &str = "1900-01-01T00:00:00Z";
-const DEFAULT_VISUAL_TO: &str = "2100-01-01T00:00:00Z";
+const DEFAULT_VISUAL_FROM: &str = "0001-01-01T00:00:00Z";
+const DEFAULT_VISUAL_TO: &str = "9999-12-31T23:59:59.999Z";
 
 pub(crate) const INDEX_HTML: &str = include_str!(concat!(env!("OUT_DIR"), "/index.html"));
 
@@ -157,14 +157,9 @@ where
         let Some(about) = request.param("about") else {
             return HttpResponse::error(400, "missing required parameter `about`");
         };
-        let Some(ids) = request.param("ids") else {
+        let Some(ids) = ref_list_param(request, "ids") else {
             return HttpResponse::error(400, "missing required parameter `ids`");
         };
-        let ids: Vec<&str> = ids
-            .split(',')
-            .map(str::trim)
-            .filter(|id| !id.is_empty())
-            .collect();
         if ids.is_empty() {
             return HttpResponse::error(400, "parameter `ids` holds no ids");
         }
@@ -182,7 +177,7 @@ where
         let query = MemoryNodesRequest {
             expect_snapshot,
             about: about.to_string(),
-            refs: ids.into_iter().map(str::to_string).collect(),
+            refs: ids,
             max_edges: param_or_refuse!(max_edges_param(request)),
         };
         match self.service.read_nodes(query).await {

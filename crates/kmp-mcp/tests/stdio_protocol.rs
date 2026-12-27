@@ -740,7 +740,9 @@ async fn view_open_and_get_state_hand_over_the_session_capability_link() {
         }),
     )
     .await;
-    assert_eq!(opened["result"]["structuredContent"]["url"], VIEWER_URL);
+    // The link shows the view that was opened, not the default one.
+    let link = format!("{VIEWER_URL}&view=capability-handoff-293");
+    assert_eq!(opened["result"]["structuredContent"]["url"], link);
     assert_eq!(
         opened["result"]["structuredContent"]["viewer_available"],
         true
@@ -749,7 +751,7 @@ async fn view_open_and_get_state_hand_over_the_session_capability_link() {
         opened["result"]["content"][0]["text"]
             .as_str()
             .expect("model-visible receipt")
-            .contains(VIEWER_URL),
+            .contains(&link),
         "the agent must be able to hand the link to the user"
     );
 
@@ -766,12 +768,12 @@ async fn view_open_and_get_state_hand_over_the_session_capability_link() {
         }),
     )
     .await;
-    assert_eq!(state["result"]["structuredContent"]["url"], VIEWER_URL);
+    assert_eq!(state["result"]["structuredContent"]["url"], link);
     assert!(
         state["result"]["content"][0]["text"]
             .as_str()
             .expect("model-visible receipt")
-            .contains(VIEWER_URL)
+            .contains(&link)
     );
 }
 

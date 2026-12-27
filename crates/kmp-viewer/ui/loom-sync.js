@@ -13,7 +13,9 @@ KMP_APP.sync = (() => {
   const { model, view, sync, tracePick } = KMP_APP.state;
   const api = (...args) => KMP_APP.api.call(...args);
 
-  const VIEW_ID = "default";
+  /* Which view this page shows: the one its link names, or the default one. */
+  const VIEW_ID =
+    new URLSearchParams(globalThis.location?.search || "").get("view") || "default";
   let frameGeneration = 0;
 
   async function viewOpen() {
@@ -107,6 +109,7 @@ KMP_APP.sync = (() => {
     sync.humanPending = false;
     sync.reportGeneration = (sync.reportGeneration || 0) + 1;
     sync.applying = true;
+    let typedMeanwhile = false;
     try {
       // The labels the snapshot carries are the kernel's filter; they are
       // adopted before any projection is asked for, and a change reloads.
@@ -234,13 +237,21 @@ KMP_APP.sync = (() => {
       view.selectedRef = null;
       KMP_APP.panels.renderDetailEmpty();
       if (state.selection) {
-        if (await KMP_APP.selection.selectEntry(state.selection)) {
-          KMP_APP.viewport.centerOn(state.selection);
-        }
+        // The snapshot also carries a selection made before this move. It
+        // stays in the panel; it does not take the window back from the
+        // place this move framed.
+        const elsewhere = refs.length > 0 && framed && !refs.includes(state.selection);
+        const keepWindow = Boolean(explicitRange || elsewhere);
+        const selected = await KMP_APP.selection.selectEntry(state.selection, { keepWindow });
+        if (selected && !keepWindow) KMP_APP.viewport.centerOn(state.selection);
       }
+      // The search box was left to the person if they were typing in it, and
+      // no report could leave while this move was being applied.
+      typedMeanwhile = KMP_APP.panels.searchText() !== facets.search.trim();
     } finally {
       sync.applying = false;
     }
+    if (typedMeanwhile) reportView();
   }
 
   /* Whether a failed batch means the store moved under the focus rather than
@@ -258,7 +269,7 @@ KMP_APP.sync = (() => {
     for (let offset = 0; offset < selected.length; offset += 64) {
       if (remainingEdges < 1) throw new Error("The focus coordinates exceed the read budget; select fewer memories.");
       const batch = await api("/api/nodes", {
-        about, ids: selected.slice(offset, offset + 64).join(","), max_edges: remainingEdges,
+        about, ids: KMP_LOOM.refListQuery(selected.slice(offset, offset + 64)), max_edges: remainingEdges,
         ...(snapshot ? { expect_snapshot: snapshot } : {}),
       });
       if (generation !== frameGeneration || about !== model.about || clock !== view.clock) return null;
@@ -352,14 +363,16 @@ KMP_APP.sync = (() => {
       if (labels) params.set("labels", labels);
       const search = KMP_APP.panels.searchText();
       if (search) params.set("search", search);
-      if (tracePick.from && tracePick.to) {
+      if (view.trace && tracePick.from && tracePick.to) {
         params.set("trace_from", tracePick.from);
         params.set("trace_to", tracePick.to);
       }
       const clearingPaths = sync.clearPaths === true;
       if (clearingPaths) params.set("clear_paths", "1");
       const signature = params.toString();
-      if (signature === sync.lastReport) {
+      // An echo is the same place said twice in a row. Once anything else has
+      // moved the view, the same place is news again: the person went back.
+      if (signature === sync.lastReport && sync.revision === sync.lastReportRevision) {
         sync.humanPending = false;
         return;
       }
@@ -375,6 +388,7 @@ KMP_APP.sync = (() => {
         }
         if (reportGeneration !== sync.reportGeneration) return;
         sync.lastReport = signature;
+        sync.lastReportRevision = state.view_revision;
         if (state.view_revision >= sync.revision) {
           sync.revision = state.view_revision;
           KMP_APP.panels.renderProvenance(state);

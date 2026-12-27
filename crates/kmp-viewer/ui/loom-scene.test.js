@@ -238,7 +238,7 @@ test("a late additional-about read cannot replace a newer window or removed laye
   app.scene = { requestDraw: () => draws++ };
   app.data = { refreshEntries() {} };
   app.viewport = { updateAxisLens() {} };
-  app.panels = { renderRail() {}, renderStats() {} };
+  app.panels = { renderRail() {}, renderStats() {}, refreshSearch() {} };
   Object.assign(app.state.model, { about: "a", currentLod: "moment" });
   Object.assign(app.state.view, {
     layerAbouts: ["b"],
@@ -469,4 +469,36 @@ test("plane axis labels follow the visible window under both scales (#821)", () 
       .map((label) => label.element.textContent);
   assert.deepEqual(plain(read("elapsed")), ["11 Sep 14:50 UTC", "15:03", "15:16", "15:30"]);
   assert.deepEqual(plain(read("event_density")), ["11 Sep 14:52:00 UTC", "14:55:30", "15:05:00", "15:21:15"]);
+});
+
+/* One palette: whatever a kind or a relation wears in the legend and the
+   navigator it wears on the scene, because both ask the same function, and
+   that function knows every kind a writer may choose a colour of its own for. */
+test("the scene draws kinds and relations in the colours the legends show", () => {
+  const css = fs.readFileSync(path.join(__dirname, "loom.css"), "utf8");
+  for (const theme of ["dark", "light"]) {
+    const root = { dataset: { theme } };
+    const { KMP_APP: app } = modules(["loom-core.js", "loom-theme.js"], {
+      KMP_APP: { dom: { $: () => ({}) }, scene: {}, panels: {} },
+      document: { documentElement: root },
+      getComputedStyle: () => ({ getPropertyValue: (name) => `${root.dataset.theme} ${name}` }),
+    });
+    assert.equal(app.theme.kindColor("derived_value"), `${theme} --kind-derived`);
+    assert.equal(app.theme.kindColor("feedback"), `${theme} --kind-feedback`);
+    assert.equal(app.theme.kindColor("turn"), `${theme} --kind-overflow`);
+    assert.equal(app.theme.relationColor({ rel: "supersedes", class: "evidential" }), `${theme} --text-muted`);
+    root.dataset.theme = "other";
+    assert.equal(app.theme.kindColor("feedback"), "other --kind-feedback", "a host may switch the theme itself");
+  }
+  assert.equal(css.match(/--kind-derived:/g).length, 2, "both themes give it a value");
+  const scene = fs.readFileSync(path.join(__dirname, "loom-three.js"), "utf8");
+  assert.doesNotMatch(scene, /"#[0-9a-f]{6}"/i, "the WebGL adapter keeps no palette of its own");
+});
+
+test("a group on the scene names its label, not the label's identifier", () => {
+  const { KMP_APP: app } = modules(["loom-core.js", "loom-scene-model.js"]);
+  const layout = app.sceneModel.layout([{ about: "about:a", lod: "atlas", projection: { bins: [{
+    dimension: "topic", scope_id: "label:v1:about%3Aa:topic:cache", total: 3,
+    from: new Date(start).toISOString(), to: new Date(start + 3600000).toISOString() }] } }], state, ratio);
+  assert.equal(layout.nodes[0].entry.text, "topic=cache · 3 label placements");
 });

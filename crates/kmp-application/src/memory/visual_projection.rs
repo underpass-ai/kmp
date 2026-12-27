@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use kmp_domain::{
     BundleRelationship, DECLARED_FROM_RELATE_METHOD, DimensionSelection, KmpBundle,
     MemoryRelationType, RelationSemanticClass, TemporalAxis, TemporalCoordinate, TemporalCursor,
-    TemporalDirection, TemporalWindow,
+    TemporalDirection, TemporalInterval, TemporalWindow,
 };
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -40,14 +40,28 @@ pub struct VisualProjectionQuery {
 }
 
 impl VisualProjectionQuery {
+    /// The kernel read behind the projection. An instant on a recorded clock
+    /// is in the range or it is not, so a read as of the range's end holds
+    /// every candidate. Validity is an interval: as of the range's end, what
+    /// held during the range and has since ended is gone, so that clock is
+    /// read over the range itself and holds whatever overlaps it, as
+    /// `kmp_time` does over the same period.
     pub fn temporal_query(&self) -> Result<TemporalMemoryQuery, ApplicationError> {
+        let (direction, cursor, interval) = if self.axis == TemporalAxis::Validity {
+            let range = TemporalInterval::new(Some(self.from.clone()), Some(self.to.clone()))
+                .map_err(|error| ApplicationError::Validation(error.to_string()))?;
+            (TemporalDirection::Rewind, None, Some(range))
+        } else {
+            let end = TemporalCursor::time(self.to.clone())?;
+            (TemporalDirection::Goto, Some(end), None)
+        };
         Ok(TemporalMemoryQuery {
             entry_selection: None,
             about: self.about.clone(),
-            direction: TemporalDirection::Goto,
+            direction,
             axis: self.axis,
-            cursor: Some(TemporalCursor::time(self.to.clone())?),
-            interval: None,
+            cursor,
+            interval,
             dimensions: self.dimensions.clone(),
             window: TemporalWindow::new(0, 0),
             limit_entries: Some(MAX_VISUAL_SOURCE_ENTRIES),
@@ -177,6 +191,7 @@ pub struct VisualProjectionPage {
 /// projection reads at most [`MAX_VISUAL_SOURCE_ENTRIES`] entries, the newest
 /// up to the range's end; these say how many there were and where the oldest
 /// stands, so a renderer can offer the whole extent and say what it left out.
+/// On the validity clock both count what overlaps the range.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct VisualSource {
     /// Entries on this clock, up to the range's end, that the selection
@@ -287,7 +302,14 @@ pub fn build_visual_projection(
                 .iter()
                 .filter_map(|coordinate| {
                     let value = axis_time(coordinate, query.axis)?;
-                    Some((timestamp_nanos(value)?, value.to_string()))
+                    let position = timestamp_nanos(value)?;
+                    // The validity read returns intervals that overlap the
+                    // range. One that began earlier, or whose beginning is
+                    // not known, stands where the range starts: it held then.
+                    if query.axis == TemporalAxis::Validity && !(from..to).contains(&position) {
+                        return Some((from, query.from.clone()));
+                    }
+                    Some((position, value.to_string()))
                 })
                 .min_by_key(|(position, _)| *position)?;
             if position < from || position >= to {
@@ -1007,6 +1029,117 @@ mod tests {
             earliest_entry_position(&first, TemporalAxis::Occurred).as_deref(),
             Some("2026-01-01T00:00:00Z")
         );
+    }
+
+    /// Validity is an interval: a window shows what held during any part of
+    /// it, also what ended before the window did.
+    #[test]
+    fn the_validity_clock_shows_every_interval_that_overlaps_the_range() {
+        let node =
+            |id: &str| BundleNode::new(id, "memory", id, id, "ACTIVE", vec![], BTreeMap::new());
+        let edge = |id: &str, from: Option<&str>, until: Option<&str>| {
+            let mut explanation = RelationExplanation::new(RelationSemanticClass::Structural)
+                .with_dimension("lane")
+                .with_scope_id("scope");
+            if let Some(value) = from {
+                explanation = explanation.with_valid_from(value);
+            }
+            if let Some(value) = until {
+                explanation = explanation.with_valid_until(value);
+            }
+            BundleRelationship::new("scope", id, "contains_entry", explanation)
+        };
+        let intervals = [
+            (
+                "ended-inside",
+                Some("2026-08-05T00:00:00Z"),
+                Some("2026-08-20T00:00:00Z"),
+            ),
+            (
+                "began-before",
+                Some("2026-07-01T00:00:00Z"),
+                Some("2026-08-10T00:00:00Z"),
+            ),
+            ("still-open", Some("2026-07-15T00:00:00Z"), None),
+            ("end-only", None, Some("2026-08-15T00:00:00Z")),
+            (
+                "ended-before",
+                Some("2026-06-01T00:00:00Z"),
+                Some("2026-08-01T00:00:00Z"),
+            ),
+            ("begins-after", Some("2026-09-01T00:00:00Z"), None),
+        ];
+        let mut nodes = vec![node("scope")];
+        nodes.extend(intervals.iter().map(|(id, _, _)| node(id)));
+        let edges = intervals
+            .iter()
+            .map(|(id, from, until)| edge(id, *from, *until))
+            .collect();
+        let bundle = KmpBundle::new(
+            CaseId::new("about").expect("about"),
+            Role::new("memory").expect("role"),
+            node("about"),
+            nodes,
+            edges,
+            vec![],
+            BundleMetadata::initial("visual-test"),
+        )
+        .expect("bundle");
+        let query = VisualProjectionQuery {
+            about: "about".to_string(),
+            from: "2026-08-01T00:00:00Z".to_string(),
+            to: "2026-09-01T00:00:00Z".to_string(),
+            axis: TemporalAxis::Validity,
+            dimensions: DimensionSelection::all(),
+            level_of_detail: VisualLevelOfDetail::Moment,
+            bin_count: 31,
+            page_entries: 20,
+            cursor: None,
+            depth: 1,
+        };
+        let read = query.temporal_query().expect("a read over the range");
+        let request = TemporalTraversalRequest::new(read.direction, read.cursor)
+            .with_axis(read.axis)
+            .with_interval(read.interval.expect("validity reads an interval"))
+            .with_limit_entries(read.limit_entries.expect("bounded"))
+            .expect("limit");
+        let traversal = TemporalMemoryTraversal::traverse(&bundle, &request).expect("traversal");
+        let result = build_visual_projection(
+            &query,
+            TemporalMemoryResult {
+                traversal,
+                source_bundle: bundle,
+                include: TemporalIncludeOptions::default(),
+            },
+            vec![],
+        )
+        .expect("projection");
+
+        let refs: Vec<_> = result.entries.iter().map(|e| e.ref_id.as_str()).collect();
+        assert_eq!(
+            refs,
+            ["began-before", "still-open", "ended-inside", "end-only"],
+            "in the order they come to hold inside the range"
+        );
+        assert_eq!((result.page.total, result.source.total), (4, 4));
+        assert_eq!(
+            result.bins[0].total, 2,
+            "what already held stands where the range starts"
+        );
+        assert_eq!(
+            result.entries[0].coordinates[0].valid_from.as_deref(),
+            Some("2026-07-01T00:00:00Z"),
+            "and keeps the start it was recorded with"
+        );
+
+        let backwards = VisualProjectionQuery {
+            to: query.from.clone(),
+            ..query
+        };
+        assert!(matches!(
+            backwards.temporal_query(),
+            Err(ApplicationError::Validation(_))
+        ));
     }
 
     #[test]

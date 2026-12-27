@@ -23,6 +23,7 @@ mod routes;
 mod static_asset;
 mod time_format;
 pub mod view;
+mod view_link;
 pub mod views;
 
 use std::io;
@@ -50,6 +51,7 @@ pub use crate::view::application::dto::{
 pub use crate::view::application::mappers::{logical_digest, view_state_dto};
 pub use crate::view::domain::{Clock, DEFAULT_VIEW_ID, SemanticZoom, ViewError, ViewState};
 pub use mcp_app::mcp_app_html;
+pub use view_link::view_link;
 
 /// Environment variable that, when set on an embedded MCP session, mounts the
 /// viewer on that address (e.g. `127.0.0.1:7317`).
@@ -230,7 +232,8 @@ where
 
     /// Turns the bound loopback URL into the one-session invitation a human
     /// can open. The first request exchanges this capability for an HttpOnly
-    /// session cookie and redirects to the clean URL.
+    /// session cookie and redirects to the clean URL, which keeps nothing of
+    /// the invitation but the view it named (see [`view_link`]).
     pub fn capability_url(&self, base_url: &str) -> String {
         let separator = if base_url.contains('?') { '&' } else { '?' };
         format!("{base_url}{separator}k={}", self.capability.token)
@@ -341,7 +344,8 @@ where
                 .param("k")
                 .is_some_and(|token| self.capability.matches(token))
         {
-            let response = HttpResponse::redirect("/")
+            let view = request.param(view_link::VIEW_PARAM).unwrap_or_default();
+            let response = HttpResponse::redirect(view_link("/", view))
                 .with_header("Set-Cookie", self.capability.cookie_header(port));
             return if request.method == "HEAD" {
                 response.without_body()

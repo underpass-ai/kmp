@@ -42,7 +42,7 @@ KMP_APP.dom = (() => {
     return node;
   }
 
-  const fmtMs = (ms) => new Date(ms).toISOString().slice(5, 16).replace("T", " ");
+  const fmtMs = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ");
   const fmtMsFull = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 
   return { $, showError, setNotice, notice, el, fmtMs, fmtMsFull };
@@ -53,6 +53,7 @@ KMP_APP.panels = (() => {
   const { $, el, fmtMs, fmtMsFull } = KMP_APP.dom;
   const kindColor = (kind) => KMP_APP.scene.kindColor(kind);
   const classColor = (cls) => KMP_APP.scene.classColor(cls);
+  const relationColor = (relation) => KMP_APP.scene.relationColor(relation);
 
   /* A list row that acts like a button acts like one for the keyboard too.
      These rows are <li> so the list keeps its structure for a reader; this
@@ -128,13 +129,13 @@ KMP_APP.panels = (() => {
         count: model.supersessions.length,
         label: "superseded — history, still true then",
         swatch: "superseded dotted",
-        color: KMP_APP.scene.palette().textMuted,
+        color: relationColor({ rel: "supersedes" }),
       },
       {
         count: model.contradictions.length,
         label: "contradicts — both cannot hold now",
         swatch: "contradiction dashed",
-        color: KMP_APP.scene.palette().danger,
+        color: relationColor({ rel: "contradicts" }),
       },
     ];
     for (const relation of specialRelations) {
@@ -164,7 +165,13 @@ KMP_APP.panels = (() => {
     for (const selector of selectors) {
       const chip = el("li", "label-chip");
       chip.append(el("span", "chip-key", selector.key), el("span", "chip-op", selector.op));
-      if (selector.values.length) chip.append(el("span", "chip-values mono", selector.values.join(" | ")));
+      if (selector.values.length) {
+        // The kernel filters by the label's own identifier; a person reads
+        // its value, and can still see the identifier by pointing at it.
+        const values = el("span", "chip-values mono", selector.values.map(KMP_LOOM.labelValue).join(" | "));
+        values.title = selector.values.join(" | ");
+        chip.append(values);
+      }
       const remove = el("button", "chip-remove", "×");
       remove.title = "take this filter off";
       remove.addEventListener("click", () => {
@@ -183,10 +190,17 @@ KMP_APP.panels = (() => {
     $("s-entries").textContent = String(model.total);
     $("s-lanes").textContent = String((model.projection?.labels || []).length);
     KMP_APP.evidence?.renderPicker();
+    const relations = [...model.edges, ...model.supersessions, ...model.contradictions];
+    const classes = view.relationClasses;
+    const drawable = classes ? relations.filter((edge) => classes.includes(edge.class)) : relations;
     $("s-relations").textContent =
-      model.currentLod === "moment"
-        ? String(model.edges.length + model.supersessions.length + model.contradictions.length)
-        : "—";
+      model.currentLod !== "moment"
+        ? "—"
+        : drawable.length === relations.length
+          ? String(relations.length)
+          : `${drawable.length}/${relations.length}`;
+    $("s-relations").title =
+      classes ? `This shared view draws only these relations: ${classes.join(", ")}` : "";
     const clocked = model.entries.filter((m) => KMP_LOOM.strictMs(m, view.clock) !== null).length;
     $("s-clocked").textContent =
       model.currentLod === "moment" ? `${clocked}/${model.total}` : `—/${model.total}`;
@@ -359,6 +373,14 @@ KMP_APP.panels = (() => {
     $("d-detail").textContent =
       (inspect.detail && inspect.detail.detail) || "(no detail recorded)";
 
+    const placed = KMP_LOOM.strictMs(m, view.clock) !== null;
+    $("d-unplaced").hidden = placed;
+    $("d-unplaced").textContent = placed
+      ? ""
+      : m.coords.length
+        ? `Not in the scene: this memory has no ${view.clock} time.`
+        : "Not in the scene: this record supports or groups memories and has no place in time.";
+
     const coords = $("d-coords");
     coords.textContent = "";
     for (const c of m.coords) {
@@ -383,20 +405,27 @@ KMP_APP.panels = (() => {
       list.append(el("li", "muted", "none"));
       return;
     }
-    const link = (id) =>
-      activateOn(el("a", "rel-target mono", id), async () => {
-        if (await KMP_APP.selection.selectEntry(id)) {
-          KMP_APP.viewport.centerOn(id);
-        }
+    const link = (id, inTime) => {
+      const node = el("a", `rel-target mono${inTime ? "" : " rel-record"}`, id);
+      if (!inTime) node.title = "Shows this record here; it has no place in time";
+      return activateOn(node, async () => {
+        if (await KMP_APP.selection.selectEntry(id)) KMP_APP.viewport.centerOn(id);
       });
+    };
+    // The about anchors its memories, evidence and labels, and a label
+    // contains memories; none of them, nor evidence, stands at an instant.
+    const inTime = (id, { rel }) =>
+      !id.startsWith("evidence:") &&
+      rel !== "has_dimension" &&
+      !(counterpart === "source" && ["records", "contains_entry", "has_evidence"].includes(rel));
     for (const relation of relations) {
       const item = el("li");
       const head = el("div", "rel-head");
       const dash = el("span", "legend-dash");
-      dash.style.borderTopColor = classColor(relation.class);
+      dash.style.borderTopColor = relationColor(relation);
       head.append(dash, el("span", "rel-type", relation.rel), el("span", "pill pill-muted", relation.class));
       if (relation.confidence) head.append(el("span", "pill pill-muted", relation.confidence));
-      head.append(link(relation[counterpart]));
+      head.append(link(relation[counterpart], inTime(relation[counterpart], relation)));
       item.append(head);
       if (relation.why) item.append(el("p", "rel-why", relation.why));
       if (relation.evidence) item.append(el("p", "rel-evidence", `evidence: ${relation.evidence}`));
@@ -435,7 +464,7 @@ KMP_APP.panels = (() => {
       const item = el("li");
       const head = el("div", "rel-head");
       const dash = el("span", "legend-dash");
-      dash.style.borderTopColor = classColor(edge.class);
+      dash.style.borderTopColor = relationColor(edge);
       if (edge.hop) head.append(el("span", "mono muted", `#${edge.hop}`));
       head.append(dash, el("span", "rel-type", edge.rel), el("span", "pill pill-muted", edge.class));
       head.append(el("span", "mono muted", `${edge.source} → ${edge.target}`));
@@ -453,12 +482,22 @@ KMP_APP.panels = (() => {
   /* ---------------- search ---------------- */
 
   let searchTimer = null;
+  let shownResults = "";
+
+  /* What the person searched: read again and told to the agent. */
   function runSearch() {
     clearTimeout(searchTimer);
     searchTimer = null;
+    refreshSearch();
+    KMP_APP.sync.reportView();
+  }
+
+  /* The same question asked of the memories now loaded. Every projection
+     that lands calls this, so the hits and the emphasis on the scene never
+     belong to an earlier window. It reports nothing: nobody searched. */
+  function refreshSearch() {
     const raw = $("search").value;
     const results = $("search-results");
-    results.textContent = "";
     view.searchHits = new Set();
     const query = KMP_LOOM.parseQuery(raw);
     if (!query.empty && raw.trim().length >= 2) {
@@ -471,6 +510,15 @@ KMP_APP.panels = (() => {
         };
         if (KMP_LOOM.matchesQuery(query, fields)) view.searchHits.add(m.ref);
       }
+    }
+    KMP_APP.scene.requestDraw();
+    // The same answer keeps its rows, and with them the keyboard's place.
+    const searched = !query.empty && raw.trim().length >= 2;
+    const answer = searched ? JSON.stringify([[...view.searchHits], searchMissText()]) : "";
+    if (answer === shownResults) return;
+    shownResults = answer;
+    results.textContent = "";
+    if (searched) {
       /* A search that matches nothing is a result too, and it says what
          it looked at: the memories this window has loaded, never the whole
          store. Grouped levels load none. */
@@ -489,8 +537,6 @@ KMP_APP.panels = (() => {
         results.append(item);
       }
     }
-    KMP_APP.scene.requestDraw();
-    KMP_APP.sync.reportView();
   }
 
   function searchMissText() {
@@ -517,10 +563,14 @@ KMP_APP.panels = (() => {
   }
 
   /* The search box as an operation, so the sync use case never touches an
-     element: setting re-runs the search, reading reports what is typed. */
+     element: setting re-runs the search, reading reports what is typed. A
+     box the person is typing in is theirs; false says it was left alone. */
   function setSearch(text) {
-    $("search").value = text;
+    const box = $("search");
+    const typing = document.activeElement === box && (searchTimer !== null || box.value.trim() !== "");
+    if (!typing) box.value = text;
     runSearch();
+    return !typing;
   }
 
   function searchText() {
@@ -591,6 +641,7 @@ KMP_APP.panels = (() => {
       $("trace-box").hidden = true;
       $("d-clear-trace").hidden = true;
       KMP_APP.scene.requestDraw();
+      KMP_APP.sync.reportView();
     });
 
     $("search").addEventListener("input", () => {
@@ -605,11 +656,8 @@ KMP_APP.panels = (() => {
         return;
       }
       if (event.key === "Escape") {
-        clearTimeout(searchTimer); searchTimer = null;
         $("search").value = "";
-        view.searchHits = new Set();
-        $("search-results").textContent = "";
-        KMP_APP.scene.requestDraw();
+        runSearch();
         $("search").blur();
       }
     });
@@ -636,6 +684,7 @@ KMP_APP.panels = (() => {
     renderTrace,
     renderProvenance,
     runSearch,
+    refreshSearch,
     wire,
   };
 })();

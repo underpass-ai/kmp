@@ -13,17 +13,18 @@ KMP_APP.theme = (() => {
       choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     $("btn-theme").textContent = choice[0].toUpperCase() + choice.slice(1);
-    paletteCache = null;
-
     KMP_APP.panels.renderPulseLegend();
     requestDraw();
   }
 
   function palette() {
-    if (!paletteCache) {
+    // A host can switch the theme on the document itself, past applyTheme.
+    const theme = document.documentElement.dataset.theme;
+    if (paletteCache?.theme !== theme) {
       const style = getComputedStyle(document.documentElement);
       const read = (name) => style.getPropertyValue(name).trim();
       paletteCache = {
+        theme,
         surface: read("--surface-1"),
         surface2: read("--surface-2"),
         text: read("--text-primary"),
@@ -48,6 +49,12 @@ KMP_APP.theme = (() => {
           preference: read("--kind-preference"),
           feedback: read("--kind-feedback"),
           memory_dimension: read("--kind-dimension"),
+          derived_value: read("--kind-derived"),
+        },
+        path: {
+          declared: read("--path-declared"),
+          proposed: read("--path-proposed"),
+          avoided: read("--path-avoided"),
         },
         cls: {
           causal: read("--class-causal"),
@@ -64,6 +71,10 @@ KMP_APP.theme = (() => {
 
   const kindColor = (kind) => KMP_LOOM.own(palette().kind, kind) || palette().overflow;
   const classColor = (cls) => KMP_LOOM.own(palette().cls, cls) || palette().cls.structural;
+  /* Two relations read by what they do to a memory, not by their class. */
+  const relationColor = ({ rel, class: cls }) =>
+    rel === "supersedes" ? palette().textMuted : rel === "contradicts" ? palette().danger : classColor(cls);
+  const pathColor = (kind) => KMP_LOOM.own(palette().path, kind) || palette().path.declared;
   const pulseColors = (p = palette()) => [
     p.accent,
     p.cls.causal,
@@ -80,5 +91,5 @@ KMP_APP.theme = (() => {
     });
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
   }
-  return {applyTheme, palette, kindColor, classColor, pulseColors, wire};
+  return {applyTheme, palette, kindColor, classColor, relationColor, pathColor, pulseColors, wire};
 })();

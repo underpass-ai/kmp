@@ -12,22 +12,30 @@ KMP_APP.selection = (() => {
   const api = (...args) => KMP_APP.api.call(...args);
   const showError = (message) => KMP_APP.dom.showError(message);
 
-  /* A coarse projection has no entry bodies, so a ref an agent names cannot
-     be resolved from model.byRef yet. Inspecting it gives us its real
-     clocks; move to a Moment-sized window around that clock, then ask the
-     projection for the entry rather than pretending the selection was
-     honoured. */
-  async function revealEntryAtMoment(ref) {
-    const inspect = await api("/api/node", { about: model.about, id: ref, raw: "1" });
+  /* The selection made last wins. Each one reads the kernel, some move the
+     window first, and an answer that arrives after a newer choice is late. */
+  let selectionTurn = 0;
+
+  async function readRecord(ref, about) {
+    const inspect = await api("/api/node", { about, id: ref, raw: "1" });
     const entry = KMP_LOOM.entryModel({
       ref_id: inspect.node.id,
       kind: inspect.node.kind,
       text: inspect.node.summary || inspect.node.title || "",
       coordinates: inspect.raw_coordinates || [],
     });
+    return { inspect, entry };
+  }
+
+  /* A coarse projection has no entry bodies, so a ref an agent names cannot
+     be resolved from model.byRef yet. Inspecting it gives us its real
+     clocks; move to a Moment-sized window around that clock, then ask the
+     projection for the entry rather than pretending the selection was
+     honoured. */
+  async function revealEntryAtMoment(ref, { inspect, entry }) {
     const instant = KMP_LOOM.strictMs(entry, view.clock);
     if (instant === null) {
-      throw new Error(`cannot reveal ${ref}: it carries no temporal coordinate`);
+      throw new Error(`cannot reveal ${ref}: it has no ${view.clock} time`);
     }
     const momentSpan = Math.max(1000, 8000 * Math.max(1, KMP_APP.scene.canvas().clientWidth));
     // The extent probe may predate this memory. Include its inspected clock
@@ -42,20 +50,35 @@ KMP_APP.selection = (() => {
     return inspect;
   }
 
-  async function selectEntry(ref) {
+  /* Selects a memory, or any other record a relation names: evidence, a
+     label, the about itself. Those have no place in time, and neither has a
+     memory without the selected clock: the panel shows the record and the
+     window stays where it is. `keepWindow` leaves it there for any record: a
+     move that named its own place keeps it, whatever is selected. */
+  async function selectEntry(ref, { keepWindow = false } = {}) {
+    const turn = ++selectionTurn;
+    const about = model.about;
+    const overtaken = () => turn !== selectionTurn || about !== model.about;
     try {
-      const revealed = model.byRef.has(ref) ? null : await revealEntryAtMoment(ref);
-      const m = model.byRef.get(ref);
-      if (!m) throw new Error(`cannot select ${ref}: the entry is not in this projection`);
-      const inspect = revealed || (await api("/api/node", { about: m.about || model.about, id: ref, raw: "1" }));
+      let m = model.byRef.get(ref);
+      const record = await readRecord(ref, m?.about || about);
+      if (overtaken()) return false;
+      if (!m) {
+        if (keepWindow || KMP_LOOM.strictMs(record.entry, view.clock) === null) m = record.entry;
+        else {
+          await revealEntryAtMoment(ref, record);
+          if (overtaken()) return false;
+          m = model.byRef.get(ref);
+        }
+      }
       view.selectedRef = ref;
       KMP_APP.scene.requestDraw();
       KMP_APP.sync.reportView();
       KMP_APP.panels.renderPrism(m);
-      KMP_APP.panels.renderDetail(inspect, m);
+      KMP_APP.panels.renderDetail(record.inspect, m);
       return true;
     } catch (error) {
-      showError(error.message);
+      if (!overtaken()) showError(error.message);
       return false;
     }
   }
@@ -80,7 +103,8 @@ KMP_APP.selection = (() => {
         const missingEndpoint = [tracePick.from, tracePick.to].find(
           (ref) => ref && !model.byRef.has(ref)
         );
-        if (missingEndpoint) await revealEntryAtMoment(missingEndpoint);
+        if (missingEndpoint)
+          await revealEntryAtMoment(missingEndpoint, await readRecord(missingEndpoint, model.about));
       }
       view.trace = {
         refs: new Set(trace.nodes.map((n) => n.id)),
@@ -97,5 +121,5 @@ KMP_APP.selection = (() => {
     }
   }
 
-  return { revealEntryAtMoment, selectEntry, runTrace };
+  return { selectEntry, runTrace };
 })();
