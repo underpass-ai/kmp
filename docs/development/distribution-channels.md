@@ -18,7 +18,7 @@ manifest below drifts from it (the `tagline sources` readiness check).
 | crates.io `kmp-mcp` | `crates/kmp-mcp/Cargo.toml`, `crates/kmp-mcp/README.md` (synchronized overview block) | `publish-distribution.yml` publish-crates; resume with `resume_crates` | same |
 | MCP Registry `io.github.underpass-ai/kmp` | `server.json`, `distribution/mcpb/manifest.json`, the crate README's `mcp-name` marker | `mcp-registry.yml` on the tag while `MCP_REGISTRY_PUBLISH` is armed | same |
 | MCPB (Claude Desktop and other MCPB hosts) | `distribution/mcpb/manifest.json`, the five release engines | `release.yml` mcpb, attached to the GitHub release | the release asset list |
-| GHCR image and Helm chart (enterprise topology) | `Dockerfile`, `distribution/charts/kmp/` | `publish-distribution.yml` | `helm pull`, `docker pull` |
+| GHCR image and Helm chart (enterprise topology) | `Dockerfile`, `distribution/charts/kmp/` | `publish-distribution.yml` | `helm pull oci://ghcr.io/underpass-ai/charts/kmp`, `docker pull` |
 
 `storefronts.yml` runs the check once a day and on request, and turns red when any channel lags the release.
 
@@ -36,6 +36,7 @@ manifest below drifts from it (the `tagline sources` readiness check).
 | [mcp.directory](https://mcp.directory/submit) | Submit form; reads the repository | Submitted on 2026-12-27, waiting for review. |
 | [LibHunt](https://www.libhunt.com/repo/submit) | Submit form; reads the repository | Listed on 2026-12-27. |
 | Community lists on GitHub | A pull request adding one line | [Table below](#community-lists). |
+| [Artifact Hub](https://artifacthub.io) | Reads the published Helm chart: `Chart.yaml`, its icon (`docs/assets/kmp-mark.svg`) and the chart's `README.md` | Not listed yet. A person signs in and adds the repository `oci://ghcr.io/underpass-ai/charts/kmp`; each release then appears on its own. |
 | ChatGPT apps | `chatgpt-app-submission.json` describes the app and its tools | Not submitted: that host cannot reach a stdio server. The file is kept in sync with the tagline. |
 
 ## Community lists
@@ -54,9 +55,15 @@ machine-written submissions.
 | Jenqyang/Awesome-AI-Agents | [Open](https://github.com/Jenqyang/Awesome-AI-Agents/pull/1328) |
 | yzfly/awesome-context-engineering | [Open](https://github.com/yzfly/awesome-context-engineering/pull/213) |
 | rohitg00/awesome-claude-code-toolkit | [Open](https://github.com/rohitg00/awesome-claude-code-toolkit/pull/1581) |
-| punkpeye/awesome-mcp-servers | To open once this repository's README links to the Glama listing, which the list requires. |
+| punkpeye/awesome-mcp-servers | [Open](https://github.com/punkpeye/awesome-mcp-servers/pull/15781). It requires the Glama link in this repository's README. |
+| tensorchord/Awesome-LLMOps | [Open](https://github.com/tensorchord/Awesome-LLMOps/pull/1599) |
+| InftyAI/Awesome-LLMOps | [Open](https://github.com/InftyAI/Awesome-LLMOps/pull/916) |
 | hesreallyhim/awesome-claude-code | Its web form only, filled in by a person. |
 | RoggeOhta/awesome-codex-cli | Asks for at least 10 stars. |
+| awesome-selfhosted | Refuses machine-written submissions, text included: a person writes and sends it. |
+| glincker/awesome-selfhosted-ai | Asks for at least 100 stars. |
+| vilaca/awesome-k8s-tools | Refuses experimental projects, and the server is one. |
+| CNCF Landscape | Asks for about 300 stars. |
 
 ## The blurb
 

@@ -4,11 +4,28 @@ description: Local-first agent memory that preserves what happened, when and why
 type: application
 version: 1.2.0
 appVersion: "1.2.0"
-home: https://github.com/underpass-ai/kmp
+home: https://underpassai.com/kmp/
+icon: https://raw.githubusercontent.com/underpass-ai/kmp/main/docs/assets/kmp-mark.svg
 sources:
   - https://github.com/underpass-ai/kmp
+maintainers:
+  - name: underpass-ai
+    url: https://github.com/underpass-ai
 keywords:
-  - agentic
-  - context
-  - graph
-  - rehydration
+  - agent-memory
+  - ai-agents
+  - mcp
+  - model-context-protocol
+  - knowledge-graph
+  - grpc
+  - neo4j
+annotations:
+  artifacthub.io/category: ai-machine-learning
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/links: |
+    - name: Deployment and operations
+      url: https://github.com/underpass-ai/kmp/blob/main/docs/enterprise/operations.md
+    - name: Security
+      url: https://github.com/underpass-ai/kmp/blob/main/docs/enterprise/security.md
+    - name: support
+      url: https://github.com/underpass-ai/kmp/issues

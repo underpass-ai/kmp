@@ -129,10 +129,13 @@ jobs:
         run: |
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             version="${GITHUB_REF_NAME#v}"
+            app_version="${version}"
           else
             version="0.1.0-main.${GITHUB_RUN_NUMBER}"
+            app_version="${GITHUB_SHA}"
           fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "app-version=${app_version}" >> "${GITHUB_OUTPUT}"
 
       - name: Prepare packaged chart
         shell: bash
@@ -144,7 +147,7 @@ jobs:
           helm package "dist/chart/${CHART_NAME}" --destination dist
         env:
           VERSION: ${{ steps.chart-version.outputs.version }}
-          APP_VERSION: ${{ github.sha }}
+          APP_VERSION: ${{ steps.chart-version.outputs.app-version }}
 
       - name: Log in to GitHub Container Registry for Helm
         shell: bash
