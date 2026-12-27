@@ -10,7 +10,7 @@ use serde_json::Value;
 use kmp_domain::ContextUpdatedEvent;
 
 use crate::commands::{UpdateContextChange, UpdateContextCommand};
-use crate::memory::{RELABEL_ENTITY_KIND, RELABEL_METHOD};
+use crate::memory::{REINSTATEMENT_ENTITY_KIND, RELABEL_ENTITY_KIND, RELABEL_METHOD};
 
 /// Derives the projection mutations for an already-accepted context event.
 ///
@@ -101,6 +101,12 @@ pub(crate) fn memory_projection_mutations(
             }
             RELABEL_ENTITY_KIND => {
                 mutations.extend(memory_relabel_mutations(change)?);
+            }
+            REINSTATEMENT_ENTITY_KIND => {
+                mutations.push(ProjectionMutation::UpdateNodeStatus {
+                    node_id: required_payload_string(&payload(change)?, "ref", change)?,
+                    status: "ACTIVE".to_string(),
+                });
             }
             _ => {}
         }

@@ -10,6 +10,25 @@ Detailed notes from the early release cycle remain available in the
 ## [Unreleased]
 
 ### Fixed
+- `kmp-mcp import <file>` brings a bundle in whole or not at all. Cut short, or
+  met by another session's write, it kept the events without what the reads are
+  made from: every read said nothing had ever been written and no later import
+  could repair it. A store left that way by an earlier version still holds
+  nothing readable: import the same bundle into a new data directory.
+- `kmp_relabel` in a project store publishes to `.kmp/memory.jsonl` like any
+  other write. The committed file stayed one event behind, and every write
+  after it was refused with `conflict` until `kmp-mcp export`.
+- Two sessions relabelling one memory at the same moment can no longer leave it
+  without labels, where no read by time finds it. The second one reads the
+  labels again, and is refused when its change would take off the last.
+- Writing a memory again by its `ref` under other labels takes it off the ones
+  it no longer carries. It stayed under them with the old clocks and the new
+  text, so a read placed before the update answered with a value nobody had
+  written yet.
+- Going back to an earlier decision works. When `supersedes` relations go round
+  in a ring — SQLite replaces Postgres, later Postgres replaces SQLite — the
+  last one declared is in force. Every memory in the ring counted as replaced,
+  and `kmp_ask` said `UNKNOWN` about a decision it held.
 - ChronoLoom, what the agent sees: the shared view follows every move of the
   person. Going back to where they were before an agent move, clearing a trace
   and clearing a search were not reported, so the agent read an old view and a
@@ -24,6 +43,9 @@ Detailed notes from the early release cycle remain available in the
   and memories dated after 2100 are no longer left out.
 - ChronoLoom: grouped views no longer lose their first group while you move, and
   a group names its label instead of an internal id. So does the filter chip.
+- ChronoLoom: when an agent moves the window to a date range while a memory is
+  selected, the page goes to that range. It answered "applied" and stayed on the
+  selected memory, which now remains open in the panel only.
 - ChronoLoom: search results follow the window when it changes, and an agent
   move no longer erases what you are typing in the search box.
 - ChronoLoom: dates carry their year.

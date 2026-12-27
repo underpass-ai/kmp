@@ -446,7 +446,15 @@ impl EmbeddedKernelMcpBackend {
                         .await
                 }
                 "kmp_inspect" => EmbeddedInspectTool::new(&service).call(arguments).await,
-                "kmp_relabel" => EmbeddedRelabelTool::new(&service).call(arguments).await,
+                "kmp_relabel" => {
+                    EmbeddedRelabelTool::new(
+                        &service,
+                        self.commit_native.as_ref(),
+                        self.kernel.store(),
+                    )
+                    .call(arguments)
+                    .await
+                }
                 "kmp_condense" => {
                     EmbeddedCondenseTool::new(
                         &service,

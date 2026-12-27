@@ -6,6 +6,7 @@ use prost_types::Timestamp;
 
 use super::relation_clock::present_of;
 use super::scalars::timestamp_from_sort_or_rfc3339;
+use super::supersession_order::SupersessionOrder;
 use super::temporal_admission::{LifecycleInstant, clock_instant};
 
 const SECONDS_PER_DAY: i64 = 86_400;
@@ -29,7 +30,7 @@ pub(super) struct MemoryLifecycle {
     /// stand-in for now.
     frontier: Option<(i64, i32)>,
     expired: BTreeMap<String, Option<Timestamp>>,
-    superseded: BTreeSet<String>,
+    supersession: SupersessionOrder,
     /// When each entry comes into force, from its `valid_from`.
     starts: BTreeMap<String, (i64, i32)>,
     /// Entries whose `valid_from` is still ahead of the instant this reads
@@ -49,12 +50,7 @@ impl MemoryLifecycle {
             .max();
         let starts = starts_of(bundle);
 
-        let superseded = bundle
-            .relationships()
-            .iter()
-            .filter(|relationship| relationship.relationship_type() == "supersedes")
-            .map(|relationship| relationship.target_node_id().to_string())
-            .collect();
+        let supersession = SupersessionOrder::read(bundle.relationships().iter());
 
         let expired = frontier
             .map(|frontier| {
@@ -80,7 +76,7 @@ impl MemoryLifecycle {
         Self {
             frontier,
             expired,
-            superseded,
+            supersession,
             starts,
             pending,
             at_an_instant: false,
@@ -149,17 +145,12 @@ impl MemoryLifecycle {
 
         // A replacement whose instant is unknown counts, as it does at the
         // frontier: an absent clock is a silence, not a claim of lateness.
-        let superseded = bundle
-            .relationships()
-            .iter()
-            .filter(|relationship| relationship.relationship_type() == "supersedes")
-            .filter(|relationship| {
+        let supersession =
+            SupersessionOrder::read(bundle.relationships().iter().filter(|relationship| {
                 instants_by_ref
                     .get(relationship.source_node_id())
                     .is_none_or(|when| already(*when))
-            })
-            .map(|relationship| relationship.target_node_id().to_string())
-            .collect();
+            }));
 
         let expired = bundle
             .relationships()
@@ -182,7 +173,7 @@ impl MemoryLifecycle {
         Self {
             frontier: Some(at),
             expired,
-            superseded,
+            supersession,
             starts,
             pending,
             at_an_instant: true,
@@ -227,11 +218,17 @@ impl MemoryLifecycle {
     }
 
     pub(super) fn superseded_refs(&self) -> &BTreeSet<String> {
-        &self.superseded
+        self.supersession.superseded()
+    }
+
+    /// Replaced once and brought back since: a relation still names each as
+    /// its target, and a proof must not list it as replaced.
+    pub(super) fn reinstated_refs(&self) -> &BTreeSet<String> {
+        self.supersession.reinstated()
     }
 
     pub(super) fn is_superseded(&self, memory_ref: &str) -> bool {
-        self.superseded.contains(memory_ref)
+        self.superseded_refs().contains(memory_ref)
     }
 
     /// The `proof.expired` list for the neighbourhood this response was built
@@ -612,6 +609,47 @@ mod tests {
             4,
             "recency is measured from the instant"
         );
+    }
+
+    /// A decision taken back is the current one, and a read placed before the
+    /// return still finds the one that stood then.
+    #[test]
+    fn a_decision_taken_back_is_current_from_the_day_it_returned() {
+        let declared = |replacer: &str, replaced: &str, at: &str| {
+            BundleRelationship::new(
+                replacer,
+                replaced,
+                "supersedes",
+                RelationExplanation::new(RelationSemanticClass::Evidential).with_observed_at(at),
+            )
+        };
+        let replaced = declared("claim:sqlite", "claim:postgres", "2026-02-01T00:00:00Z");
+        let returned = declared("claim:postgres", "claim:sqlite", "2026-03-01T00:00:00Z");
+        let entries = [
+            entry("claim:postgres", "2026-01-01T00:00:00Z", None),
+            entry("claim:sqlite", "2026-02-01T00:00:00Z", None),
+        ];
+        let ids = ["scope:timeline", "claim:postgres", "claim:sqlite"];
+        let now = MemoryLifecycle::read(&bundle(
+            [entries.to_vec(), vec![replaced.clone(), returned]].concat(),
+            &ids,
+        ));
+        assert!(now.stands("claim:postgres"));
+        assert!(now.is_superseded("claim:sqlite"));
+        assert!(now.reinstated_refs().contains("claim:postgres"));
+
+        // The recall drops relations declared after its instant.
+        let february = instant(Some("2026-02-15T00:00:00Z")).expect("instant");
+        let then = MemoryLifecycle::read_at(
+            &bundle([entries.to_vec(), vec![replaced]].concat(), &ids),
+            LifecycleInstant {
+                at: february,
+                inclusive: true,
+            },
+            TemporalAxis::Observed,
+        );
+        assert!(then.is_superseded("claim:postgres"));
+        assert!(then.stands("claim:sqlite"));
     }
 
     /// The exclusive end of a span: a validity ending exactly there has not

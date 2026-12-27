@@ -23,6 +23,7 @@ use super::ask_setup::AskSetup;
 use super::lexical_bridge::LexicalBridge;
 use super::open_reading::OpenReading;
 use super::scalars::ProtoMappingResult;
+use super::supersession_order::SupersessionOrder;
 use super::temporal_admission::TemporalAdmission;
 use super::wake_claim_evidence::WakeClaimEvidence;
 use super::wake_current_state::{SUPPORT_BOOKKEEPING, rendered_current_state};
@@ -298,7 +299,13 @@ pub fn wake_response_rendering(
                     .collect(),
                 None => relationships,
             };
-            let mut wake_proof = proof(path, evidence, withheld, MemoryConfidence::Medium);
+            let mut wake_proof = proof(
+                path,
+                evidence,
+                withheld,
+                MemoryConfidence::Medium,
+                lifecycle.reinstated_refs(),
+            );
             wake_proof.conflicts =
                 conflicts_from_relations(&wake_proof.path, lifecycle.superseded_refs());
             // The field has been in the contract since the proof shape
@@ -863,6 +870,7 @@ pub fn ask_response_from_result(
         } else {
             confidence
         },
+        &setup.reinstated_refs,
     );
     answer_proof.matched_terms = matched_terms;
     // A replacement can lie outside the retained answer path. Use lifecycle
@@ -1341,6 +1349,8 @@ pub fn temporal_response_from_result(
         page.has_more(),
     );
 
+    // A replacement taken back since is history on the path, not a state.
+    let supersession = SupersessionOrder::read(proof_bundle.relationships().iter());
     let mut temporal_proof = proof(
         relationships,
         evidence,
@@ -1350,8 +1360,10 @@ pub fn temporal_response_from_result(
         } else {
             MemoryConfidence::Medium
         },
+        supersession.reinstated(),
     );
-    temporal_proof.superseded = superseded_from_relations(&selected_relationships);
+    temporal_proof.superseded =
+        superseded_from_relations(&selected_relationships, supersession.reinstated());
     temporal_proof.expired = expired;
     if expiry_unassessed {
         temporal_proof.missing.push("expiry_boundary".to_string());
