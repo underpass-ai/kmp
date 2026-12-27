@@ -47,6 +47,7 @@ mod relabel_dispatch;
 pub(crate) mod rerank_outcome;
 mod rpc_dispatch;
 pub(crate) mod semantic_retrieval_outcome;
+mod stateless_request;
 pub(crate) mod store_config_entry;
 pub(crate) mod store_config_state;
 pub mod store_disclosure;

@@ -13,8 +13,15 @@ Detailed notes from the early release cycle remain available in the
 - The Helm chart carries a README, an icon and search keywords, so chart
   directories such as Artifact Hub can show what it is and that the server is
   experimental.
+- KMP speaks the current MCP revisions. `initialize` answers with the revision
+  the client asks for (`2024-11-05`, `2025-06-18` or `2025-11-25`) instead of
+  always the oldest, and a client of the stateless `2026-07-28` needs no
+  handshake: `server/discover` and per-request versions work over stdio.
 
 ### Fixed
+- The experimental HTTP gateway accepts the version header that clients send
+  after a handshake; it refused every value but `2026-07-28`. It also answers
+  `server/discover`, and names the versions it serves when it refuses one.
 - The published Helm chart names its version as `appVersion`; it used to show
   the commit hash.
 

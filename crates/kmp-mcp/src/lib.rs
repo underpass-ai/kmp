@@ -21,6 +21,7 @@ mod projection;
 mod serving;
 mod write;
 
+pub use contract::ProtocolVersion;
 pub use local_abouts::local_abouts;
 pub use serving::tool_error;
 pub use serving::{

@@ -1,7 +1,8 @@
 use axum::http::{HeaderMap, StatusCode};
+use kmp_mcp::ProtocolVersion;
 use serde_json::{Map, Value, json};
 
-pub const CURRENT_PROTOCOL_VERSION: &str = "2026-07-28";
+pub const CURRENT_PROTOCOL_VERSION: &str = ProtocolVersion::STATELESS.as_str();
 pub const PROTOCOL_VERSION_HEADER: &str = "mcp-protocol-version";
 pub const METHOD_HEADER: &str = "mcp-method";
 pub const NAME_HEADER: &str = "mcp-name";
@@ -11,6 +12,8 @@ pub struct ProtocolError {
     pub status: StatusCode,
     pub code: i64,
     pub message: String,
+    /// What the client acts on: today, the versions it may retry with.
+    pub data: Option<Value>,
 }
 
 impl ProtocolError {
@@ -19,7 +22,27 @@ impl ProtocolError {
             status: StatusCode::BAD_REQUEST,
             code,
             message: message.into(),
+            data: None,
         }
+    }
+
+    fn unsupported_version(requested: &str) -> Self {
+        Self {
+            data: Some(json!({
+                "supported": ProtocolVersion::supported_names(),
+                "requested": requested
+            })),
+            ..Self::bad_request(-32022, "Unsupported protocol version")
+        }
+    }
+
+    /// The JSON-RPC error that answers request `id`.
+    pub fn into_response(self, id: Value) -> Value {
+        let mut response = jsonrpc_error(id, self.code, &self.message);
+        if let Some(data) = self.data {
+            response["error"]["data"] = data;
+        }
+        response
     }
 
     fn not_found(message: impl Into<String>) -> Self {
@@ -27,6 +50,7 @@ impl ProtocolError {
             status: StatusCode::NOT_FOUND,
             code: -32601,
             message: message.into(),
+            data: None,
         }
     }
 }
@@ -56,7 +80,11 @@ pub fn validate_request(
         .ok_or_else(|| ProtocolError::bad_request(-32600, "missing JSON-RPC method"))?;
     if !matches!(
         method,
-        "initialize" | "notifications/initialized" | "tools/list" | "tools/call"
+        "initialize"
+            | "notifications/initialized"
+            | "server/discover"
+            | "tools/list"
+            | "tools/call"
     ) {
         return Err(ProtocolError::not_found(format!(
             "unsupported JSON-RPC method `{method}`"
@@ -66,13 +94,11 @@ pub fn validate_request(
     let Some(version) = header(headers, PROTOCOL_VERSION_HEADER)? else {
         return Ok(RequestDialect::Legacy);
     };
-    if version != CURRENT_PROTOCOL_VERSION {
-        return Err(ProtocolError::bad_request(
-            -32020,
-            format!(
-                "unsupported MCP protocol version `{version}`; supported versions: {CURRENT_PROTOCOL_VERSION}"
-            ),
-        ));
+    match ProtocolVersion::named(&version) {
+        None => return Err(ProtocolError::unsupported_version(&version)),
+        // From 2025-06-18 a client names here what `initialize` negotiated.
+        Some(version) if version.has_handshake() => return Ok(RequestDialect::Legacy),
+        Some(_) => {}
     }
     let metadata = object
         .get("params")
@@ -143,6 +169,9 @@ pub fn add_current_response_metadata(mut response: Value) -> Value {
             Value::String(CURRENT_PROTOCOL_VERSION.to_string()),
         );
     }
+    result
+        .entry("resultType")
+        .or_insert_with(|| json!("complete"));
     let metadata = result
         .entry("_meta")
         .or_insert_with(|| Value::Object(Map::new()));

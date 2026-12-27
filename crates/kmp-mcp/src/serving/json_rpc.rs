@@ -15,6 +15,20 @@ pub(crate) fn jsonrpc_result(id: Value, result: Value) -> String {
     .to_string()
 }
 
+/// An error whose `data` a client acts on, not only shows.
+pub(crate) fn jsonrpc_error_with_data(id: Value, code: i64, message: &str, data: Value) -> String {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "error": {
+            "code": code,
+            "message": message,
+            "data": data
+        }
+    })
+    .to_string()
+}
+
 pub(crate) fn jsonrpc_error(id: Value, code: i64, message: &str) -> String {
     json!({
         "jsonrpc": "2.0",

@@ -8,12 +8,14 @@ use serde_json::Value;
 
 use super::write_retry;
 use crate::contract::{
-    advertised_input_schemas, initialize_result_with_apps, reject_invalid_arguments,
-    resource_read_result, resources_list_result, tools_list_result_with_apps, with_open_world,
+    ProtocolVersion, advertised_input_schemas, discover_result, initialize_result_with_apps,
+    reject_invalid_arguments, resource_read_result, resources_list_result,
+    tools_list_result_with_apps, with_open_world,
 };
 use crate::serving::json_rpc::{jsonrpc_error, jsonrpc_result};
 use crate::serving::kernel_mcp_server::KernelMcpServer;
 use crate::serving::mcp_session::McpSession;
+use crate::serving::stateless_request::StatelessRequest;
 use crate::serving::telemetry::{
     CallOrigin, ToolErrorKind, record_call_error, record_call_success,
 };
@@ -65,22 +67,53 @@ impl KernelMcpServer {
             }
         };
 
+        let Some(stateless) = StatelessRequest::read(&request) else {
+            return self.dispatch(&request, session).await;
+        };
+        // A notification has no answer, so it cannot be refused either.
+        let id = request.get("id")?;
+        if let Some(refusal) = stateless.refusal(id) {
+            return Some(refusal);
+        }
+        // What this request declares, never what an earlier one did.
+        let session = McpSession::from_request_meta(&request);
+        let response = if request["method"] == "server/discover" {
+            jsonrpc_result(
+                id.clone(),
+                discover_result(self.handshake(ProtocolVersion::STATELESS, &session)),
+            )
+        } else {
+            self.dispatch(&request, &session).await?
+        };
+        Some(stateless.complete(response))
+    }
+
+    /// What this server says of itself to `session`.
+    fn handshake(&self, version: ProtocolVersion, session: &McpSession) -> Value {
+        self.passage_initialize(initialize_result_with_apps(
+            version,
+            self.backend_name(),
+            self.grpc_tls_mode_name(),
+            session.apps(),
+            self.bridges_languages(),
+            self.store_disclosure(),
+        ))
+    }
+
+    /// The methods both dialects share, and the `initialize` of one of them.
+    async fn dispatch(&self, request: &Value, session: &McpSession) -> Option<String> {
         let id = request.get("id").cloned();
         let method = request.get("method").and_then(Value::as_str);
 
         match method {
             Some("initialize") => id.map(|id| {
-                session.initialize(&request);
-                let apps = session.apps();
+                session.initialize(request);
+                let requested = request
+                    .pointer("/params/protocolVersion")
+                    .and_then(Value::as_str);
                 jsonrpc_result(
                     id,
-                    self.passage_initialize(initialize_result_with_apps(
-                        self.backend_name(),
-                        self.grpc_tls_mode_name(),
-                        apps,
-                        self.bridges_languages(),
-                        self.store_disclosure(),
-                    )),
+                    self.handshake(ProtocolVersion::negotiate(requested), session),
                 )
             }),
             Some("notifications/initialized") => None,
