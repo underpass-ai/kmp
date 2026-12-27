@@ -8,6 +8,7 @@ mod cross_field_rule_audit;
 pub(crate) mod handshake;
 pub(crate) mod parameter_guide;
 mod parameter_guide_audit;
+mod protocol_version;
 pub(crate) mod published_law;
 mod published_law_audit;
 pub(crate) mod registry;
@@ -29,9 +30,10 @@ mod writer_audit;
 pub(crate) mod writer_memory_kinds;
 
 pub(crate) use handshake::{
-    CHRONOLOOM_APP_URI, MCP_APP_MIME, initialize_result_with_apps, resource_read_result,
-    resources_list_result,
+    CHRONOLOOM_APP_URI, MCP_APP_MIME, SERVER_NAME, SERVER_VERSION, discover_result,
+    initialize_result_with_apps, resource_read_result, resources_list_result,
 };
+pub use protocol_version::ProtocolVersion;
 pub(crate) use registry::{
     advertised_input_schemas, advertised_tools_list, declared_tool_names, tools_list_result,
     tools_list_result_with_apps, with_open_world, without_output_schemas,

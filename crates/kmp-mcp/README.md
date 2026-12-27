@@ -107,7 +107,9 @@ and configure its authentication. The endpoint above connects this local MCP
 process to a gRPC kernel.
 
 The server reads newline-delimited JSON-RPC requests from stdin and writes
-newline-delimited JSON-RPC responses to stdout.
+newline-delimited JSON-RPC responses to stdout. It speaks MCP `2026-07-28`,
+which has no handshake, and `2025-11-25`, `2025-06-18` and `2024-11-05`, which
+open with `initialize`.
 Run it with nothing set and it serves the embedded kernel. An endpoint in
 the environment chooses gRPC; `KMP_MCP_BACKEND=fixture` chooses the canned
 responses, and has to be asked for by name so that memory which is not real

@@ -117,7 +117,7 @@ mod tests {
     fn initialize_result_reports_backend_metadata() {
         let result = initialize_result("stub", "mutual");
 
-        assert_eq!(result["protocolVersion"], PROTOCOL_VERSION);
+        assert_eq!(result["protocolVersion"], "2025-11-25");
         assert_eq!(result["serverInfo"]["name"], SERVER_NAME);
         assert_eq!(result["metadata"]["backend"], "stub");
         assert_eq!(result["metadata"]["grpc_tls"], "mutual");

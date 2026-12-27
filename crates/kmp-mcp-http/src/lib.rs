@@ -123,7 +123,7 @@ async fn handle_mcp(State(state): State<AppState>, headers: HeaderMap, body: Byt
     let dialect = match validate_request(&headers, &request) {
         Ok(dialect) => dialect,
         Err(error) => {
-            return json_response(error.status, jsonrpc_error(id, error.code, &error.message));
+            return json_response(error.status, error.into_response(id));
         }
     };
     let token = match bearer_token(&headers) {
@@ -554,6 +554,80 @@ mod tests {
             body.pointer("/result/_meta/io.modelcontextprotocol~1serverInfo/name"),
             Some(&Value::String("underpass-kmp-mcp-http".to_string()))
         );
+    }
+
+    /// A client names in the header what `initialize` negotiated, from
+    /// 2025-06-18 on; that is the same session, not the stateless dialect.
+    #[tokio::test]
+    async fn a_handshake_client_may_name_its_negotiated_version() {
+        let app = app_with(Ok(identity(&[])), Arc::default());
+        for version in ["2024-11-05", "2025-06-18", "2025-11-25"] {
+            let opened = app
+                .clone()
+                .oneshot(request(
+                    json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{
+                    "protocolVersion":version,"capabilities":{},
+                    "clientInfo":{"name":"gateway-test","version":"1"}}}),
+                ))
+                .await
+                .expect("initialize");
+            let session = opened.headers()[SESSION_HEADER].clone();
+            let opened = response_json(opened).await;
+            assert_eq!(opened["result"]["protocolVersion"], version);
+
+            let mut list =
+                request(json!({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}));
+            list.headers_mut().insert(SESSION_HEADER, session);
+            list.headers_mut().insert(
+                protocol::PROTOCOL_VERSION_HEADER,
+                HeaderValue::from_str(version).expect("version"),
+            );
+            let listed = app.clone().oneshot(list).await.expect("response");
+            assert_eq!(listed.status(), StatusCode::OK, "{version}");
+            assert!(response_json(listed).await["result"]["tools"].is_array());
+        }
+    }
+
+    #[tokio::test]
+    async fn a_stateless_client_discovers_the_server_and_an_unknown_version_is_told() {
+        let app = app_with(Ok(identity(&[])), Arc::default());
+        let discover = |version: &str| {
+            let mut discover = request(json!({
+                "jsonrpc":"2.0", "id":1, "method":"server/discover",
+                "params":{"_meta":{
+                    "io.modelcontextprotocol/protocolVersion":version,
+                    "io.modelcontextprotocol/clientCapabilities":{}
+                }}
+            }));
+            for (name, value) in [
+                (protocol::PROTOCOL_VERSION_HEADER, version),
+                (protocol::METHOD_HEADER, "server/discover"),
+                ("accept", "application/json, text/event-stream"),
+            ] {
+                discover
+                    .headers_mut()
+                    .insert(name, HeaderValue::from_str(value).expect("header"));
+            }
+            discover
+        };
+        let found = app
+            .clone()
+            .oneshot(discover(protocol::CURRENT_PROTOCOL_VERSION))
+            .await
+            .expect("response");
+        assert_eq!(found.status(), StatusCode::OK);
+        let found = response_json(found).await;
+        assert_eq!(found["result"]["resultType"], "complete");
+        assert_eq!(
+            found["result"]["supportedVersions"][0],
+            protocol::CURRENT_PROTOCOL_VERSION
+        );
+
+        let refused = app.oneshot(discover("1900-01-01")).await.expect("response");
+        assert_eq!(refused.status(), StatusCode::BAD_REQUEST);
+        let refused = response_json(refused).await;
+        assert_eq!(refused["error"]["code"], -32022);
+        assert_eq!(refused["error"]["data"]["requested"], "1900-01-01");
     }
 
     #[tokio::test]

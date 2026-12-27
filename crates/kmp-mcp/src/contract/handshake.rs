@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 
+use super::protocol_version::ProtocolVersion;
 use crate::serving::ToolError;
 
-pub(crate) const PROTOCOL_VERSION: &str = "2024-11-05";
 pub(crate) const SERVER_NAME: &str = "underpass-kmp-mcp";
 pub(crate) const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(crate) const CHRONOLOOM_APP_URI: &str = "ui://kmp/chronoloom.html";
@@ -10,13 +10,21 @@ pub(crate) const MCP_APP_MIME: &str = "text/html;profile=mcp-app";
 
 #[cfg(test)]
 pub(crate) fn initialize_result(backend: &str, grpc_tls: &str) -> Value {
-    initialize_result_with_apps(backend, grpc_tls, false, false, None)
+    initialize_result_with_apps(
+        ProtocolVersion::November2025,
+        backend,
+        grpc_tls,
+        false,
+        false,
+        None,
+    )
 }
 
 /// `bridges_languages` says whether the backend's `kmp_ask` crosses languages
 /// on its own, which decides which language rule the agent is handed.
 /// `store` names the embedded store this session opened (#903).
 pub(crate) fn initialize_result_with_apps(
+    version: ProtocolVersion,
     backend: &str,
     grpc_tls: &str,
     apps: bool,
@@ -31,7 +39,7 @@ pub(crate) fn initialize_result_with_apps(
         });
     }
     json!({
-        "protocolVersion": PROTOCOL_VERSION,
+        "protocolVersion": version.as_str(),
         "capabilities": capabilities,
         "serverInfo": {
             "name": SERVER_NAME,
@@ -46,6 +54,16 @@ pub(crate) fn initialize_result_with_apps(
             "backend": backend,
             "grpc_tls": grpc_tls
         }
+    })
+}
+
+/// What `server/discover` answers: the handshake's capabilities and
+/// instructions, and every revision served instead of the one negotiated.
+pub(crate) fn discover_result(mut initialize: Value) -> Value {
+    json!({
+        "supportedVersions": ProtocolVersion::supported_names(),
+        "capabilities": initialize["capabilities"].take(),
+        "instructions": initialize["instructions"].take()
     })
 }
 
