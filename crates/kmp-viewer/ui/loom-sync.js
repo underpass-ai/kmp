@@ -237,9 +237,13 @@ KMP_APP.sync = (() => {
       view.selectedRef = null;
       KMP_APP.panels.renderDetailEmpty();
       if (state.selection) {
-        if (await KMP_APP.selection.selectEntry(state.selection)) {
-          KMP_APP.viewport.centerOn(state.selection);
-        }
+        // The snapshot also carries a selection made before this move. It
+        // stays in the panel; it does not take the window back from the
+        // place this move framed.
+        const elsewhere = refs.length > 0 && framed && !refs.includes(state.selection);
+        const keepWindow = Boolean(explicitRange || elsewhere);
+        const selected = await KMP_APP.selection.selectEntry(state.selection, { keepWindow });
+        if (selected && !keepWindow) KMP_APP.viewport.centerOn(state.selection);
       }
       // The search box was left to the person if they were typing in it, and
       // no report could leave while this move was being applied.

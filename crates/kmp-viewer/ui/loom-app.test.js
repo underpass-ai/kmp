@@ -1157,6 +1157,34 @@ test("an agent selection is selected and centered", async () => {
   assert.deepEqual(selected.args, ["decision:new"]);
 });
 
+/* The snapshot keeps the reader's selection when an agent moves elsewhere:
+   the move was answered as applied while the page stayed on the selection. */
+test("a range an agent names is kept over a selection made before it", async () => {
+  const { app, calls } = loom();
+  const { model, view } = app.state;
+  model.about = "project:x";
+  view.full = { t0: 0, t1: Date.parse("2026-09-01T00:00:00Z") };
+  app.selection.selectEntry = async (ref, options) => {
+    calls.push({ name: "selection.selectEntry", args: [ref, options.keepWindow] });
+    return true;
+  };
+  app.viewport.centerOn = (ref) => calls.push({ name: "viewport.centerOn", args: [ref] });
+  await app.sync.applyAgentState({
+    view_revision: 4,
+    about: "project:x",
+    clock: "occurred",
+    focus: { time_range: { from: "2026-08-10T00:00:00Z", to: "2026-08-11T00:00:00Z" } },
+    projection: {},
+    selection: "decision:old",
+    can_undo: true,
+  });
+  const selected = calls.find((call) => call.name === "selection.selectEntry");
+  assert.deepEqual(selected.args, ["decision:old", true]);
+  assert.ok(!calls.some((call) => call.name === "viewport.centerOn"));
+  assert.equal(view.t0, Date.parse("2026-08-10T00:00:00Z"));
+  assert.equal(view.t1, Date.parse("2026-08-11T00:00:00Z"));
+});
+
 test("reportView posts once per distinct signature", async () => {
   const loomInstance = loom();
   const { app, calls, context } = loomInstance;

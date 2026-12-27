@@ -53,8 +53,9 @@ KMP_APP.selection = (() => {
   /* Selects a memory, or any other record a relation names: evidence, a
      label, the about itself. Those have no place in time, and neither has a
      memory without the selected clock: the panel shows the record and the
-     window stays where it is. */
-  async function selectEntry(ref) {
+     window stays where it is. `keepWindow` leaves it there for any record: a
+     move that named its own place keeps it, whatever is selected. */
+  async function selectEntry(ref, { keepWindow = false } = {}) {
     const turn = ++selectionTurn;
     const about = model.about;
     const overtaken = () => turn !== selectionTurn || about !== model.about;
@@ -63,7 +64,7 @@ KMP_APP.selection = (() => {
       const record = await readRecord(ref, m?.about || about);
       if (overtaken()) return false;
       if (!m) {
-        if (KMP_LOOM.strictMs(record.entry, view.clock) === null) m = record.entry;
+        if (keepWindow || KMP_LOOM.strictMs(record.entry, view.clock) === null) m = record.entry;
         else {
           await revealEntryAtMoment(ref, record);
           if (overtaken()) return false;
