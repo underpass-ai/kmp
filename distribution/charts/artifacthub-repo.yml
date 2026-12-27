@@ -1,0 +1,8 @@
+# Artifact Hub reads this file from the `artifacthub.io` tag of the chart's OCI
+# repository. The ID is the public one on the repository's card, and it is what
+# earns the "Verified publisher" label. `artifact-hub.yml` pushes it.
+repositoryID: 864c7511-b4dd-4056-ba57-fc5df53d3bf7
+ignore:
+  # Charts built from `main`, never released.
+  - name: kmp
+    version: ^0\.1\.0-main\.
