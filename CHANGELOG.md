@@ -22,6 +22,8 @@ Detailed notes from the early release cycle remain available in the
 - The experimental HTTP gateway accepts the version header that clients send
   after a handshake; it refused every value but `2026-07-28`. It also answers
   `server/discover`, and names the versions it serves when it refuses one.
+- That gateway refuses a request whose `_meta` names a version that its
+  `MCP-Protocol-Version` header leaves out or contradicts, as MCP requires.
 - The published Helm chart names its version as `appVersion`; it used to show
   the commit hash.
 

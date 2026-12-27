@@ -588,6 +588,48 @@ mod tests {
         }
     }
 
+    /// The version in `_meta` needs the same one in the header: a missing or
+    /// different header is a mismatch, inside a live session too.
+    #[tokio::test]
+    async fn a_version_in_meta_without_the_same_header_is_a_mismatch() {
+        let app = app_with(Ok(identity(&[])), Arc::default());
+        let opened = app
+            .clone()
+            .oneshot(request(
+                json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{
+                "protocolVersion":"2025-11-25","capabilities":{},
+                "clientInfo":{"name":"gateway-test","version":"1"}}}),
+            ))
+            .await
+            .expect("initialize");
+        let session = opened.headers()[SESSION_HEADER].clone();
+        for (version, session) in [
+            (None, None),
+            (None, Some(&session)),
+            (Some("2025-11-25"), Some(&session)),
+        ] {
+            let mut list = request(json!({
+                "jsonrpc":"2.0", "id":1, "method":"tools/list",
+                "params":{"_meta":{
+                    "io.modelcontextprotocol/protocolVersion":protocol::CURRENT_PROTOCOL_VERSION,
+                    "io.modelcontextprotocol/clientCapabilities":{}
+                }}
+            }));
+            if let Some(version) = version {
+                list.headers_mut().insert(
+                    protocol::PROTOCOL_VERSION_HEADER,
+                    HeaderValue::from_static(version),
+                );
+            }
+            if let Some(session) = session {
+                list.headers_mut().insert(SESSION_HEADER, session.clone());
+            }
+            let refused = app.clone().oneshot(list).await.expect("response");
+            assert_eq!(refused.status(), StatusCode::BAD_REQUEST, "{version:?}");
+            assert_eq!(response_json(refused).await["error"]["code"], -32020);
+        }
+    }
+
     #[tokio::test]
     async fn a_stateless_client_discovers_the_server_and_an_unknown_version_is_told() {
         let app = app_with(Ok(identity(&[])), Arc::default());
