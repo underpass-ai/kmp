@@ -229,9 +229,9 @@ fn compound_runs(inner: &str) -> Option<Vec<&str>> {
     }
     let runs = inner.split(JOINERS).collect::<Vec<_>>();
     (runs.len() >= 2
-        && runs.iter().all(|run| {
-            run.chars().count() >= 2 && run.chars().all(|character| character.is_alphanumeric())
-        }))
+        && runs
+            .iter()
+            .all(|run| run.chars().count() >= 2 && run.chars().all(super::is_word_character)))
     .then_some(runs)
 }
 

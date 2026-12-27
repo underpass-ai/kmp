@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::morphology::Morphology;
-use super::search_terms::{fold_search_term, informative_tokens, search_key};
+use super::search_terms::{fold_search_term, informative_tokens, is_word_character, search_key};
 
 /// The interrogatives that ask for an actor. They are stop words, so the
 /// question's own terms no longer carry them; what they ask about is the
@@ -28,7 +28,7 @@ impl AskedAttribute {
     /// it names an actor interrogative followed by an informative word.
     pub(super) fn read(question: &str, morphology: &Morphology) -> Option<Self> {
         let words = question
-            .split(|character: char| !character.is_alphanumeric())
+            .split(|character: char| !is_word_character(character))
             .filter(|word| !word.is_empty())
             .map(fold_search_term)
             .collect::<Vec<_>>();

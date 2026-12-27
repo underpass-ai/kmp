@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use super::answer_candidate::AnswerCandidate;
 use super::entry_occurrences::EntryOccurrences;
+use super::search_terms::is_word_character;
 
 /// A statement's words, and when what it states happened.
 type Statement = (Vec<String>, Option<(i64, i32)>);
@@ -145,7 +146,7 @@ fn restates(left: &[String], right: &[String], asked: &BTreeSet<String>) -> bool
 }
 
 fn words(text: &str) -> Vec<String> {
-    text.split(|character: char| !character.is_alphanumeric())
+    text.split(|character: char| !is_word_character(character))
         .filter(|word| !word.is_empty())
         .map(str::to_lowercase)
         .collect()

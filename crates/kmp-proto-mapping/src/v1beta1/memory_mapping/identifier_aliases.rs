@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 
 use super::identifier_alias::IdentifierAlias;
-use super::search_terms::fold_search_term;
+use super::search_terms::{fold_search_term, is_word_character};
 
 /// Every kind of identifier a guide word introduces, read the same way in a
 /// question and in the memories it is compared with.
@@ -48,7 +48,7 @@ impl IdentifierAliases {
         let tokens = text
             .split_whitespace()
             .map(|token| {
-                let keep = |character: char| character.is_alphanumeric() || character == '#';
+                let keep = |character: char| is_word_character(character) || character == '#';
                 fold_search_term(token.trim_matches(|character: char| !keep(character)))
             })
             .collect::<Vec<_>>();

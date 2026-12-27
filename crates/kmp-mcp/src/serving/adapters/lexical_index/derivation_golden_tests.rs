@@ -95,7 +95,7 @@ fn the_derivation_is_the_one_this_index_version_names() {
     ];
     assert_eq!(
         (INDEX_VERSION, measured),
-        ("lexical-index-7", GOLDEN),
+        ("lexical-index-8", GOLDEN),
         "the row derivation moved: bump INDEX_VERSION and record the new fingerprints"
     );
 }
@@ -156,7 +156,7 @@ fn the_reach_derivation_is_the_one_this_index_version_names() {
     ];
     assert_eq!(
         (INDEX_VERSION, measured),
-        ("lexical-index-7", REACH_GOLDEN),
+        ("lexical-index-8", REACH_GOLDEN),
         "the reach derivation moved: bump INDEX_VERSION and record the new fingerprints"
     );
 }
@@ -177,7 +177,7 @@ fn the_names_are_the_ones_this_index_version_reads() {
     assert_eq!(
         (INDEX_VERSION, read.subject(), read.names().join(", ")),
         (
-            "lexical-index-7",
+            "lexical-index-8",
             Some("rollout 2 4"),
             "bank of england, juana de arco, rollout 2 4, rome, st john".to_string()
         ),

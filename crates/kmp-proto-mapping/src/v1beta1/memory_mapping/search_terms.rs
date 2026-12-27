@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-pub(super) use kmp_domain::language::{fold_search_term, informative_tokens};
+pub(super) use kmp_domain::language::{fold_search_term, informative_tokens, is_word_character};
 
 use super::morphology::Morphology;
 use super::term_counts::TermCounts;
@@ -57,7 +57,7 @@ pub(super) fn strict_answer_focus_terms(
     ];
 
     let main_clause = question
-        .split(|character: char| !character.is_alphanumeric())
+        .split(|character: char| !is_word_character(character))
         .map(fold_search_term)
         .take_while(|token| !CONTEXT_BOUNDARIES.contains(&token.as_str()))
         .collect::<Vec<_>>()

@@ -2,6 +2,18 @@ use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use super::compound_identifiers::compound_forms;
 
+/// Whether a character belongs to a word: a letter, a digit, or an accent
+/// written apart from its letter.
+///
+/// `é` reaches KMP as one character or as `e` and a combining accent, the way
+/// macOS writes file names and some editors write text. Read as a separator,
+/// the accent cut `versión` into `versio` and `n`, and the same question found
+/// the memory or not by how its accents had been typed.
+pub fn is_word_character(character: char) -> bool {
+    character.is_alphanumeric()
+        || matches!(character, '\u{300}'..='\u{36f}' | '\u{3099}' | '\u{309a}')
+}
+
 /// The words of a text that could carry a search, in the form they are
 /// compared in.
 ///
@@ -26,7 +38,7 @@ pub fn informative_tokens(value: &str) -> impl Iterator<Item = String> + '_ {
     ];
     value.split_whitespace().flat_map(|token| {
         token
-            .split(|character: char| !character.is_alphanumeric())
+            .split(|character: char| !is_word_character(character))
             .map(fold_search_term)
             .filter(|term| {
                 !term.is_empty()
@@ -73,6 +85,21 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert_eq!(tokens, ["valve", "469", "pasarela", "2", "minutes", "late"]);
+    }
+
+    /// The same text with its accents in one character or written apart is the
+    /// same words, and a mark that is no accent still separates nothing.
+    #[test]
+    fn accents_written_apart_do_not_cut_a_word() {
+        let composed = "¿Dónde está la versión de José en Málaga? ⚠\u{fe0f} C6.24";
+        let decomposed = composed.nfd().collect::<String>();
+        assert_ne!(composed, decomposed);
+        let words = informative_tokens(composed).collect::<Vec<_>>();
+        assert_eq!(informative_tokens(&decomposed).collect::<Vec<_>>(), words);
+        assert_eq!(
+            words,
+            ["esta", "version", "jose", "malaga", "c6", "24", "c6.24"]
+        );
     }
 
     #[test]

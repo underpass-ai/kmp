@@ -120,7 +120,7 @@ impl LanguageVocabulary {
     /// `porque` is already an answer.
     pub fn leans_in(&self, text: &str) -> Option<&str> {
         let tokens = text
-            .split(|character: char| !character.is_alphanumeric())
+            .split(|character: char| !super::is_word_character(character))
             .filter(|token| !token.is_empty())
             .map(fold_search_term)
             .collect::<Vec<_>>();

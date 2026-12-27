@@ -4,6 +4,8 @@
 
 use std::collections::BTreeSet;
 
+use super::is_word_character;
+
 /// The proper names of a text: a word written with an initial capital and
 /// the rest in lower case, standing anywhere but at the start of a sentence,
 /// where every word is capitalised and the shape says nothing. Tokens an
@@ -14,7 +16,7 @@ pub fn proper_names(text: &str) -> BTreeSet<String> {
     let mut sentence_start = true;
     for raw in text.split_whitespace() {
         let token = raw.trim_matches(|character: char| {
-            !(character.is_alphanumeric() || matches!(character, '#' | '@' | '-' | '_' | '/'))
+            !(is_word_character(character) || matches!(character, '#' | '@' | '-' | '_' | '/'))
         });
         if token.is_empty() {
             continue;
@@ -35,9 +37,11 @@ fn is_proper_name(token: &str) -> bool {
     let rest = characters.as_str();
     first.is_uppercase()
         && !rest.is_empty()
-        && rest
-            .chars()
-            .all(|character| character.is_lowercase() || character == '\'')
+        && rest.chars().all(|character| {
+            character.is_lowercase()
+                || character == '\''
+                || (is_word_character(character) && !character.is_alphanumeric())
+        })
 }
 
 #[cfg(test)]

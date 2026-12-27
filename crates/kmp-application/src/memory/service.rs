@@ -133,7 +133,10 @@ where
         };
         let mut attempt = 1;
         loop {
-            match self.ingest_once(&command).await {
+            // The last attempt asks less: two memories sharing a sequence is
+            // a lesser harm than a write refused because others keep writing.
+            let hold_sequences = attempt < attempts;
+            match self.ingest_once(&command, hold_sequences).await {
                 Err(ApplicationError::RetryableConflict(_)) if attempt < attempts => attempt += 1,
                 result => return result,
             }
@@ -143,6 +146,7 @@ where
     async fn ingest_once(
         &self,
         command: &MemoryIngestCommand,
+        hold_sequences: bool,
     ) -> Result<MemoryIngestOutcome, ApplicationError> {
         let reviewing = super::write_neighborhood::requires_review(command);
         // An attachment has no entries of its own: its endpoint admission
@@ -207,14 +211,20 @@ where
                 None,
             ),
         };
-        // A write over a stored entry takes off the labels it read there, so
-        // it commits only if the about has not changed since that read.
+        // A write over a stored entry takes off the labels it read there, and
+        // one that leaves its sequence to the kernel takes the next after the
+        // highest it read, so each commits only if the about has not changed
+        // since that read. Otherwise two sessions writing at once gave their
+        // memories the same sequence, and a read walking by it skipped one.
         if let Some(read_at) = read_at
-            && command
-                .memory
-                .entries
-                .iter()
-                .any(|entry| existing.standing_labels.contains_key(&entry.id))
+            && command.memory.entries.iter().any(|entry| {
+                existing.standing_labels.contains_key(&entry.id)
+                    || (hold_sequences
+                        && entry
+                            .coordinates
+                            .iter()
+                            .any(|coordinate| coordinate.sequence.is_none()))
+            })
         {
             revisions.insert(command.about.clone(), read_at);
         }
