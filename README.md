@@ -14,6 +14,7 @@
   <a href="https://crates.io/crates/kmp-mcp"><img src="https://img.shields.io/crates/v/kmp-mcp" alt="crates.io"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/underpass-ai/kmp" alt="License"></a>
   <a href="https://glama.ai/mcp/servers/underpass-ai/kmp"><img src="https://glama.ai/mcp/servers/underpass-ai/kmp/badges/score.svg" alt="KMP on Glama"></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-underpass-ai-kmp-8366d86a"><img src="https://mcp-index.tensorblock.co/v1/servers/github-underpass-ai-kmp-8366d86a/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <!-- kmp:public-overview:begin -->
