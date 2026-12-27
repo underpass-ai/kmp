@@ -37,7 +37,7 @@ strip = "symbols"
 [workspace.package]
 edition = "2024"
 rust-version = "1.97"
-version = "1.2.0"
+version = "1.2.1"
 license = "Apache-2.0"
 description = "Local-first agent memory that preserves what happened, when and why"
 repository = "https://github.com/underpass-ai/kmp"
@@ -58,28 +58,28 @@ rust-stemmers = "1.2.0"
 # registry. The rest stay path-only on purpose: a dev-dependency without a
 # version is dropped from the published manifest, which is what keeps
 # `kmp-application` publishable while it still tests against `kmp-testkit`.
-kmp-adapter-embedded = { path = "crates/kmp-adapter-embedded", version = "1.2.0" }
+kmp-adapter-embedded = { path = "crates/kmp-adapter-embedded", version = "1.2.1" }
 kmp-adapter-nats = { path = "crates/kmp-adapter-nats" }
 kmp-adapter-neo4j = { path = "crates/kmp-adapter-neo4j" }
 kmp-adapter-valkey = { path = "crates/kmp-adapter-valkey" }
-kmp-application = { path = "crates/kmp-application", version = "1.2.0" }
+kmp-application = { path = "crates/kmp-application", version = "1.2.1" }
 kmp-config = { path = "crates/kmp-config" }
 kmp-conformance = { path = "crates/kmp-conformance" }
-kmp-domain = { path = "crates/kmp-domain", version = "1.2.0" }
-kmp-embedded = { path = "crates/kmp-embedded", version = "1.2.0" }
-kmp-memory-api = { path = "crates/kmp-memory-api", version = "1.2.0" }
+kmp-domain = { path = "crates/kmp-domain", version = "1.2.1" }
+kmp-embedded = { path = "crates/kmp-embedded", version = "1.2.1" }
+kmp-memory-api = { path = "crates/kmp-memory-api", version = "1.2.1" }
 kmp-interpretation = { path = "crates/kmp-interpretation" }
-kmp-mcp = { path = "crates/kmp-mcp", version = "1.2.0" }
-kmp-observability = { path = "crates/kmp-observability", version = "1.2.0", default-features = false }
-kmp-plugin-api = { path = "crates/kmp-plugin-api", version = "1.2.0" }
+kmp-mcp = { path = "crates/kmp-mcp", version = "1.2.1" }
+kmp-observability = { path = "crates/kmp-observability", version = "1.2.1", default-features = false }
+kmp-plugin-api = { path = "crates/kmp-plugin-api", version = "1.2.1" }
 kmp-release = { path = "crates/kmp-release" }
-kmp-ports = { path = "crates/kmp-ports", version = "1.2.0" }
-kmp-proto = { path = "crates/kmp-proto", version = "1.2.0" }
-kmp-proto-mapping = { path = "crates/kmp-proto-mapping", version = "1.2.0" }
+kmp-ports = { path = "crates/kmp-ports", version = "1.2.1" }
+kmp-proto = { path = "crates/kmp-proto", version = "1.2.1" }
+kmp-proto-mapping = { path = "crates/kmp-proto-mapping", version = "1.2.1" }
 kmp-testkit = { path = "crates/kmp-testkit" }
 kmp-tests-shared = { path = "crates/kmp-tests-shared" }
 kmp-transport-grpc = { path = "crates/kmp-transport-grpc" }
-kmp-viewer = { path = "crates/kmp-viewer", version = "1.2.0" }
+kmp-viewer = { path = "crates/kmp-viewer", version = "1.2.1" }
 # Its defaults without `nkeys`: KMP signs in to NATS with TLS or a URL, and
 # nkeys brings an ed25519 stack that nothing here calls.
 async-nats = { version = "0.53.0", default-features = false, features = ["crypto", "jetstream", "kv", "nuid", "object-store", "ring", "server_2_10", "server_2_11", "server_2_12", "server_2_14", "service", "websockets"] }
