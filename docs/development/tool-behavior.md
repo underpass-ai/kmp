@@ -71,7 +71,8 @@ running server's `tools/list` is the authority on names and arguments, and
   the span's own, supersession and expiry are read as they stood then, and
   the proof declares it in `proof.interval`, `proof.as_of` and `proof.axis`;
   an `UNKNOWN` within an interval names the nearest match outside it in
-  `proof.nearest_outside`. An instant and a span together, or an axis
+  `proof.nearest_outside`. So does one over a memory that is not in force
+  yet, with its `valid_from` on the `validity` clock. An instant and a span together, or an axis
   alone, are refused;
 - `kmp_ask` and `kmp_wake` preserve a stable core and fill a deterministic
   semantic prefix under `budget.max_bytes` (10,000 by default); expandable

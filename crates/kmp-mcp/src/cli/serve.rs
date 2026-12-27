@@ -303,11 +303,23 @@ fn init_tracing() -> Option<tracing_appender::non_blocking::WorkerGuard> {
         .with_writer(stderr_writer)
         .with_filter(filter());
 
-    let file_layer = embedded_log_dir().map(|log_dir| {
-        let (writer, guard) = tracing_appender::non_blocking(tracing_appender::rolling::daily(
-            log_dir,
-            "kmp-mcp.log",
-        ));
+    // A directory that takes no log is no reason to refuse to serve: the store
+    // may still be read, and if it cannot, that failure says so by itself.
+    let journal = embedded_log_dir().and_then(|log_dir| {
+        tracing_appender::rolling::Builder::new()
+            .rotation(tracing_appender::rolling::Rotation::DAILY)
+            .filename_prefix("kmp-mcp.log")
+            .build(&log_dir)
+            .inspect_err(|error| {
+                eprintln!(
+                    "kmp-mcp: no log file will be written in {}: {error}",
+                    log_dir.display()
+                );
+            })
+            .ok()
+    });
+    let file_layer = journal.map(|journal| {
+        let (writer, guard) = tracing_appender::non_blocking(journal);
         let layer = tracing_subscriber::fmt::layer()
             .json()
             .with_writer(writer)

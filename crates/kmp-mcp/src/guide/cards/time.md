@@ -12,7 +12,8 @@ or within `interval`; `forward` oldest first, strictly after `from` or within
 `interval`; `goto` returns the state at `at`; `near` the neighbourhood around
 `around`. A cursor takes `time`, `sequence` or `ref`; copy the one KMP returned. Keep the same about,
 clock and dimensions while finishing one selection. Goto tests labels as of
-that position: a label added later cannot match or appear in its coordinates.
+that position: a label a later write added cannot match or appear in its
+coordinates. One set with `kmp_relabel` matches from the memory's start.
 
 For the sample R1 observation, use
 `kmp_time {"about":"project:sample","move":"goto","at":{"time":"2026-09-01T09:00:00Z"},"axis":"observed"}`.

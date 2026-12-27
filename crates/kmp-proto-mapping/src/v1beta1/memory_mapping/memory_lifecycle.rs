@@ -206,6 +206,15 @@ impl MemoryLifecycle {
         self.pending.contains(memory_ref)
     }
 
+    /// When a memory still to come starts to hold.
+    pub(super) fn pending_start(&self, memory_ref: &str) -> Option<Timestamp> {
+        let (seconds, nanos) = *self
+            .pending
+            .contains(memory_ref)
+            .then(|| self.starts.get(memory_ref))??;
+        Some(Timestamp { seconds, nanos })
+    }
+
     pub(super) fn pending_refs(&self) -> impl Iterator<Item = &String> {
         self.pending.iter()
     }

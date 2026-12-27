@@ -300,6 +300,11 @@ fn namespaced_memory(
                 "memory entry",
                 &dimension_registry,
             )?;
+            super::coordinate_clocks::check_coordinate_clocks(
+                &coordinate,
+                "memory.entries[].coordinates[]",
+                ingested_at,
+            )?;
             coordinate
                 .ingested_at
                 .get_or_insert_with(|| ingested_at.to_string());

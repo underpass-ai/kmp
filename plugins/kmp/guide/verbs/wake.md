@@ -47,8 +47,11 @@ covers. Carry it, and the next question ("what changed since I looked?") is
 one call:
 
 ```
-kmp_time { about: "project:kmp", move: "forward", from: <the resume_cursor> }
+kmp_time { about: "project:kmp", move: "forward", from: { ref: <resume_cursor.ref> } }
 ```
+
+Send its `ref` alone: the cursor also shows that memory's time and sequence,
+and `from` takes exactly one of the three.
 
 Memory evidence does not store a mutable reader position. Agent metadata can
 retain an exact continuation call; its identifier replays that call, without

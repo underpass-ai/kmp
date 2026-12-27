@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use kmp_domain::language::{KERNEL_LANGUAGE, LanguageVocabulary};
+use kmp_domain::language::{KERNEL_LANGUAGE, LanguageVocabulary, is_word_character};
 use rust_stemmers::{Algorithm, Stemmer};
 
 use super::search_terms::fold_search_term;
@@ -90,7 +90,7 @@ impl Morphology {
     pub(super) fn language_signals<'a>(texts: impl IntoIterator<Item = &'a str>) -> Vec<usize> {
         let tokens = texts
             .into_iter()
-            .flat_map(|text| text.split(|character: char| !character.is_alphanumeric()))
+            .flat_map(|text| text.split(|character: char| !is_word_character(character)))
             .map(fold_search_term)
             .collect::<Vec<_>>();
         LanguageVocabulary::shipped().signals(tokens.iter().map(String::as_str))

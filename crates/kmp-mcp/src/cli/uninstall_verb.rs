@@ -217,6 +217,7 @@ pub(super) async fn run_uninstall_command(args: &[&str]) -> i32 {
 
     let leases = kmp_mcp::lifecycle::store_leases_dir(&roots.data_home);
     let mut kept = 0;
+    let mut committed = Vec::new();
     for piece in pieces
         .iter()
         .filter(|piece| piece.kind != kmp_mcp::lifecycle::PieceKind::Store && piece.path != leases)
@@ -224,7 +225,13 @@ pub(super) async fn run_uninstall_command(args: &[&str]) -> i32 {
         match remove.execute(piece) {
             Ok(()) => println!("removed  {}", piece.path.display()),
             Err(reason) => {
-                kept += 1;
+                // The file a repository commits its memory to is kept on
+                // purpose, so it is not something this failed to remove.
+                if piece.kind == kmp_mcp::lifecycle::PieceKind::Bundle && !piece.is_held() {
+                    committed.push(piece.path.display().to_string());
+                } else {
+                    kept += 1;
+                }
                 println!("kept     {}\n         {reason}", piece.path.display());
             }
         }
@@ -246,6 +253,12 @@ pub(super) async fn run_uninstall_command(args: &[&str]) -> i32 {
     if kept > 0 {
         println!("\n{kept} left in place. KMP is not fully removed.");
         return 1;
+    }
+    if !committed.is_empty() {
+        println!(
+            "\nKept on purpose, because it belongs to the repository: {}",
+            committed.join(", ")
+        );
     }
     if selective {
         println!(

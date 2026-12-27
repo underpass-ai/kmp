@@ -107,6 +107,22 @@ pub(super) fn unreadable_clocks(
             );
         }
     }
+    let given = |field: &str| arguments.get(field).and_then(Value::as_str);
+    if let (Some(from), Some(until)) = (given("valid_from"), given("valid_until"))
+        && matches!(
+            kmp_domain::compare_temporal_instants(from, until),
+            Some(std::cmp::Ordering::Equal | std::cmp::Ordering::Greater)
+        )
+    {
+        refused.push(
+            WriteValidationError::new(format!(
+                "`valid_until` ({until}) must be after `valid_from` ({from}); a memory that ends \
+                 before it begins holds at no instant and would never be an answer"
+            ))
+            .at("valid_until")
+            .code("INVALID_INTERVAL"),
+        );
+    }
     if let Some(rank) = arguments.get("rank")
         && !rank
             .as_u64()

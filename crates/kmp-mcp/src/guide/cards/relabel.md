@@ -8,9 +8,10 @@ under the MCP client's name.
 ```
 
 Name pairs, never coordinates: the kernel reads the memory's coordinates and
-the catalogue itself. A label added late keeps the memory's clocks; its own
-instant lives on the edge it adds (`method: kmp_relabel`, your `why`), so a
-read at an earlier position does not see it. Text, evidence, clocks and
+the catalogue itself. A label added late takes the memory's own clocks: it
+corrects how the memory is filed, so reads at any position, earlier ones too,
+find it under the new label and not under the one taken off. The change's own
+instant and your `why` stay on the edge it adds (`method: kmp_relabel`). Text, evidence, clocks and
 relations stay as they were. Refused, naming what the memory stands in: a label
 it already has, one it lacks, or its last label. `options.dry_run` writes
 nothing. Reuse an

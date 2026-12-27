@@ -77,7 +77,7 @@ pub(crate) fn proof_output_schema(confidence_description: &str) -> Value {
         "interval": nullable_described("object", "Selected half-open [start,end) span, or null."),
         "axis": nullable_described("string", "Selected occurred/observed/ingested/validity clock, or default precedence; null at the memory's own frontier."),
         "as_of": nullable_described("string", "Selected instant, including the time resolved from a ref cursor; null if unrequested."),
-        "nearest_outside": nullable_described("object", "On interval UNKNOWN, nearest match outside it: ref, time and axis. Distinguishes not then from not known; otherwise null."),
+        "nearest_outside": nullable_described("object", "On UNKNOWN, nearest match outside the interval, or a match not in force yet: ref, time and axis. Distinguishes not then from not known; otherwise null."),
         "abouts_selected": described("array", "Abouts read under dimensions.scope, current one first. Refs retain ownership; this list distinguishes searched from unsearched abouts."),
         "abouts_empty_in_selection": described("array", "Searched abouts with no entry in the selected interval or effective at the selected instant; empty for an unbounded read.")
     }))
