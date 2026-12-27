@@ -24,7 +24,9 @@ settled; act on it once instead of asking again in other words:
   - `attribute_not_found`: memories name the identifier but not `proof.missing` beside it:
     the memory does not record that. Say so.
   - `out_of_window`: `proof.nearest_outside` lies outside the span; it is not
-    evidence inside it. Widen the span only if the user's question allows.
+    evidence inside it. Widen the span only if the user's question allows. With no
+    span asked and `axis: "validity"`, it is stored but not in force until that
+    `time`: say so, and read it with `axis:"validity"` and `as_of` that `time`.
 
 Read `proof.evidence[].text` and judge whether it answers: `proof.confidence`
 measures lexical overlap, not correctness, and `reached_by` items support,

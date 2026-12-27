@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use kmp_domain::language::identifier_terms;
+use kmp_domain::language::{identifier_terms, is_word_character};
 
 use super::anchor_strength::AnchorStrength;
 use super::identifier_aliases::is_year;
@@ -56,7 +56,7 @@ struct Word {
 
 impl Word {
     fn read(token: &str) -> Self {
-        let keep = |character: char| character.is_alphanumeric() || matches!(character, '#' | '%');
+        let keep = |character: char| is_word_character(character) || matches!(character, '#' | '%');
         let start = token.find(keep).unwrap_or(token.len());
         let end = token.rfind(keep).map_or(start, |index| {
             index + token[index..].chars().next().map_or(0, char::len_utf8)

@@ -912,13 +912,31 @@ pub fn ask_response_from_result(
             answer_proof.nearest_outside = admission.nearest_outside(&outside_core);
         }
     }
+    // So is a memory that answers to the question and is not in force yet:
+    // withheld in silence, it read as one nobody had written.
+    let not_yet_in_force = (unknown && answer_proof.nearest_outside.is_none())
+        .then(|| ranker.nearest_pending(asked, &setup.candidate_evidence))
+        .flatten();
+    let is_pending = not_yet_in_force.is_some();
+    if is_pending {
+        answer_proof.nearest_outside = not_yet_in_force;
+        if not_found.is_empty() {
+            answer_proof.missing = vec![format!("stored memory already in force for: {question}")];
+        }
+    }
     let nearest_outside_note = answer_proof
         .nearest_outside
         .as_ref()
         .map(|nearest| {
             format!(
-                "; the nearest match outside the interval is {} at {}",
+                "; {} {} {} {}",
+                if is_pending {
+                    "a match not in force yet is"
+                } else {
+                    "the nearest match outside the interval is"
+                },
                 nearest.r#ref,
+                if is_pending { "from" } else { "at" },
                 nearest
                     .time
                     .map(|time| time.to_string())

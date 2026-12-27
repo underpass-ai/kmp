@@ -40,4 +40,4 @@ pub use entities::proper_names;
 pub(crate) use identifiers::{dropped_identifiers, required_identifiers};
 pub use identifiers::{identifiers, surface_tokens};
 pub use language_vocabulary::{KERNEL_LANGUAGE, LanguageVocabulary};
-pub use search_tokens::{fold_search_term, informative_tokens};
+pub use search_tokens::{fold_search_term, informative_tokens, is_word_character};

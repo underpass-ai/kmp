@@ -1,3 +1,4 @@
+mod coordinate_clocks;
 mod dimension_registry;
 mod evidence_support_clocks;
 mod ingest;

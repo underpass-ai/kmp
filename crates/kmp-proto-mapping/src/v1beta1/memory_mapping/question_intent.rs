@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use kmp_domain::RelationSemanticClass;
 
 use super::question_vocabulary::QuestionVocabulary;
-use super::search_terms::fold_search_term;
+use super::search_terms::{fold_search_term, is_word_character};
 
 /// What kind of connection one question is asking about.
 ///
@@ -27,7 +27,7 @@ impl QuestionIntent {
     pub(super) fn read(question: &str) -> Self {
         let vocabulary = QuestionVocabulary::shipped();
         let tokens = question
-            .split(|character: char| !character.is_alphanumeric())
+            .split(|character: char| !is_word_character(character))
             .map(fold_search_term)
             .filter(|token| !token.is_empty())
             .collect::<Vec<_>>();

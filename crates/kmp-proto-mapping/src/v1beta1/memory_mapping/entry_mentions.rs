@@ -1,3 +1,5 @@
+use kmp_domain::language::is_word_character;
+
 /// The most names one entry is read to mention: a long document is not a hub
 /// of everything it lists.
 const MAX_NAMES: usize = 64;
@@ -490,7 +492,7 @@ pub(super) fn name_words(text: &str) -> impl Iterator<Item = &str> {
     let mut start = 0;
     let mut possessive = false;
     text.char_indices()
-        .filter(|(_, character)| !character.is_alphanumeric())
+        .filter(|(_, character)| !is_word_character(*character))
         .map(|(at, character)| (at, character.len_utf8(), matches!(character, '\'' | '’')))
         .chain(std::iter::once((text.len(), 0, false)))
         .filter_map(move |(at, length, apostrophe)| {
@@ -583,7 +585,7 @@ fn ends_a_sentence(word: &str) -> bool {
 /// The words of a text as written, with the marks a name may hold inside.
 fn written_words(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let held = |character: char| {
-        character.is_alphanumeric() || matches!(character, '_' | '\'' | '’' | '&' | '.' | '-')
+        is_word_character(character) || matches!(character, '_' | '\'' | '’' | '&' | '.' | '-')
     };
     let mut rest = 0;
     std::iter::from_fn(move || {

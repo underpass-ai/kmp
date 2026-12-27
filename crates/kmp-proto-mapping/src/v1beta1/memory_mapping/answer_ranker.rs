@@ -412,6 +412,34 @@ impl<'a> AnswerEvidenceRanker<'a> {
         self.context.expired_memories()
     }
 
+    /// The first memory to come into force among those that bear on the
+    /// question and are not in force yet, on the clock that withheld it.
+    pub(super) fn nearest_pending(
+        &self,
+        question: &str,
+        evidence: &[MemoryEvidence],
+    ) -> Option<kmp_proto::v1beta1::NearestOutside> {
+        evidence
+            .iter()
+            .filter(|item| {
+                self.context.temporal_state(item) == CandidateTemporalState::NotYetInForce
+                    && matches!(
+                        self.confidence(question, std::slice::from_ref(*item)),
+                        MemoryConfidence::Medium | MemoryConfidence::High
+                    )
+            })
+            .flat_map(|item| &item.supports)
+            .filter_map(|entry_ref| {
+                Some((self.context.lifecycle.pending_start(entry_ref)?, entry_ref))
+            })
+            .min_by_key(|(start, entry_ref)| (start.seconds, start.nanos, *entry_ref))
+            .map(|(start, entry_ref)| kmp_proto::v1beta1::NearestOutside {
+                r#ref: entry_ref.clone(),
+                time: Some(start),
+                axis: kmp_proto::v1beta1::TemporalAxis::Validity as i32,
+            })
+    }
+
     pub(super) fn rank(
         &self,
         question: &str,

@@ -2015,7 +2015,7 @@
                 "type": "array"
               },
               "nearest_outside": {
-                "description": "On interval UNKNOWN, nearest match outside it: ref, time and axis. Distinguishes not then from not known; otherwise null.",
+                "description": "On UNKNOWN, nearest match outside the interval, or a match not in force yet: ref, time and axis. Distinguishes not then from not known; otherwise null.",
                 "type": [
                   "object",
                   "null"
@@ -2033,7 +2033,7 @@
             "type": "object"
           },
           "resume_cursor": {
-            "description": "Newest temporal coordinate covered by this packet; null when the packet carries no temporal anchor.",
+            "description": "Newest temporal coordinate covered by this packet; to read what came after it, send its `ref` alone as the `from` of a forward kmp_time. Null when the packet carries no temporal anchor.",
             "type": [
               "object",
               "null"
@@ -2630,7 +2630,7 @@
                 "type": "array"
               },
               "nearest_outside": {
-                "description": "On interval UNKNOWN, nearest match outside it: ref, time and axis. Distinguishes not then from not known; otherwise null.",
+                "description": "On UNKNOWN, nearest match outside the interval, or a match not in force yet: ref, time and axis. Distinguishes not then from not known; otherwise null.",
                 "type": [
                   "object",
                   "null"
@@ -2937,7 +2937,7 @@
                 "type": "array"
               },
               "nearest_outside": {
-                "description": "On interval UNKNOWN, nearest match outside it: ref, time and axis. Distinguishes not then from not known; otherwise null.",
+                "description": "On UNKNOWN, nearest match outside the interval, or a match not in force yet: ref, time and axis. Distinguishes not then from not known; otherwise null.",
                 "type": [
                   "object",
                   "null"
@@ -3448,7 +3448,7 @@
                 "type": "array"
               },
               "nearest_outside": {
-                "description": "On interval UNKNOWN, nearest match outside it: ref, time and axis. Distinguishes not then from not known; otherwise null.",
+                "description": "On UNKNOWN, nearest match outside the interval, or a match not in force yet: ref, time and axis. Distinguishes not then from not known; otherwise null.",
                 "type": [
                   "object",
                   "null"

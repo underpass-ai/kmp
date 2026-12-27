@@ -44,6 +44,25 @@ Detailed notes from the early release cycle remain available in the
   in a ring — SQLite replaces Postgres, later Postgres replaces SQLite — the
   last one declared is in force. Every memory in the ring counted as replaced,
   and `kmp_ask` said `UNKNOWN` about a decision it held.
+- `kmp_ask` says when a memory that answers is stored but not in force yet: it
+  names it in `proof.nearest_outside`, with the date it starts, under
+  `out_of_window`. It said `no_candidates`, as if nobody had written it.
+- Sessions writing at once to one about no longer give their memories the same
+  `sequence`, which made a read walking by sequence skip some of them.
+- A word is found however its accents are encoded. Text with the accent apart
+  from its letter, as macOS file names have it, was cut in two and `kmp_ask`
+  said `UNKNOWN`. The search index of each store is built again on first use.
+- A memory whose `valid_until` is not after its `valid_from` is refused, as a
+  relation already was. It was stored and never answered.
+- `kmp_ingest` refuses an entry observed more than five minutes in the future,
+  as `kmp_write_memory` does.
+- The server starts when its log directory cannot be written, and says so. It
+  crashed.
+- `uninstall --apply` in a project ends well when the only thing left is the
+  memory the repository commits, which it keeps on purpose.
+- The guides say how `kmp_wake`'s `resume_cursor` is sent back (its `ref`
+  alone), and that a label set with `kmp_relabel` applies to the memory's whole
+  history. Both said something `kmp_time` does not do.
 - ChronoLoom, what the agent sees: the shared view follows every move of the
   person. Going back to where they were before an agent move, clearing a trace
   and clearing a search were not reported, so the agent read an old view and a
