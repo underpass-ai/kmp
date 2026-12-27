@@ -29,6 +29,8 @@ const LAST_TYPE: &str = "\u{10ffff}";
 /// - A coordinate's frontier is the highest sequence of the `contains_entry`
 ///   edges out of its scope whose explanation names the same dimension and
 ///   scope, which is where every coordinate is projected.
+/// - The labels an entry stands in are the sources of the `contains_entry`
+///   edges into it.
 pub(super) fn read(
     tx: &dyn ReadTx,
     request: &MemoryWriteFactsRequest,
@@ -88,6 +90,17 @@ pub(super) fn read(
         facts
             .sequence_frontiers
             .insert(key.clone(), frontier(tx, about, key)?);
+    }
+    for entry in &request.entries {
+        let standing = tx
+            .scan_str3_by_first(Table::RelationsByTarget, entry)?
+            .into_iter()
+            .filter(|((_, _, relation), _)| relation == CONTAINS_ENTRY)
+            .map(|((_, scope, _), _)| scope)
+            .collect::<std::collections::BTreeSet<_>>();
+        if !standing.is_empty() {
+            facts.standing_labels.insert(entry.clone(), standing);
+        }
     }
     Ok(facts)
 }

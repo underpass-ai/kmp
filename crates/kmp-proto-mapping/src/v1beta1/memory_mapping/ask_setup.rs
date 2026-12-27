@@ -26,6 +26,7 @@ pub(super) struct AskSetup<'a> {
     pub(super) admission: TemporalAdmission,
     pub(super) bounded: Cow<'a, KmpBundle>,
     pub(super) superseded_refs: BTreeSet<String>,
+    pub(super) reinstated_refs: BTreeSet<String>,
     pub(super) ranker: AnswerEvidenceRanker<'a>,
     pub(super) candidate_evidence: Vec<MemoryEvidence>,
     pub(super) outside_evidence: Vec<MemoryEvidence>,
@@ -62,6 +63,7 @@ impl<'a> AskSetup<'a> {
             None => lifecycle,
         };
         let superseded_refs = lifecycle.superseded_refs().clone();
+        let reinstated_refs = lifecycle.reinstated_refs().clone();
         let ranker = match indexed {
             Some(indexed) => AnswerEvidenceRanker::from_indexed_bundle(
                 &bounded,
@@ -130,6 +132,7 @@ impl<'a> AskSetup<'a> {
             admission,
             bounded,
             superseded_refs,
+            reinstated_refs,
             ranker,
             candidate_evidence,
             outside_evidence,

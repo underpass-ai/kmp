@@ -33,6 +33,12 @@ pub struct ExistingMemoryRefs {
     /// Highest committed sequence for each `(dimension, scope_id)` coordinate.
     /// An absent writer sequence is assigned from this frontier at ingest.
     pub max_sequences: BTreeMap<(String, String), u32>,
+    /// The labels stored entries stand in. A write over an entry's ref puts
+    /// its own labels in their place.
+    pub standing_labels: BTreeMap<String, BTreeSet<String>>,
+    /// Memories this write puts back in force: each replaces one that, link
+    /// by link, had replaced it.
+    pub reinstated: BTreeSet<String>,
 }
 
 pub fn translate_memory_ingest(
@@ -87,6 +93,11 @@ pub fn translate_memory_ingest(
     warnings.extend(resembling_labels.iter().map(|label| label.why.clone()));
 
     let mut changes = memory_changes(&memory)?;
+    changes.extend(super::left_labels::left_label_changes(&memory, existing)?);
+    changes.extend(super::reinstatement::reinstatement_changes(
+        &memory.relations,
+        &existing.reinstated,
+    )?);
     let mut outcome = MemoryIngestOutcome {
         neighborhood: None,
         replayed: false,
