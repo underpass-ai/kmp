@@ -187,12 +187,12 @@ impl HttpResponse {
         }
     }
 
-    pub(crate) fn redirect(location: &'static str) -> Self {
+    pub(crate) fn redirect(location: String) -> Self {
         Self {
             status: 303,
             content_type: "text/plain; charset=utf-8",
             body: ResponseBody::Static(&[]),
-            headers: vec![("Location", location.to_string())],
+            headers: vec![("Location", location)],
             omit_body: false,
         }
     }
@@ -443,6 +443,19 @@ fn percent_decode(value: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// Encodes one query value, leaving only what no URL reads as syntax.
+pub(crate) fn percent_encode(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 fn hex_value(byte: u8) -> Option<u8> {
     match byte {
         b'0'..=b'9' => Some(byte - b'0'),
@@ -477,6 +490,7 @@ mod tests {
 
     #[test]
     fn percent_decoding_round_trips_reserved_characters() {
+        assert_eq!(percent_encode("about:checkout"), "about%3Acheckout");
         assert_eq!(percent_decode("about%3Acheckout"), "about:checkout");
         assert_eq!(percent_decode("a%2Fb%3Fc%3Dd"), "a/b?c=d");
         assert_eq!(percent_decode("space+and%20percent"), "space and percent");

@@ -85,3 +85,12 @@ test("MCP App keeps the kernel's conflict code on a refused focus batch so the l
   const {api}=bridge(()=>({isError:true,content:[{type:"text",text:"node batch snapshot changed; discard previous batches and restart the focus"}],structuredContent:{error:{code:"conflict",message:"node batch snapshot changed"}}}));
   await assert.rejects(()=>api("/api/nodes",{about:"project:x",ids:"a"}),error=>error.code==="conflict"&&/snapshot changed/.test(error.message));
 });
+
+test("MCP App passes refs and label keys that hold a separator whole",async()=>{
+  const seen=[];
+  const {api}=bridge((name,args)=>{seen.push(args);return {nodes:[]};});
+  await api("/api/nodes",{about:"a",ids:JSON.stringify(["a:1,2","b"])});
+  assert.deepEqual(plain(seen[0].refs),["a:1,2","b"]);
+  await api("/api/projection",{about:"a",labels:JSON.stringify([{key:"release train",op:"in",values:["x"]}])});
+  assert.deepEqual(plain(seen[1].dimensions.selectors),[{key:"release train",op:"in",values:["x"]}]);
+});

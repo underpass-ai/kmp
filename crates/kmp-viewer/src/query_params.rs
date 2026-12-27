@@ -71,14 +71,40 @@ pub(crate) fn max_edges_param(request: &HttpRequest) -> Result<u32, HttpResponse
     )
 }
 
+/// A list written as a JSON array, or `None` when the value is not one and is
+/// to be read as a separated list. The array is how a name that holds the
+/// separator itself travels whole.
+fn json_list<T: serde::de::DeserializeOwned>(raw: &str) -> Option<Vec<T>> {
+    raw.trim_start()
+        .starts_with('[')
+        .then(|| serde_json::from_str(raw).ok())
+        .flatten()
+}
+
+/// `ids=a,b`, or `ids=["a,1","b"]` when a ref holds a comma of its own.
+pub(crate) fn ref_list_param(request: &HttpRequest, key: &str) -> Option<Vec<String>> {
+    let raw = request.param(key)?;
+    let refs = json_list(raw).unwrap_or_else(|| raw.split(',').map(ToString::to_string).collect());
+    Some(
+        refs.iter()
+            .map(|id| id.trim())
+            .filter(|id| !id.is_empty())
+            .map(ToString::to_string)
+            .collect(),
+    )
+}
+
 /// One label predicate as a query parameter spells it: `key op value|value`,
 /// several joined by `;`. The same grammar carries a person's chips in the
 /// view report and a projection read's filter, so the loom speaks one
-/// selector language on the wire it does not have a JSON body for.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// selector language on the wire it does not have a JSON body for. A key or
+/// a value may hold a space, a `;` or a `|`; the same predicates then travel
+/// as a JSON array of `{ "key", "op", "values" }`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub(crate) struct LabelSelectorParam {
     pub(crate) key: String,
     pub(crate) op: String,
+    #[serde(default)]
     pub(crate) values: Vec<String>,
 }
 
@@ -91,6 +117,9 @@ pub(crate) fn label_selector_params(
     let Some(raw) = request.param("labels") else {
         return Ok(Vec::new());
     };
+    if let Some(predicates) = json_list(raw) {
+        return Ok(predicates);
+    }
     raw.split(';')
         .map(str::trim)
         .filter(|clause| !clause.is_empty())
@@ -151,16 +180,7 @@ pub(crate) fn dimension_selection(
                 .map_err(|error| HttpResponse::error(400, &error.to_string()))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let scope_ids = request
-        .param("scope_ids")
-        .map(|ids| {
-            ids.split(',')
-                .map(str::trim)
-                .filter(|id| !id.is_empty())
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
+    let scope_ids = ref_list_param(request, "scope_ids").unwrap_or_default();
     let selection = match request.param("dims") {
         Some(dims) => {
             let kinds: Vec<String> = dims
@@ -297,6 +317,35 @@ mod tests {
                 "`{broken}` is refused, not guessed"
             );
         }
+    }
+
+    /// A label key or value, and a ref, may hold the very characters the
+    /// separated forms split on. Written as JSON they arrive whole; the
+    /// separated forms go on meaning what they meant.
+    #[test]
+    fn names_that_hold_a_separator_travel_as_json() {
+        let selection = dimension_selection(&request(&[(
+            "labels",
+            r#"[{"key":"release train","op":"in","values":["a|b","c;d"]},{"key":"env","op":"exists"}]"#,
+        )]))
+        .expect("a JSON filter");
+        let selectors = selection.selectors();
+        assert_eq!(selectors.len(), 2);
+        let train = selectors
+            .iter()
+            .find(|selector| selector.key() == "release train")
+            .expect("the key with a space");
+        assert_eq!(train.values().len(), 2);
+
+        let refs = |raw: &str| ref_list_param(&request(&[("ids", raw)]), "ids").expect("refs");
+        assert_eq!(refs(r#"["a:1,2","b"]"#), ["a:1,2", "b"]);
+        assert_eq!(refs("a, b,,"), ["a", "b"]);
+        assert_eq!(
+            refs("[draft],b"),
+            ["[draft]", "b"],
+            "not JSON, so a plain list"
+        );
+        assert!(ref_list_param(&request(&[]), "ids").is_none());
     }
 
     #[test]

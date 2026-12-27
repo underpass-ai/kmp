@@ -254,6 +254,7 @@ mod tests {
     use crate::view::domain::intent_digest::IntentDigest;
     use crate::view::domain::memory_ref::MemoryRef;
     use crate::view::domain::projection_settings::ProjectionSettings;
+    use crate::view::domain::trace_selection::TraceSelection;
     use crate::view::domain::view_patch::ViewPatch;
     use crate::view::domain::{OverlayName, SearchQuery};
 
@@ -300,6 +301,77 @@ mod tests {
         let provenance = outcome.state.last_change.expect("provenance");
         assert_eq!(provenance.actor.as_str(), "agent:test");
         assert_eq!(provenance.explanation.as_deref(), Some("look here"));
+    }
+
+    /// The window, the selection and the trace were set on the memory being
+    /// left. Kept over the next one they framed an empty stretch of it.
+    #[test]
+    fn turning_to_another_memory_leaves_the_old_place_behind() {
+        let window = |from: &str, to: &str| {
+            FocusWindow::new(Some(Timestamp::new(from)), Some(Timestamp::new(to))).expect("window")
+        };
+        let placed = || {
+            let mut session = session();
+            session
+                .judge(intent(ViewPatch {
+                    clock: Some(Clock::Validity),
+                    focus: Some(Focus {
+                        window: Some(window("2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z")),
+                        refs: vec![MemoryRef::new("about:x:one")],
+                    }),
+                    selection: Some(Some(MemoryRef::new("about:x:one"))),
+                    trace: Some(Some(TraceSelection {
+                        from: MemoryRef::new("about:x:one"),
+                        to: MemoryRef::new("about:x:two"),
+                    })),
+                    projection: Some(ProjectionSettings {
+                        labels: Some(Vec::new()),
+                        overlays: Some(vec![OverlayName::new("noise_ratio")]),
+                        ..ProjectionSettings::default()
+                    }),
+                    ..ViewPatch::default()
+                }))
+                .expect("applies");
+            session
+        };
+        let target = |about: &str| ViewPatch {
+            about: Some(AboutId::new(about)),
+            ..ViewPatch::default()
+        };
+
+        let mut moved = placed();
+        let state = moved
+            .judge(intent(target("about:y")))
+            .expect("applies")
+            .state;
+        assert_eq!(state.about, Some(AboutId::new("about:y")));
+        assert_eq!(state.focus, Focus::default());
+        assert_eq!((state.selection, state.trace), (None, None));
+        assert_eq!(state.projection.labels, None);
+        assert_eq!(state.clock, Clock::Validity, "how it is read stays");
+        assert!(state.projection.overlays.is_some());
+
+        let own = Focus {
+            window: Some(window("2026-05-01T00:00:00Z", "2026-06-01T00:00:00Z")),
+            refs: Vec::new(),
+        };
+        let state = placed()
+            .judge(intent(ViewPatch {
+                focus: Some(own.clone()),
+                ..target("about:y")
+            }))
+            .expect("applies")
+            .state;
+        assert_eq!(state.focus, own, "the place the same move names is kept");
+
+        let state = placed()
+            .judge(intent(ViewPatch {
+                clock: Some(Clock::Occurred),
+                ..target("about:x")
+            }))
+            .expect("applies")
+            .state;
+        assert!(state.selection.is_some(), "the same memory is no departure");
     }
 
     #[test]

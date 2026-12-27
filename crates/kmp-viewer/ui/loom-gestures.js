@@ -8,7 +8,7 @@
 globalThis.KMP_APP = globalThis.KMP_APP || {};
 
 KMP_APP.gestures = (() => {
-  const { model, view } = KMP_APP.state;
+  const { view } = KMP_APP.state;
   const { $ } = KMP_APP.dom;
   const viewport = () => KMP_APP.viewport;
   const scene = () => KMP_APP.scene;
@@ -29,7 +29,7 @@ KMP_APP.gestures = (() => {
   const NAV_HANDLE = 6;
 
   function wireNavigator() {
-    $("nav-all").addEventListener("click", () => { if (view.full) viewport().setWindow(view.full.t0, view.full.t1); });
+    $("nav-all").addEventListener("click", () => KMP_APP.data.showAllTime());
     $("nav-back").addEventListener("click", () => {
       const previous = view.windowStack.pop();
       if (previous) viewport().setWindow(previous[0], previous[1], false);
@@ -74,9 +74,7 @@ KMP_APP.gestures = (() => {
         const span = view.full.t1 - view.full.t0;
         const center = view.full.t0 + (event.offsetX / width) * span;
         const size = drag.t1 - drag.t0;
-        let t0 = center - size / 2;
-        t0 = Math.max(view.full.t0, Math.min(view.full.t1 - size, t0));
-        viewport().setWindow(t0, t0 + size);
+        viewport().moveWindow(center - size / 2, size);
       }
     });
     $("nav-canvas").addEventListener("pointercancel", () => { cancelMove(); navDrag = null; });
@@ -94,11 +92,7 @@ KMP_APP.gestures = (() => {
       navDrag.remembered = true;
     }
     if (navDrag.mode === "pan") {
-      const delta = msOf(x - navDrag.x0);
-      const size = navDrag.t1 - navDrag.t0;
-      let t0 = navDrag.t0 + delta;
-      t0 = Math.max(view.full.t0, Math.min(view.full.t1 - size, t0));
-      viewport().setWindow(t0, t0 + size, false);
+      viewport().moveWindow(navDrag.t0 + msOf(x - navDrag.x0), navDrag.t1 - navDrag.t0, false);
     } else if (navDrag.mode === "resize-l") {
       viewport().setWindow(view.full.t0 + msOf(x), navDrag.t1, false);
     } else if (navDrag.mode === "resize-r") {
@@ -124,9 +118,9 @@ KMP_APP.gestures = (() => {
       if (target && (target.isContentEditable || target.closest?.("dialog[open]"))) return;
       if (!view.full) return;
       const span = view.t1 - view.t0;
-      if (event.key === "f" || event.key === "F") viewport().setWindow(view.full.t0, view.full.t1);
-      else if (event.key === "ArrowLeft") viewport().setWindow(view.t0 - span * 0.25, view.t1 - span * 0.25, false);
-      else if (event.key === "ArrowRight") viewport().setWindow(view.t0 + span * 0.25, view.t1 + span * 0.25, false);
+      if (event.key === "f" || event.key === "F") KMP_APP.data.showAllTime();
+      else if (event.key === "ArrowLeft") viewport().moveWindow(view.t0 - span * 0.25, span, false);
+      else if (event.key === "ArrowRight") viewport().moveWindow(view.t0 + span * 0.25, span, false);
       else if (event.key === "+" || event.key === "=") viewport().setWindow(view.t0 + span * 0.2, view.t1 - span * 0.2);
       else if (event.key === "-") viewport().setWindow(view.t0 - span * 0.3, view.t1 + span * 0.3);
     });

@@ -63,16 +63,39 @@ const KMP_LOOM = (() => {
   }
 
   /* Strict reading of the selected clock — null when the entry does not
-     carry it. Validity reads valid_from. */
+     carry it. Validity reads valid_from, or valid_until when only the end of
+     the interval is known, as the kernel's projection does. */
   function strictMs(model, clock) {
-    if (clock === "validity") return model.clocks.validFrom;
+    if (clock === "validity") return model.clocks.validFrom ?? model.clocks.validUntil;
     return model.clocks[clock];
   }
 
+  /* Where the entry stands inside one window, or null when it stands outside.
+     On validity a memory belongs to every window its interval overlaps; one
+     whose start is earlier, or not known, stands at the window's start. The
+     same rule as the kernel's projection, coordinate by coordinate. */
+  function windowMs(model, clock, from, to) {
+    if (clock !== "validity") {
+      const t = strictMs(model, clock);
+      return t !== null && t >= from && t < to ? t : null;
+    }
+    let first = null;
+    for (const { validFrom, validUntil } of model.coords) {
+      const known = validFrom ?? validUntil;
+      if (known === null) continue;
+      if (validFrom !== null && validFrom >= to) continue;
+      if (validUntil !== null && validUntil <= from) continue;
+      const t = known >= from && known < to ? known : from;
+      if (first === null || t < first) first = t;
+    }
+    return first;
+  }
+
   /* Where the entry sits on the axis: its own clock, or — hollow-marked by
-     the renderer — the precedence fallback. */
+     the renderer — the precedence fallback. An end alone does not say when a
+     memory began to hold, so it is not read as a start here. */
   function placedMs(model, clock) {
-    const t = strictMs(model, clock);
+    const t = clock === "validity" ? model.clocks.validFrom : strictMs(model, clock);
     return t !== null ? t : fallbackMs(model);
   }
 
@@ -193,13 +216,28 @@ const KMP_LOOM = (() => {
     return { t0, t1: t1 > t0 ? t1 : t0 + 1 };
   }
 
-/* A ref-focused intent may name entries ingested after this browser last
+  /* The instants a window may name. The wire carries four-digit years, and
+     whole milliseconds: a bound with a fraction would be sent rounded, and
+     then compared unrounded against what came back. */
+  const EARLIEST_MS = Date.parse("0001-01-01T00:00:00Z");
+  const LATEST_MS = Date.parse("9999-12-31T23:59:59.999Z");
+  const wholeStart = (ms) => Math.max(EARLIEST_MS, Math.floor(ms));
+  const wholeEnd = (ms) => Math.min(LATEST_MS, Math.ceil(ms));
+
+  /* An extent with a little room at both ends, so the first and the last
+     memory do not sit on the edge of the scene. */
+  function paddedExtent(extent) {
+    const pad = Math.max(1, (extent.t1 - extent.t0) * 0.02);
+    return { t0: wholeStart(extent.t0 - pad), t1: wholeEnd(extent.t1 + pad) };
+  }
+
+  /* A ref-focused intent may name entries ingested after this browser last
      probed the about. Grow the known extent before the UI clamps its window,
      otherwise the new endpoint and its trace edge never enter a projection. */
   function extentIncluding(current, from, to) {
     if (!Number.isFinite(from) || !Number.isFinite(to)) return current;
-    const t0 = Math.min(from, to);
-    const t1 = Math.max(from, to);
+    const t0 = wholeStart(Math.min(from, to));
+    const t1 = wholeEnd(Math.max(from, to));
     if (!current) return { t0, t1: t1 > t0 ? t1 : t0 + 1 };
     return {
       t0: Math.min(current.t0, t0),
@@ -591,7 +629,9 @@ const KMP_LOOM = (() => {
      A selector is a predicate over the labels an entry stands in, in the
      kernel's four operators. The view state carries them as objects; the
      query string carries them as `key op value|value`, joined by `;` — the
-     one grammar the projection read and the human's report share. */
+     one grammar the projection read and the human's report share. A key or a
+     value may itself hold a space, a `;` or a `|`; those filters travel as a
+     JSON list of the same objects, which nothing inside a name can break. */
 
   const LABEL_OPERATORS = ["in", "notin", "exists", "notexists"];
 
@@ -616,13 +656,18 @@ const KMP_LOOM = (() => {
     return out.sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
   }
 
+  const breaksLabelGrammar = (text) => /[\s;|]/.test(text) || text.startsWith("[");
+
   function labelQuery(selectors) {
-    return normalizeSelectors(selectors)
+    const list = normalizeSelectors(selectors);
+    if (list.some((s) => [s.key, ...s.values].some(breaksLabelGrammar))) return JSON.stringify(list);
+    return list
       .map((s) => (s.values.length ? `${s.key} ${s.op} ${s.values.join("|")}` : `${s.key} ${s.op}`))
       .join(";");
   }
 
   function parseLabelQuery(text) {
+    if (String(text || "").trimStart().startsWith("[")) return normalizeSelectors(JSON.parse(text));
     return normalizeSelectors(
       String(text || "")
         .split(";")
@@ -633,6 +678,18 @@ const KMP_LOOM = (() => {
           return { key, op, values: rest.join(" ").split("|") };
         })
     );
+  }
+
+  /* A batch of refs in one parameter: joined by commas, or as a JSON list
+     when a ref holds a comma of its own. */
+  function refListQuery(refs) {
+    return refs.some((ref) => ref.includes(",") || ref.startsWith("[")) ? JSON.stringify(refs) : refs.join(",");
+  }
+
+  function parseRefList(text) {
+    const raw = String(text || "").trim();
+    const refs = raw.startsWith("[") ? JSON.parse(raw) : raw.split(",");
+    return refs.map((ref) => String(ref).trim()).filter(Boolean);
   }
 
   /* ---------------- search ---------------- */
@@ -677,13 +734,16 @@ const KMP_LOOM = (() => {
   return {
     entryModel,
     fallbackMs,
+    labelValue,
     strictMs,
+    windowMs,
     placedMs,
     compareModels,
     buildLanes,
     foldAggregates,
     own,
     projectionExtent,
+    paddedExtent,
     extentIncluding,
     maxMarksPerLane,
     lodFor,
@@ -703,5 +763,7 @@ const KMP_LOOM = (() => {
     normalizeSelectors,
     labelQuery,
     parseLabelQuery,
+    refListQuery,
+    parseRefList,
   };
 })();

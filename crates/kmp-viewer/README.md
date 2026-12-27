@@ -34,7 +34,9 @@ status remains visible and is announced to assistive technology.
 Five reading moves sit on top of the loom:
 
 - **Travel** — a shared time window on the density strip; move or resize it
-  to compare the same interval across abouts on the selected clock.
+  to compare the same interval across abouts on the selected clock. On
+  Validity it shows every memory whose interval overlaps the window, also
+  those that ended inside it.
 - **Audit** — two clicks pick a claim and where it should lead; every hop of
   the kernel's trace renders with its why, evidence and confidence, the path
   highlighted in the scene.
@@ -64,7 +66,8 @@ motivational violet, procedural teal, constraint amber, structural quiet —
 and node kinds wear the wire's own names in both themes.
 
 Without WebGL the 3D scene says it cannot start; layers, labels, search, the
-time window and memory detail keep working. A state the page is in (a store
+time window and memory detail keep working. If the browser takes the graphics
+away later, the scene says so and is drawn again when they return. A state the page is in (a store
 with no memory, a read that left older memories out, an ended session, a lost
 connection) stays in the status bar until it changes. When an about holds
 more memories than one read takes (65,536), the window still spans them all
@@ -91,9 +94,10 @@ a new session or `kmp-mcp demo` takes a free loopback port instead, while
 `kmp-mcp viewer` stops with an error: pass it a free address. The session's printed
 link carries a random capability for that process only; `kmp_view_open`
 returns the same link when the host hides server output, and
-`kmp_view_get_state` does once the viewer listens. The first browser
-request exchanges it for an HttpOnly, SameSite cookie and redirects to the
-clean URL. A local process with only the port gets `401`. `KMP_VIEWER_ADDR`
+`kmp_view_get_state` does once the viewer listens. A view opened with its own
+`view_id` adds `&view=` to the link, and the page shows that view. The first
+browser request exchanges the capability for an HttpOnly, SameSite cookie and
+redirects to the URL without it. A local process with only the port gets `401`. `KMP_VIEWER_ADDR`
 moves it to an explicit address (and refuses if that address is busy); `off`
 declines it.
 An MCP host that negotiates the Apps extension can instead open the identical
@@ -111,7 +115,8 @@ runtime. Three.js and OrbitControls are vendored as one pinned bundle. The rende
 Memory reads use GET. Explicit POST routes mutate only the shared view aggregate,
 including human handoff and undo; the viewer cannot write memory.
 
-The `/api/nodes` read accepts 1–64 refs in `ids` and an optional `max_edges`:
+The `/api/nodes` read accepts 1–64 refs in `ids`, joined by commas or as a JSON
+array when a ref holds a comma, and an optional `max_edges`:
 zero or absent selects 2,048 and larger values are clamped to 32,768. It returns
 node headers, a `coordinates` table, `missing`, `omitted`, `incomplete_coordinates`,
 `stop_reason` and `scanned_edges`. A batch also stops with `node_budget` after

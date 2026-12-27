@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use kmp_viewer::{
     ApplyIntentCommand, Clock, DEFAULT_VIEW_ID, FocusDto, LabelSelectorDto, OpenViewCommand,
     ProjectionDto, SemanticZoom, TimeRangeDto, TraceSelectionDto, ViewError, ViewIntentDto,
-    ViewRegistry, ViewState, logical_digest, view_state_dto,
+    ViewRegistry, ViewState, logical_digest, view_link, view_state_dto,
 };
 
 use crate::serving::ToolError;
@@ -56,7 +56,7 @@ fn state_result(state: &ViewState, extra: Value, viewer_url: Option<&str>) -> Va
         }
     }
     if let (Some(result), Some(url)) = (result.as_object_mut(), viewer_url) {
-        result.insert("url".to_string(), Value::String(url.to_string()));
+        result.insert("url".into(), view_link(url, state.view_id.as_str()).into());
     }
     result
 }

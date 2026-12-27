@@ -37,23 +37,19 @@ KMP_APP.sceneModel = (() => {
           kind: "aggregate",
           from: Date.parse(item.from),
           to: Date.parse(item.to),
-          text: `${item.dimension}=${item.scope_id || "*"} · ${item.total} label placements`,
+          text: `${item.dimension}=${KMP_LOOM.labelValue(item.scope_id) || "*"} · ${item.total} label placements`,
         }));
       }
       entries = entries
         .map((entry) => ({
           entry,
           time: entry.aggregate
-            ? entry.from
-            : KMP_LOOM.strictMs(entry, state.clock),
+            ? entry.from >= state.from && entry.from < state.to
+              ? entry.from
+              : null
+            : KMP_LOOM.windowMs(entry, state.clock, state.from, state.to),
         }))
-        .filter(
-          ({ time }) =>
-            time !== null &&
-            Number.isFinite(time) &&
-            time >= state.from &&
-            time < state.to,
-        )
+        .filter(({ time }) => time !== null)
         .sort(
           (a, b) => a.time - b.time || a.entry.ref.localeCompare(b.entry.ref),
         );

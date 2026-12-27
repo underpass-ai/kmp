@@ -31,7 +31,7 @@
   --tint: 16%;
   /* the navigator's window pane, read by the 2D canvas through the palette */
   --pane: rgb(174 148 255 / 20%);
-  /* drawn paths, matching the WebGL strokes in loom-three.js */
+  /* drawn paths, in this panel's key and on the scene */
   --path-declared: #68c4a0;
   --path-proposed: #f0b35a;
   --path-avoided: #e78e98;
@@ -231,12 +231,7 @@ select {
   font-weight: 500;
   letter-spacing: -0.6px;
   line-height: 1.1;
-}
-.brand small {
-  display: block;
-  font: var(--fs-micro) / 1.2 var(--mono);
-  letter-spacing: 2.3px;
-  color: var(--muted);
+  white-space: nowrap;
 }
 .brand i {
   display: inline-block;
@@ -255,6 +250,7 @@ select {
   color: var(--muted);
 }
 #btn-theme {
+  flex: none;
   font-size: var(--fs-compact);
 }
 #shared-control {
@@ -1084,6 +1080,28 @@ select {
   }
   .control-participants {
     display: none;
+  }
+}
+/* On a phone: who drives beside the buttons, then the reason and the
+   connection note, each on a row of its own. What does not fit wraps. */
+@media (max-width: 520px) {
+  .shared-control {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .control-actions {
+    display: contents;
+  }
+  .control-identity {
+    flex: 1 0 auto;
+  }
+  .control-context,
+  #connection-status {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  #connection-status {
+    text-align: left;
   }
 }
 

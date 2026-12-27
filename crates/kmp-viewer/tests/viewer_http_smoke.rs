@@ -98,6 +98,39 @@ fn corpus() -> MemoryIngestCommand {
     }
 }
 
+/// A link to a named view keeps the name past the capability exchange, so
+/// the page it lands on can show that view; nothing else of the query stays.
+#[tokio::test]
+async fn an_invitation_to_a_named_view_lands_on_that_view() {
+    let data_dir = tempfile::tempdir().expect("temp data dir");
+    let kernel = EmbeddedKernel::open(data_dir.path()).expect("kernel opens");
+    let viewer = Arc::new(
+        MemoryViewerServer::new(kernel.service(), None).expect("viewer creates capability"),
+    );
+    let listener = bind_loopback("127.0.0.1:0").await.expect("ephemeral bind");
+    let port = listener.local_addr().expect("local addr").port();
+    let origin = format!("http://127.0.0.1:{port}");
+    let invitation = viewer.capability_url(&format!("{origin}/"));
+    tokio::spawn(viewer.serve(listener));
+
+    for (view_id, landing) in [("review b", "/?view=review%20b"), ("default", "/")] {
+        let link = kmp_viewer::view_link(&invitation, view_id);
+        let path = link.strip_prefix(&origin).expect("a link to this listener");
+        let answer = raw_request(
+            port,
+            &format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"),
+        )
+        .await;
+        assert!(answer.starts_with("HTTP/1.1 303"), "{answer}");
+        assert!(
+            answer
+                .lines()
+                .any(|line| line == format!("Location: {landing}")),
+            "{answer}"
+        );
+    }
+}
+
 async fn authorize(port: u16, invitation: &str) {
     let origin = format!("http://127.0.0.1:{port}");
     let path = invitation
