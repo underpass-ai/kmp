@@ -3,6 +3,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::lifecycle::domain::engine_artifact::EngineArtifact;
+use crate::lifecycle::domain::engine_target::EngineTarget;
 use crate::lifecycle::domain::lexical_bridge_artifact::LexicalBridgeArtifact;
 use crate::lifecycle::domain::lifecycle_error::LifecycleError;
 use crate::lifecycle::domain::release_version::ReleaseVersion;
@@ -11,15 +12,26 @@ use crate::lifecycle::ports::release_repository::ReleaseRepository;
 /// GitHub Releases adapter for immutable, checksummed KMP engines.
 pub struct GithubReleaseRepository {
     client: Client,
+    downloads: String,
 }
 
 impl GithubReleaseRepository {
     pub fn new() -> Result<Self, LifecycleError> {
+        Self::with_downloads("https://github.com/underpass-ai/kmp/releases/download")
+    }
+
+    /// A repository whose assets are served under `downloads`, laid out as
+    /// GitHub lays them out: `<downloads>/<tag>/<asset>`. The engine it
+    /// yields is still verified against the checksum beside it.
+    pub fn with_downloads(downloads: impl Into<String>) -> Result<Self, LifecycleError> {
         let client = Client::builder()
             .user_agent("kmp-lifecycle")
             .build()
             .map_err(|error| LifecycleError::Network(error.to_string()))?;
-        Ok(Self { client })
+        Ok(Self {
+            client,
+            downloads: downloads.into(),
+        })
     }
 
     fn get_bytes(&self, url: &str) -> Result<Vec<u8>, LifecycleError> {
@@ -49,12 +61,8 @@ impl GithubReleaseRepository {
             .map_err(|error| LifecycleError::Network(format!("could not download {url}: {error}")))
     }
 
-    fn download_url(version: &ReleaseVersion, asset: &str) -> String {
-        format!(
-            "https://github.com/underpass-ai/kmp/releases/download/{}/{}",
-            version.tag(),
-            asset
-        )
+    fn download_url(&self, version: &ReleaseVersion, asset: &str) -> String {
+        format!("{}/{}/{asset}", self.downloads, version.tag())
     }
 
     /// The published digest beside an asset, with the trailing filename that
@@ -79,19 +87,14 @@ impl GithubReleaseRepository {
     }
 
     fn asset_name(version: &ReleaseVersion) -> Result<String, LifecycleError> {
-        let target = match (std::env::consts::OS, std::env::consts::ARCH) {
-            ("linux", "x86_64") => "x86_64-unknown-linux-gnu",
-            ("linux", "aarch64") => "aarch64-unknown-linux-gnu",
-            ("macos", "aarch64") => "aarch64-apple-darwin",
-            ("macos", "x86_64") => "x86_64-apple-darwin",
-            (os, arch) => {
-                return Err(LifecycleError::UnsupportedPlatform(format!(
-                    "release {} has no declared lifecycle engine for {os}-{arch}; install it with cargo",
-                    version
-                )));
-            }
-        };
-        Ok(format!("kmp-mcp-v{}-{target}", version.engine_version()))
+        let (os, arch) = (std::env::consts::OS, std::env::consts::ARCH);
+        EngineTarget::for_platform(os, arch)
+            .map(|target| target.asset_name(version))
+            .ok_or_else(|| {
+                LifecycleError::UnsupportedPlatform(format!(
+                    "release {version} publishes no engine for {os}-{arch}; install it with cargo"
+                ))
+            })
     }
 }
 
@@ -119,7 +122,7 @@ impl ReleaseRepository for GithubReleaseRepository {
 
     fn engine(&self, version: &ReleaseVersion) -> Result<EngineArtifact, LifecycleError> {
         let asset = Self::asset_name(version)?;
-        let base = Self::download_url(version, &asset);
+        let base = self.download_url(version, &asset);
         let bytes = self.get_bytes(&base)?;
         let published =
             Self::published_checksum(self.get_bytes(&format!("{base}.sha256"))?, &asset)?;
@@ -131,7 +134,7 @@ impl ReleaseRepository for GithubReleaseRepository {
         &self,
         version: &ReleaseVersion,
     ) -> Result<Option<String>, LifecycleError> {
-        let url = Self::download_url(version, &format!("{LEXICAL_BRIDGE_ASSET}.sha256"));
+        let url = self.download_url(version, &format!("{LEXICAL_BRIDGE_ASSET}.sha256"));
         match self.get_optional_bytes(&url)? {
             Some(raw) => Self::published_checksum(raw, LEXICAL_BRIDGE_ASSET).map(Some),
             None => Ok(None),
@@ -143,7 +146,7 @@ impl ReleaseRepository for GithubReleaseRepository {
         version: &ReleaseVersion,
         published: &str,
     ) -> Result<LexicalBridgeArtifact, LifecycleError> {
-        let bytes = self.get_bytes(&Self::download_url(version, LEXICAL_BRIDGE_ASSET))?;
+        let bytes = self.get_bytes(&self.download_url(version, LEXICAL_BRIDGE_ASSET))?;
         Self::require_digest(&bytes, published, LEXICAL_BRIDGE_ASSET)?;
         Ok(LexicalBridgeArtifact::verified(
             bytes,

@@ -11,6 +11,7 @@ pub mod engine_artifact;
 pub mod engine_executable;
 pub mod engine_install_dir;
 pub mod engine_proof;
+pub mod engine_target;
 pub mod found_engine;
 pub mod hand_wired_registration;
 pub mod host;

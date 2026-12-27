@@ -73,7 +73,7 @@ exit /b 0
 echo KMP plugin: no kmp-mcp executable found. 1>&2
 echo KMP plugin: looked for %PLUGIN_ROOT%\bin\kmp-mcp.exe and kmp-mcp on PATH. 1>&2
 echo KMP plugin: or name one directly with KMP_MCP_BIN. 1>&2
-echo KMP plugin: install one with "cargo install kmp-mcp", or install the plugin from a release package. 1>&2
+echo KMP plugin: run /kmp:setup or kmp-mcp setup to install one, or install the plugin from a release package. 1>&2
 exit /b 127
 
 :run
