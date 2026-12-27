@@ -30,9 +30,11 @@ manifest below drifts from it (the `tagline sources` readiness check).
 | GitHub repository description, homepage and topics | Repository settings | Set. Update the description by hand when the tagline changes: several directories read it. |
 | Official Claude Code plugin directory | Submission form at `claude.ai/settings/plugins/submit` or `platform.claude.com/plugins/submit`; points at this repository's marketplace | Not listed yet. The co-located marketplace (`underpass-ai/kmp@marketplace`) keeps working either way. |
 | Codex plugin marketplace | `codex plugin marketplace add underpass-ai/kmp --ref marketplace` | Self-served from the `marketplace` branch; no central submission exists today. |
-| [mcp.so](https://mcp.so) | Submit form; reads the repository README | Not listed yet. |
-| [PulseMCP](https://www.pulsemcp.com) | Submit form; reads the MCP Registry and the repository | Not submitted yet; the Registry listing is there. |
-| [Smithery](https://smithery.ai) | Claim the server from the repository; reads `server.json` | Not claimed yet. |
+| [mcp.so](https://mcp.so) | Submit form; reads the repository README | Not listed. Its form asked for a payment on 2026-12-27. |
+| [PulseMCP](https://www.pulsemcp.com) | Submit form; reads the MCP Registry and the repository | Not submitted: submissions were paused on 2026-12-27. The Registry listing is there. |
+| [Smithery](https://smithery.ai) | A curated directory | Not listed. Its accounts and CLI closed on 2026-10-31 and no submit route was found. |
+| [mcp.directory](https://mcp.directory/submit) | Submit form; reads the repository | Submitted on 2026-12-27, waiting for review. |
+| [LibHunt](https://www.libhunt.com/repo/submit) | Submit form; reads the repository | Listed on 2026-12-27. |
 | Community lists on GitHub | A pull request adding one line | [Table below](#community-lists). |
 | ChatGPT apps | `chatgpt-app-submission.json` describes the app and its tools | Not submitted: that host cannot reach a stdio server. The file is kept in sync with the tagline. |
 
