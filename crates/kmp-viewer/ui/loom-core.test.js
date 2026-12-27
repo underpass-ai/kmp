@@ -402,6 +402,8 @@ test("the selector grammar round-trips and refuses what means nothing", () => {
   );
   assert.equal(loom.labelQuery(selectors), "env notin prod;incident notexists;task in launch|other", "sorted: order carries no meaning");
   assert.equal(loom.labelQuery(loom.parseLabelQuery(loom.labelQuery(selectors))), loom.labelQuery(selectors));
+  const spaced = loom.normalizeSelectors([{ key: "release train", op: "in", values: ["a|b", "c;d"] }]);
+  assert.deepEqual(loom.parseLabelQuery(loom.labelQuery(spaced)), spaced, "a name may hold the separators");
   assert.equal(loom.labelQuery([]), "");
   assert.equal(loom.labelQuery([{ key: "task", op: "exists", values: ["stray"] }]), "task exists", "exists carries no values");
 });
@@ -446,4 +448,33 @@ test("the extent reaches the earliest entry a capped read left out", () => {
   assert.equal(loom.projectionExtent({ ...capped, source: undefined }).t0, Date.parse("2026-02-01T00:00:00Z"));
   assert.equal(loom.projectionExtent({ clusters: [], bins: [], source: { earliest: "2026-01-01T00:00:00Z" } }), null,
     "an empty window stays empty");
+});
+
+test("a batch of refs survives a comma inside a ref", () => {
+  assert.equal(loom.refListQuery(["a", "b"]), "a,b");
+  for (const refs of [["a:1,2", "b"], ["[draft]", "b"]])
+    assert.deepEqual([...loom.parseRefList(loom.refListQuery(refs))], refs);
+  assert.deepEqual([...loom.parseRefList("a, b,,")], ["a", "b"]);
+});
+
+test("on validity a memory stands in every window its interval overlaps", () => {
+  const at = (day) => Date.parse(`2026-03-${day}T00:00:00Z`);
+  const valid = (from, until) => entry([{ dimension: "d", scope_id: "s", occurred_at: "2020-01-01T00:00:00Z",
+    ...(from ? { valid_from: `2026-03-${from}T00:00:00Z` } : {}), ...(until ? { valid_until: `2026-03-${until}T00:00:00Z` } : {}) }]);
+  const place = (m) => loom.windowMs(m, "validity", at("10"), at("20"));
+  assert.equal(place(valid("12", "15")), at("12"), "ended inside the window, still part of it");
+  assert.equal(place(valid("01", "15")), at("10"), "began before: stands at the start");
+  assert.equal(place(valid("01", null)), at("10"));
+  assert.equal(place(valid(null, "15")), at("15"), "only the end is known");
+  assert.equal(place(valid(null, "25")), at("10"));
+  assert.equal(place(valid("01", "10")), null, "the end is exclusive");
+  assert.equal(place(valid("20", null)), null);
+  assert.equal(place(valid(null, null)), null, "no validity, no place");
+  assert.equal(loom.windowMs(valid("12", null), "occurred", at("10"), at("20")), null);
+});
+
+test("extents reach every year the wire can carry, and none beyond", () => {
+  const extent = loom.paddedExtent({ t0: Date.parse("0001-01-02T00:00:00Z"), t1: Date.parse("9999-12-30T00:00:00Z") });
+  assert.equal(new Date(extent.t0).toISOString().slice(0, 4), "0001");
+  assert.equal(new Date(extent.t1).toISOString().slice(0, 4), "9999");
 });

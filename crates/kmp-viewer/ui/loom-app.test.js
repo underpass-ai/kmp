@@ -92,6 +92,7 @@ function loom(stubs = {}) {
     syncClockChips: spy("panels.syncClockChips"),
     hideTraceBox: spy("panels.hideTraceBox"),
     renderChips: spy("panels.renderChips"),
+    refreshSearch: spy("panels.refreshSearch"),
     setSearch: (text) => {
       calls.push({ name: "panels.setSearch", args: [text] });
       searchBox.value = text;
@@ -944,7 +945,7 @@ test("relation links reveal entries outside the projection and center only succe
       createElement: element,
       createTextNode: (text) => ({ textContent: text }),
     };
-    app.scene.kindColor = app.scene.classColor = () => "#888";
+    app.scene.kindColor = app.scene.classColor = app.scene.relationColor = () => "#888";
     if (projected) app.state.model.byRef.set("later", { ref: "later" });
     const effects = [];
     app.selection.selectEntry = async (ref) => { effects.push(["select", ref]); return accepted; };
@@ -955,7 +956,7 @@ test("relation links reveal entries outside the projection and center only succe
       node: { id: "earlier", kind: "decision", title: "Earlier decision" },
       incoming: [{ source: "later", target: "earlier", rel: "supersedes", class: "evidential" }],
       outgoing: [],
-    }, { ref: "earlier", coords: [] });
+    }, { ref: "earlier", coords: [], clocks: { occurred: 1 } });
     const findLink = (node) => node.tag === "a" ? node : (node.children || []).map(findLink).find(Boolean);
     const link = findLink(get("d-incoming"));
     assert.ok(link, "the rendered relation exposes its actual counterpart");
@@ -1004,19 +1005,45 @@ test("a projected additional-about entry is selected without changing owner or e
   assert.equal(model.byRef.has("recovery"), false, "removed owners are not kept in the selectable index");
 });
 
-test("revealing a ref without temporal coordinates is refused, not faked", async () => {
+test("a ref without a place in time shows its record and is given no place", async () => {
   const { app, calls } = loom();
-  app.state.model.about = "project:x";
-  app.state.view.full = { t0: 0, t1: 10 };
+  const { model, view } = app.state;
+  model.about = "project:x";
+  Object.assign(view, { full: { t0: 0, t1: 9000 }, t0: 1000, t1: 3000 });
   app.api = {
     ...app.api,
-    call: async () => ({ node: { id: "x", kind: "decision" }, raw_coordinates: [] }),
+    call: async () => ({ node: { id: "evidence:x", kind: "memory_evidence", summary: "proof" }, raw_coordinates: [] }),
   };
-  const selected = await app.selection.selectEntry("unclocked");
-  assert.equal(selected, false);
-  assert.ok(
-    calls.some((call) => call.name === "dom.showError" && String(call.args[0]).includes("carries no temporal coordinate"))
-  );
+  app.sync.reportView = () => calls.push({ name: "sync.reportView" });
+  assert.equal(await app.selection.selectEntry("evidence:x"), true);
+  assert.equal(view.selectedRef, "evidence:x");
+  assert.deepEqual([view.t0, view.t1], [1000, 3000], "the window does not move for it");
+  assert.equal(model.byRef.has("evidence:x"), false, "and it does not join the scene");
+  const names = calls.map((call) => call.name);
+  assert.ok(names.includes("panels.renderDetail") && names.includes("sync.reportView"));
+  assert.ok(!names.includes("dom.showError"));
+});
+
+test("the selection made last wins over a slower earlier one", async () => {
+  const { app, core } = loom();
+  const { model, view } = app.state;
+  model.about = "project:x";
+  model.byRef = new Map(["slow", "quick"].map((ref) => [ref, entryAt(core, ref, "2026-08-31T10:00:00Z")]));
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  app.sync.reportView = () => {};
+  app.api = {
+    ...app.api,
+    call: async (path, { id }) => {
+      if (id === "slow") await held;
+      return { node: { id, kind: "decision" }, raw_coordinates: [] };
+    },
+  };
+  const first = app.selection.selectEntry("slow");
+  assert.equal(await app.selection.selectEntry("quick"), true);
+  release();
+  assert.equal(await first, false);
+  assert.equal(view.selectedRef, "quick");
 });
 
 test("runTrace frames its path, keeps the hops and reports", async () => {
@@ -1157,6 +1184,12 @@ test("reportView posts once per distinct signature", async () => {
   app.sync.reportView();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(posted.length, 1, "an identical report is not repeated");
+  // The agent moved the view and the person came back to where they were.
+  app.state.sync.revision = 12;
+  app.sync.reportView();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(posted.length, 2, "a return to an earlier place is reported");
+  app.state.sync.revision = 11;
   assert.equal(app.state.sync.revision, 11);
   assert.equal(posted[0].about, "project:x");
 });
@@ -1465,4 +1498,88 @@ test("any 401 tells the page its session ended", async () => {
   assert.ok(calls.some((call) => call.name === "dom.setNotice" && call.args[0] === "session"
     && /session has ended/.test(call.args[1])));
   assert.ok(calls.some((call) => call.name === "provenance.idle" && call.args[0] === "Session ended"));
+});
+
+test("All time reads the extent again, so memories written since are inside it", async () => {
+  const { app, calls, context } = loom();
+  const { model, view } = app.state;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "loom-layers.js"), "utf8"), context);
+  model.about = "project:x";
+  const at = (text) => Date.parse(text);
+  Object.assign(view, { full: { t0: at("2026-03-01T00:00:00Z"), t1: at("2026-03-04T00:00:00Z") }, selectedRef: "kept" });
+  Object.assign(view, { t0: view.full.t0, t1: view.full.t1 });
+  app.sync.reportView = () => calls.push({ name: "sync.reportView" });
+  app.api.fetchProjection = async (about, clock, from, to) => {
+    assert.ok(Date.parse(to) > at("2100-01-01T00:00:00Z") && Date.parse(from) < at("1900-01-01T00:00:00Z"));
+    return { clusters: [{ from: "2026-03-01T09:00:00Z", to: "2026-03-20T09:00:00Z" }], bins: [] };
+  };
+  await app.data.showAllTime();
+  app.data.cancelScheduledProjection();
+  assert.ok(view.t1 > at("2026-03-20T09:00:00Z"));
+  assert.equal(view.selectedRef, "kept");
+  assert.ok(calls.some((call) => call.name === "sync.reportView"));
+  // A window chosen while the extent is being read is the newer wish.
+  const pending = app.data.showAllTime();
+  app.viewport.setWindow(at("2026-03-02T00:00:00Z"), at("2026-03-03T00:00:00Z"));
+  await pending;
+  app.data.cancelScheduledProjection();
+  assert.equal(view.t1, at("2026-03-03T00:00:00Z"));
+});
+
+test("a window is whole milliseconds, so the first group served stays inside it", () => {
+  const { app, core } = loom();
+  const window = app.state.clampWindow({ t0: 0, t1: 100000 }, 10.4, 5000.2);
+  assert.equal(JSON.stringify(window), JSON.stringify({ t0: 10, t1: 5001 }));
+  const slid = app.state.slideWindow({ t0: 0, t1: 100000 }, 99000.5, 5000.4);
+  assert.equal(JSON.stringify(slid), JSON.stringify({ t0: 95000, t1: 100000 }));
+  for (const extent of [core.paddedExtent({ t0: 3, t1: 1002 }), core.extentIncluding(null, 0.4, 7.6)])
+    assert.ok(Number.isInteger(extent.t0) && Number.isInteger(extent.t1));
+});
+
+test("text typed while an agent's move is applied is reported once the move is done", async () => {
+  const { app, searchBox } = loom();
+  app.state.model.about = "project:x";
+  app.state.view.full = { t0: 0, t1: 10 };
+  app.data.loadProjection = async () => {};
+  app.panels.setSearch = () => {};
+  searchBox.value = "memory m5";
+  let reported = 0;
+  // reportView is internal to the module: a report leaves through its timer.
+  app.data.loadObservability = async () => {};
+  const applied = app.sync.applyAgentState({
+    view_revision: 7, about: "project:x", clock: "occurred", focus: {}, projection: {}, search: "",
+  });
+  app.api = { ...app.api, call: async (path, params) => {
+    if (path === "/api/view/report" && params.search === "memory m5") reported++;
+    return { view_revision: 8 };
+  } };
+  await applied;
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal(reported, 1);
+});
+
+test("a trace that is no longer drawn is no longer reported", async () => {
+  const { app } = loom();
+  const { model, view, tracePick } = app.state;
+  model.about = "project:x";
+  view.trace = { refs: new Set(), edgeKeys: new Set() };
+  Object.assign(tracePick, { from: "a", to: "b" });
+  app.sync.reportView = () => {};
+  app.api.fetchProjection = async () => ({ entries: [], bins: [], clusters: [], page: { total: 0 } });
+  await app.data.loadAbout("project:x", false);
+  assert.deepEqual([view.trace, tracePick.from, tracePick.to], [null, null, null]);
+  // One end picked, nothing drawn yet: that choice outlives a move between abouts.
+  tracePick.from = "a";
+  await app.data.loadAbout("project:y", false);
+  assert.equal(tracePick.from, "a");
+});
+
+test("the page shows the view its link names, and the default one without a name", () => {
+  const source = fs.readFileSync(path.join(__dirname, "loom-sync.js"), "utf8");
+  for (const [search, expected] of [["?view=review%20b", "review b"], ["", "default"]]) {
+    const { app, context } = loom();
+    context.location = { search };
+    vm.runInContext(source, context);
+    assert.equal(app.sync.VIEW_ID, expected);
+  }
 });

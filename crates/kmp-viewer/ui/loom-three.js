@@ -3,32 +3,8 @@
 KMP_APP.three = (() => {
   const { THREE, OrbitControls } = KMP_THREE;
   const { fittedCamera } = KMP_APP.camera;
-  const kindColors = {
-    decision: "#91a9ee",
-    constraint: "#d5b571",
-    observation: "#7ebccc",
-    success_path: "#68c4a0",
-    error_path: "#e78e98",
-    semantic_delta: "#c99abc",
-    derived_value: "#b195ed",
-  };
-  const lightKindColors = {
-    decision: "#34599c",
-    constraint: "#886316",
-    observation: "#276e7c",
-    success_path: "#24785b",
-    error_path: "#a44354",
-    semantic_delta: "#925178",
-    derived_value: "#72499c",
-  };
-  /* Declared hops read as relations, a judge's proposals as a warmer dashed
-     suggestion, avoided declarations as a faint warning. */
-  const pathColors = {
-    dark: { declared: "#68c4a0", proposed: "#f0b35a", avoided: "#e78e98" },
-    light: { declared: "#24785b", proposed: "#9a5b00", avoided: "#a44354" },
-  };
   class MemoryScene {
-    constructor(container, canvas, onSelect, onHover) {
+    constructor(container, canvas, onSelect, onHover, onContext) {
       this.container = container;
       this.onSelect = onSelect;
       this.onHover = onHover;
@@ -111,6 +87,13 @@ KMP_APP.three = (() => {
         this.hoverFrame = null; this.hoverEvent = null;
         this.onHover(null);
       };
+      // The browser may take the graphics context away and give it back.
+      // Three.js, whose own listeners run first, uploads everything again on
+      // the next render; whoever composes the page says what happened.
+      this.onContextLost = () => onContext?.(false);
+      this.onContextRestored = () => onContext?.(true);
+      canvas.addEventListener("webglcontextlost", this.onContextLost);
+      canvas.addEventListener("webglcontextrestored", this.onContextRestored);
       canvas.addEventListener("pointerup", this.onPointerUp);
       canvas.addEventListener("pointermove", this.onPointerMove);
       canvas.addEventListener("pointerleave", this.onPointerLeave);
@@ -176,6 +159,8 @@ KMP_APP.three = (() => {
       canvas.removeEventListener("pointerup", this.onPointerUp);
       canvas.removeEventListener("pointermove", this.onPointerMove);
       canvas.removeEventListener("pointerleave", this.onPointerLeave);
+      canvas.removeEventListener("webglcontextlost", this.onContextLost);
+      canvas.removeEventListener("webglcontextrestored", this.onContextRestored);
       this.resizeObserver.disconnect();
       if (this.controlFrame != null) cancelAnimationFrame(this.controlFrame);
       this.controlFrame = null;
@@ -202,7 +187,7 @@ KMP_APP.three = (() => {
       for (const node of layout.nodes) {
         const selected = node.entry.ref === state.selected,
           linked = layout.neighbors.has(node.entry.ref),
-          color = KMP_LOOM.own(light ? lightKindColors : kindColors, node.entry.kind) || kindColors.observation;
+          color = KMP_APP.theme.kindColor(node.entry.kind);
         const faded = node.dimmed || (state.relations === "selection" && layout.neighbors.size > 0 && !selected && !linked);
         let mesh = this.nodeMeshes.get(node.entry.ref);
         if (!mesh) {
@@ -235,11 +220,10 @@ KMP_APP.three = (() => {
       this.relationLines.update(layout.shownRelations, nodeByRef, edge => ({
         selected: edge.source === state.selected || edge.target === state.selected ||
           state.trace?.edgeKeys.has(`${edge.source} ${edge.rel} ${edge.target}`),
-        color: edge.rel === "supersedes" ? (light ? "#8e457b" : "#d69dc9") : KMP_APP.theme.classColor(edge.class),
+        color: KMP_APP.theme.relationColor(edge),
       }));
-      const colors = pathColors[light ? "light" : "dark"];
       this.labels.push(...this.pathLines.update(layout.pathHops || [], nodeByRef, hop => ({
-        color: KMP_LOOM.own(colors, hop.kind) || colors.declared,
+        color: KMP_APP.theme.pathColor(hop.kind),
         opacity: hop.kind === "avoided" ? 0.6 : 0.95,
         text: KMP_APP.pathModel.hopLabel(hop),
       })));

@@ -70,6 +70,7 @@ KMP_APP.state = (() => {
     applying: false,
     reportTimer: null,
     lastReport: "",
+    lastReportRevision: null, // the revision that report produced
     polling: false,
   };
 
@@ -79,12 +80,22 @@ KMP_APP.state = (() => {
   /* How faded an entry draws under the active filters. The domain of "what
      is emphasized right now", independent of any renderer. */
   /* Clamps a requested window into the known extent with a one-second
-     floor — the arithmetic of setWindow, kept pure and testable. */
+     floor — the arithmetic of setWindow, kept pure and testable. The window
+     is whole milliseconds, which is what a projection is asked for: with a
+     fraction, the first group of a grouped view fell just outside it. */
   function clampWindow(full, t0, t1, minSpan = 1000) {
-    const clamped0 = Math.max(full.t0, Math.min(t0, full.t1 - minSpan));
-    const clamped1 = Math.min(full.t1, Math.max(t1, clamped0 + minSpan));
+    const clamped0 = Math.max(full.t0, Math.min(Math.floor(t0), full.t1 - minSpan));
+    const clamped1 = Math.min(full.t1, Math.max(Math.ceil(t1), clamped0 + minSpan));
     return { t0: clamped0, t1: clamped1 };
   }
 
-  return { model, view, sync, tracePick, clampWindow };
+  /* A window of a given length carried to a new start: it keeps its length
+     and stops at the edge of the extent, where clampWindow would cut it. */
+  function slideWindow(full, t0, span) {
+    const size = Math.min(Math.round(span), full.t1 - full.t0);
+    const start = Math.max(full.t0, Math.min(full.t1 - size, Math.round(t0)));
+    return { t0: start, t1: start + size };
+  }
+
+  return { model, view, sync, tracePick, clampWindow, slideWindow };
 })();

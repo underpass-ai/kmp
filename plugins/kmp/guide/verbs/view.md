@@ -64,6 +64,20 @@ to the dimensions and overlays reported there. An absent focus ref is dropped,
 an absent selection or trace end leaves the selection and trace as they were,
 and an absent target.about leaves the loom on the about it was weaving.
 
+Moving an open view to another about with target.about leaves behind what was
+set on the old one: focus, selection, trace and label predicates. Name the new
+ones in the same intent. The clock, zoom, overlays, relation classes, search
+and drawn paths stay.
+
+`kmp_view_open` may name a `view_id`, and the returned link opens that view;
+without one, the link opens the default view. Give the person the link of the
+view you are moving.
+
+On the Validity clock a window shows every memory whose interval overlaps it,
+also those that ended inside it: the membership `kmp_time` returns for the same
+interval. A memory that already held stands at the window's start. The window
+is not an "as of" reading; for that, use `kmp_time` with a cursor.
+
 If none of the refs an intent names exist, nothing is applied: applied is
 false, the state is unchanged, and the first unhonored entry says so. Read
 unhonored on every intent — what is missing is always named there and never
@@ -88,7 +102,11 @@ updates outside the scene window; the clock and UTC window remain visible
 for the scene. To establish lifecycle at an earlier instant, use a dated
 `kmp_wake` or `kmp_ask` and audit that returned proof.
 
-Following an entry relation in the inspector selects its recorded memory even outside the current window, reveals it on the chosen clock and centers it after successful selection. Missing clocks or inaccessible entries produce the existing read error; the link does not broaden about scope.
+Following an entry relation in the inspector selects its recorded memory even outside the current window, reveals it on the chosen clock and centers it after successful selection. Inaccessible entries produce the existing read error; the link does not broaden about scope.
+
+Evidence, labels and other records without a time on the chosen clock are
+underlined with dots. They open in the inspector, which says that they have no
+place on the scene, and the window does not move.
 
 Following a relation can reveal a memory written after the view was opened.
 ChronoLoom extends the time window from the target's stored clock and keeps

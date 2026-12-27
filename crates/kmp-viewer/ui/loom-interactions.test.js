@@ -23,10 +23,16 @@ function harness() {
     setAttribute() {}
   }
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+  const pure = vm.createContext({}); load(pure, "loom-state.js");
+  const { slideWindow } = pure.KMP_APP.state;
   const calls = [], view = { full: { t0: 0, t1: 1000 }, t0: 200, t1: 600, windowStack: [] };
   const app = { state: { model: { entries: [], byRef: new Map() }, view, tracePick: {} },
     dom: { $, el: () => new Element() },
-    viewport: { setWindow: (...args) => { calls.push(args); [view.t0, view.t1] = args; } },
+    viewport: {
+      setWindow: (...args) => { calls.push(args); [view.t0, view.t1] = args; },
+      moveWindow(t0, span, ...rest) { const w = slideWindow(view.full, t0, span); this.setWindow(w.t0, w.t1, ...rest); },
+    },
+    data: { showAllTime: () => calls.push("all time") },
     scene: { requestDraw: () => calls.push("draw") }, sync: { reportView() {} } };
   const context = vm.createContext({ KMP_APP: app, console,
     document: { getElementById: $, createElement: () => new Element(), querySelectorAll: () => [] },
@@ -136,6 +142,34 @@ test("scene sliders coalesce to the final state and replacing the renderer dispo
   await app.scene.setup(); assert.equal(disposed.length, 1); flush(frames);
 });
 
+test("a lost graphics context is said while it lasts and the scene is drawn again after it", async () => {
+  const { context, app, $, frames, flush } = harness();
+  const notices = new Map();
+  let renders = 0, contextChanged;
+  app.dom.setNotice = (key, text) => notices.set(key, text);
+  app.theme = { wire() {} }; app.viewport.lens = () => ({ toRatio: x => x });
+  app.sceneModel = { layout: () => ({ nodes: [] }) };
+  app.three = { MemoryScene: class {
+    constructor(...args) { contextChanged = args[4]; this.controls = { addEventListener() {} }; }
+    update() { renders++; }
+    dispose() {}
+  } };
+  $("scene-unavailable").hidden = true;
+  load(context, "loom-scene.js"); await app.scene.setup(); flush(frames);
+  contextChanged(false); app.scene.requestDraw(); flush(frames);
+  assert.equal($("scene-unavailable").hidden, false);
+  assert.match($("scene-unavailable-title").textContent, /interrupted/);
+  assert.equal($("scene-empty").hidden, true, "an empty window is not what happened");
+  assert.equal($("scene-labels").hidden, true);
+  assert.ok(notices.get("renderer"));
+  const before = renders;
+  contextChanged(true); flush(frames);
+  assert.equal($("scene-unavailable").hidden, true);
+  assert.equal($("scene-labels").hidden, false);
+  assert.equal(notices.get("renderer"), "");
+  assert.equal(renders, before + 1);
+});
+
 /* V-08: Ctrl+F, Ctrl+plus/minus and Alt+arrow are the browser's. Only the
    bare keys move the time window. */
 test("window shortcuts ignore modified keys and keys another handler took", () => {
@@ -154,7 +188,42 @@ test("window shortcuts ignore modified keys and keys another handler took", () =
   press({ key: "ArrowLeft" });
   assert.deepEqual(calls.at(-1), [100, 500, false]);
   press({ key: "f" });
-  assert.deepEqual(calls.at(-1), [0, 1000]);
+  assert.equal(calls.at(-1), "all time");
+});
+
+test("moving the window by key keeps its length and stops at the edge, as dragging does", () => {
+  const { context, app, calls } = harness();
+  const handlers = {};
+  context.addEventListener = (name, fn) => { handlers[name] = fn; };
+  load(context, "loom-gestures.js"); app.gestures.wire();
+  for (let i = 0; i < 12; i++) handlers.keydown({ key: "ArrowRight", target: { tagName: "BODY" } });
+  assert.deepEqual(calls.at(-1), [600, 1000, false]);
+  for (let i = 0; i < 12; i++) handlers.keydown({ key: "ArrowLeft", target: { tagName: "BODY" } });
+  assert.deepEqual(calls.at(-1), [0, 400, false]);
+});
+
+test("the buttons and presets move or size the window without cutting it at the edge", () => {
+  const { context, app, $, calls } = harness();
+  load(context, "loom-core.js"); load(context, "loom-time-controls.js"); app.timeControls.wire();
+  for (let i = 0; i < 9; i++) $("time-next").emit("click");
+  assert.deepEqual(calls.at(-1), [600, 1000]);
+  $("time-previous").emit("click");
+  assert.deepEqual(calls.at(-1), [400, 800]);
+  app.state.view.full = { t0: 0, t1: 10 * 3600000 };
+  Object.assign(app.state.view, { t0: 0, t1: 1000 });
+  $("time-span").emit("change", { target: { value: "3600000" } });
+  assert.deepEqual(calls.at(-1), [0, 3600000], "an hour is an hour, also beside the edge");
+  $("time-span").emit("change", { target: { value: "all" } });
+  assert.equal(calls.at(-1), "all time");
+});
+
+test("exact dates past the last memory are honoured, not pulled back to it", () => {
+  const { context, app, $, calls } = harness();
+  load(context, "loom-core.js"); load(context, "loom-time-controls.js"); app.timeControls.wire();
+  $("time-from").value = "2026-05-01T00:00"; $("time-to").value = "2026-06-01T00:00";
+  $("time-apply").emit("click");
+  assert.deepEqual(calls.at(-1), [Date.parse("2026-05-01T00:00Z"), Date.parse("2026-06-01T00:00Z")]);
+  assert.equal(app.state.view.full.t1, Date.parse("2026-06-01T00:00Z"));
 });
 
 /* V-09: the search says what it looked at, and Enter frames the hits. */
@@ -178,4 +247,53 @@ test("search names what it reads and Enter frames its hits", () => {
   const [from, to] = calls.filter(Array.isArray).at(-1);
   assert.ok(from < Date.parse("2026-08-31T10:00:00Z") && to > Date.parse("2026-08-31T12:00:00Z"));
   assert.ok(to < Date.parse("2026-09-30T00:00:00Z"), "the window closes around the hits");
+});
+
+test("clearing the trace and emptying the search box are reported like any other change", () => {
+  const { context, app, $, flush, timers } = harness();
+  load(context, "loom-core.js"); load(context, "loom-panels.js"); app.panels.wire();
+  let reports = 0;
+  app.sync.reportView = () => reports++;
+  Object.assign(app.state.tracePick, { from: "a", to: "b" });
+  $("d-clear-trace").emit("click");
+  assert.equal(reports, 1);
+  assert.equal(app.state.tracePick.from, null);
+  $("search").value = "retry"; $("search").emit("input"); flush(timers);
+  assert.equal(reports, 2);
+  $("search").emit("keydown", { key: "Escape" });
+  assert.equal(reports, 3);
+  assert.equal($("search").value, "");
+});
+
+test("an agent's search leaves the box alone while the person types in it", () => {
+  const { context, app, $ } = harness();
+  load(context, "loom-core.js"); load(context, "loom-panels.js"); app.panels.wire();
+  $("search").value = "memo";
+  context.document.activeElement = $("search");
+  assert.equal(app.panels.setSearch(""), false);
+  assert.equal($("search").value, "memo");
+  context.document.activeElement = null;
+  assert.equal(app.panels.setSearch("kind:decision"), true);
+  assert.equal($("search").value, "kind:decision");
+});
+
+test("the same search is asked again of each window that loads, without reporting", () => {
+  const { context, app, $ } = harness();
+  load(context, "loom-core.js"); load(context, "loom-panels.js"); app.panels.wire();
+  const { model, view } = app.state;
+  model.currentLod = "moment";
+  const hold = (...texts) => {
+    model.entries = texts.map((text) => ({ ref: text, text, kind: "decision", coords: [] }));
+    model.byRef = new Map(model.entries.map((entry) => [entry.ref, entry]));
+  };
+  hold("odd one", "even two"); $("search").value = "odd"; app.panels.runSearch();
+  let reports = 0;
+  app.sync.reportView = () => reports++;
+  const row = $("search-results").children[0];
+  app.panels.refreshSearch();
+  assert.equal($("search-results").children[0], row, "the same answer keeps its rows");
+  hold("odd one", "even two", "odd three"); app.panels.refreshSearch();
+  assert.deepEqual([...view.searchHits], ["odd one", "odd three"]);
+  assert.notEqual($("search-results").children.at(-1), row, "a new answer is a new list");
+  assert.equal(reports, 0);
 });

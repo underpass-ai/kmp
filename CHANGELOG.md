@@ -9,6 +9,43 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Fixed
+- ChronoLoom, what the agent sees: the shared view follows every move of the
+  person. Going back to where they were before an agent move, clearing a trace
+  and clearing a search were not reported, so the agent read an old view and a
+  reload brought it back.
+- ChronoLoom: the Validity clock shows every memory that held during any part of
+  the window. It hid, without a word, those that had already ended.
+- ChronoLoom: when an agent moves the view to another about, the window, focus,
+  selection, trace and label filter of the old one no longer stay on screen.
+- ChronoLoom: the scene paints each memory type and relation in the colour the
+  legend shows, in both themes.
+- ChronoLoom: "All time" includes memories written after the page was opened,
+  and memories dated after 2100 are no longer left out.
+- ChronoLoom: grouped views no longer lose their first group while you move, and
+  a group names its label instead of an internal id. So does the filter chip.
+- ChronoLoom: search results follow the window when it changes, and an agent
+  move no longer erases what you are typing in the search box.
+- ChronoLoom: dates carry their year.
+- The link of a view opened with its own `view_id` opens that view. It used to
+  open the default one.
+- ChronoLoom: moving the window keeps its length and stops at the edge. Each
+  press used to halve it. Exact dates outside the data are respected.
+- ChronoLoom: if the browser takes the graphics away, the scene says so and
+  comes back when they return, instead of staying blank.
+- ChronoLoom: evidence, label and about links open their record in the panel
+  instead of giving an error, and look different from links to a place in time.
+- ChronoLoom: label keys with a space can be filtered, and an agent can focus a
+  ref that contains a comma.
+- ChronoLoom: choosing a second memory while the first still loads no longer
+  ends on the first, and the relation count says how many of them an agent's
+  filter lets through ("1/3").
+- ChronoLoom: on a phone, the name of who drives no longer runs under the
+  buttons.
+
+### Changed
+- The ChronoLoom header no longer says "BY UNDERPASS".
+
 ## [1.2.0] - 2026-12-26
 
 ### Added

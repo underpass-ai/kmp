@@ -33,6 +33,7 @@
   --kind-preference: #8a6ae0;
   --kind-feedback: #d97634;
   --kind-dimension: #7a7a8c;
+  --kind-derived: #72499c;
   --kind-overflow: #8a8a99;
 
   /* meaning: relation class */
@@ -80,6 +81,7 @@
   --kind-preference: #c9a7ff;
   --kind-feedback: #ff9d5c;
   --kind-dimension: #6f6f85;
+  --kind-derived: #b195ed;
   --kind-overflow: #70708a;
 
   --class-causal: #5b8bff;
@@ -342,6 +344,9 @@ summary { cursor: pointer; color: var(--text-secondary); }
   border-radius: var(--radius-1); overflow-wrap: anywhere;
 }
 .rel-target:hover { text-decoration: underline; }
+/* A record without a place in time opens in this panel; it does not lead to
+   a place on the scene, so it does not wear the colour of the ones that do. */
+.rel-record { color: var(--text-secondary); text-decoration: underline dotted; text-underline-offset: 3px; }
 .rel-why {
   margin: var(--space-2) 0 0;
   padding-left: var(--space-2);

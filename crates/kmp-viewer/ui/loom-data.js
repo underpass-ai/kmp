@@ -8,7 +8,7 @@
 globalThis.KMP_APP = globalThis.KMP_APP || {};
 
 KMP_APP.data = (() => {
-  const { model, view, sync } = KMP_APP.state;
+  const { model, view, sync, tracePick } = KMP_APP.state;
   const fetchProjection = (...args) => KMP_APP.api.fetchProjection(...args);
   const api = (...args) => KMP_APP.api.call(...args);
   const showError = (message) => KMP_APP.dom.showError(message);
@@ -82,6 +82,7 @@ KMP_APP.data = (() => {
     KMP_APP.viewport.updateAxisLens();
     KMP_APP.panels.renderRail();
     KMP_APP.panels.renderStats();
+    KMP_APP.panels.refreshSearch();
     KMP_APP.scene.requestDraw();
     KMP_APP.scene.drawNavigator();
     return KMP_APP.layers?.load();
@@ -276,16 +277,19 @@ KMP_APP.data = (() => {
       const hasExtent = combined ? Boolean(combined.full) : Boolean(extent);
       if (hasExtent) {
         if (combined) view.full = combined.full;
-        else {
-          const pad = Math.max(1, (extent.t1 - extent.t0) * 0.02);
-          view.full = { t0: extent.t0 - pad, t1: extent.t1 + pad };
-        }
+        else view.full = KMP_LOOM.paddedExtent(extent);
         view.t0 = view.full.t0;
         view.t1 = view.full.t1;
         view.windowStack = [];
       }
       model.observability = { series: [], exemplars: [] };
       view.selectedRef = null;
+      if (view.trace) {
+        // The drawn path goes with the picture it was drawn on; its two ends
+        // must not go on being reported as if it were still there.
+        tracePick.from = null;
+        tracePick.to = null;
+      }
       view.trace = null;
       view.searchHits = new Set();
       view.hiddenLanes = new Set();
@@ -338,7 +342,37 @@ KMP_APP.data = (() => {
     }
   }
 
+  /* "All time" means all the store holds now, not all it held when the page
+     read the extent: memories written since may stand outside it. The extent
+     is read again and the window opened on it; the selection stays. */
+  let allTimeRead = 0;
+  async function showAllTime() {
+    if (!model.about) return;
+    const turn = ++allTimeRead;
+    const { about } = model;
+    const { clock, t0, t1 } = view;
+    let known = null;
+    try {
+      // One about: the full-window projection that follows brings the
+      // navigator's bins; several need theirs combined here.
+      const combine = view.layerAbouts.length > 0;
+      known = await KMP_APP.layers.extent(about, clock, view.selectors, null, combine);
+    } catch (error) {
+      if (turn === allTimeRead) showError(error.message);
+    }
+    // Another about, clock or window chosen while this read ran is newer.
+    if (turn !== allTimeRead || about !== model.about || clock !== view.clock) return;
+    if (t0 !== view.t0 || t1 !== view.t1) return;
+    const remember = Boolean(view.full);
+    if (known?.full) {
+      view.full = known.full;
+      if (known.bins.length) model.overviewBins = known.bins;
+    }
+    if (view.full) KMP_APP.viewport.setWindow(view.full.t0, view.full.t1, remember);
+  }
+
   return {
+    showAllTime,
     lanesFromProjection,
     applyProjection,
     partialNotice,

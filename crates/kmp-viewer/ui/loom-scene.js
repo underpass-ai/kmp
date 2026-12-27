@@ -7,7 +7,8 @@ KMP_APP.scene = (() => {
   let renderer = null,
     frame = null,
     current = null,
-    currentByRef = new Map();
+    currentByRef = new Map(),
+    interrupted = false;
   function sceneState() {
     return {
       mode: view.sceneMode,
@@ -46,7 +47,7 @@ KMP_APP.scene = (() => {
     renderer.update(current, state);
     $("lod-chip").textContent = model.currentLod;
     $("lod-mode").value = view.requestedLod || "";
-    $("scene-empty").hidden = current.nodes.length > 0;
+    $("scene-empty").hidden = interrupted || current.nodes.length > 0;
     $("scene-count").textContent =
       `${layers.length} about${layers.length === 1 ? "" : "s"} · ${current.nodes.length} ${model.currentLod === "moment" ? "memories" : "aggregates"}`;
   }
@@ -74,14 +75,39 @@ KMP_APP.scene = (() => {
     tip.style.left = `${Math.min(bounds.width - 280, Math.max(8, event.clientX - bounds.left + 12))}px`;
     tip.style.top = `${Math.max(8, event.clientY - bounds.top - 55)}px`;
   }
+  function showUnavailable(title, reason) {
+    $("scene-empty").hidden = true;
+    $("scene-unavailable-title").textContent = title;
+    $("scene-unavailable-reason").textContent = reason;
+    $("scene-unavailable").hidden = false;
+  }
   /* The renderer could not start. The stage says so in place of a blank
      canvas; every scene call below already does nothing without one. */
   function unavailable(reason) {
     renderer = null;
-    $("scene-empty").hidden = true;
-    $("scene-unavailable-reason").textContent = reason ? `The browser said: ${reason}` : "";
-    $("scene-unavailable").hidden = false;
+    showUnavailable(
+      "The 3D scene cannot start in this browser.",
+      `This browser has WebGL turned off or cannot use it.${reason ? ` It said: ${reason}` : ""}`,
+    );
     KMP_APP.loadingView?.halt("scene");
+  }
+  /* The browser took the graphics context away, or gave it back. Meanwhile
+     nothing is drawn: the stage says so, and hides the names and dates that
+     would otherwise float over a blank canvas. */
+  function contextChanged(available) {
+    interrupted = !available;
+    $("scene-labels").hidden = interrupted;
+    if (interrupted) {
+      showUnavailable(
+        "The 3D scene was interrupted.",
+        "The browser took the graphics away from this page. The scene returns when the browser gives them back; if it does not, reload the page.",
+      );
+      KMP_APP.dom.setNotice("renderer", "3D scene interrupted: the browser took the graphics away");
+      return;
+    }
+    $("scene-unavailable").hidden = true;
+    KMP_APP.dom.setNotice("renderer", "");
+    requestDraw();
   }
   async function setup() {
     renderer?.dispose();
@@ -90,6 +116,7 @@ KMP_APP.scene = (() => {
       canvas(),
       picked,
       hover,
+      contextChanged,
     );
     renderer.controls.addEventListener("start", () =>
       KMP_APP.control.humanGesture(),
@@ -145,6 +172,7 @@ KMP_APP.scene = (() => {
     palette: () => KMP_APP.theme.palette(),
     kindColor: (kind) => KMP_APP.theme.kindColor(kind),
     classColor: (name) => KMP_APP.theme.classColor(name),
+    relationColor: (relation) => KMP_APP.theme.relationColor(relation),
     pulseColors: () => KMP_APP.theme.pulseColors(),
   };
 })();

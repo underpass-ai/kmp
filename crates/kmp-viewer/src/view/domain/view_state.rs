@@ -67,10 +67,11 @@ impl ViewState {
 
     /// Applies one patch in place. Every field the patch leaves alone
     /// survives untouched; a field it sets to "nothing" is cleared, which is
-    /// different from being left alone.
+    /// different from being left alone. The one exception is what only means
+    /// something inside the memory being left: see `turn_to`.
     pub fn apply(&mut self, patch: ViewPatch) {
         if let Some(about) = patch.about {
-            self.about = Some(about);
+            self.turn_to(about);
         }
         if let Some(clock) = patch.clock {
             self.clock = clock;
@@ -105,5 +106,23 @@ impl ViewState {
         if let Some(search) = patch.search {
             self.search = search;
         }
+    }
+
+    /// Turns the loom to a memory. The framed window and refs, the selected
+    /// entry, the traced path and the label filter name things of the memory
+    /// they were set on; kept over another one they frame an empty stretch
+    /// and select nothing. A patch that names its own still sets them, after
+    /// this. How the loom draws (clock, zoom, relation classes, overlays)
+    /// belongs to no memory and stays, and so do found paths, which may
+    /// cross from one memory to the next.
+    fn turn_to(&mut self, about: AboutId) {
+        if self.about.as_ref() == Some(&about) {
+            return;
+        }
+        self.focus = Focus::default();
+        self.selection = None;
+        self.trace = None;
+        self.projection.labels = None;
+        self.about = Some(about);
     }
 }

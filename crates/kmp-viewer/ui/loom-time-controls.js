@@ -3,7 +3,7 @@
 KMP_APP.timeControls = (() => {
   const { model, view } = KMP_APP.state;
   const { $ } = KMP_APP.dom;
-  const move = (from, to) => KMP_APP.viewport.setWindow(from, to);
+  const move = (from, span) => KMP_APP.viewport.moveWindow(from, span);
   function refresh() {
     if (!view.full) return;
     if (document.activeElement !== $("time-from"))
@@ -14,7 +14,7 @@ KMP_APP.timeControls = (() => {
       $("time-to").value = new Date(Math.round(view.t1))
         .toISOString()
         .slice(0, -1);
-    $("focus-selection").disabled = !view.selectedRef;
+    $("focus-selection").disabled = !model.byRef.has(view.selectedRef);
     const span = Math.round(view.t1 - view.t0);
     $("time-span").value =
       view.t0 === view.full.t0 && view.t1 === view.full.t1
@@ -31,7 +31,11 @@ KMP_APP.timeControls = (() => {
         KMP_APP.dom.showError("Choose an end after the start (UTC).");
         return;
       }
-      if (view.full) move(from, to);
+      if (!view.full) return;
+      // Exact dates are honoured as written, also past the first or the last
+      // memory: an empty stretch is an answer too.
+      view.full = KMP_LOOM.extentIncluding(view.full, from, to);
+      KMP_APP.viewport.setWindow(from, to);
     });
     for (const [id, direction] of [
       ["time-previous", -1],
@@ -39,13 +43,13 @@ KMP_APP.timeControls = (() => {
     ])
       $(id).addEventListener("click", () => {
         if (!view.full) return;
-        const delta = (view.t1 - view.t0) * direction * 0.5;
-        move(view.t0 + delta, view.t1 + delta);
+        const span = view.t1 - view.t0;
+        move(view.t0 + span * direction * 0.5, span);
       });
     $("time-span").addEventListener("change", (event) => {
       if (!view.full) return;
       if (event.target.value === "all") {
-        move(view.full.t0, view.full.t1);
+        KMP_APP.data.showAllTime();
         return;
       }
       const span = Number(event.target.value);
@@ -54,7 +58,7 @@ KMP_APP.timeControls = (() => {
         center = selected
           ? KMP_LOOM.strictMs(selected, view.clock)
           : (view.t0 + view.t1) / 2;
-      if (center !== null) move(center - span / 2, center + span / 2);
+      if (center !== null) move(center - span / 2, span);
     });
     $("focus-selection").addEventListener("click", () => {
       const selected = model.byRef.get(view.selectedRef);
@@ -62,7 +66,7 @@ KMP_APP.timeControls = (() => {
       const time = KMP_LOOM.strictMs(selected, view.clock);
       if (time === null) return;
       const span = Math.max(60000, (view.t1 - view.t0) * 0.2);
-      move(time - span / 2, time + span / 2);
+      move(time - span / 2, span);
     });
   }
   return { refresh, wire };
