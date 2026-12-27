@@ -40,6 +40,12 @@ earlier conflict; do not apply today's resolution to that earlier question.
 older entry is history rather than advice. Read the older one as what was
 true then, not as what to do now.
 
+Going back to an earlier decision needs no copy of it: link the old entry to
+the one that replaced it, `old supersedes new`, with the why of the return and
+its `observed_at`. Of the replacements that go round in a ring, the last one
+declared is in force. A read placed before the return still answers with what
+stood then.
+
 Validity expiry is a different lifecycle. Time-cursor moves on the explicit
 `validity` axis exclude every interval whose `valid_until` is at or before the
 instant. A `goto` returns only intervals that hold then

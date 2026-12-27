@@ -12,6 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 ///   hop from the anchor as existing nodes, and those that do not.
 /// - `sequence_frontiers`: for each coordinate asked, the highest sequence
 ///   its `contains_entry` edges hold (0 when none does).
+/// - `standing_labels`: for each entry asked that the store holds, the scopes
+///   whose `contains_entry` edge reaches it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MemoryWriteFacts {
     pub exists: bool,
@@ -19,4 +21,5 @@ pub struct MemoryWriteFacts {
     pub present_refs: BTreeSet<String>,
     pub absent_refs: BTreeSet<String>,
     pub sequence_frontiers: BTreeMap<(String, String), u32>,
+    pub standing_labels: BTreeMap<String, BTreeSet<String>>,
 }

@@ -571,6 +571,8 @@ mod tests {
                 (("agentic_process".to_string(), PROCESS.to_string()), 4),
                 (("task".to_string(), TASK.to_string()), 2),
             ]),
+            standing_labels: BTreeMap::new(),
+            reinstated: BTreeSet::new(),
         }
     }
 

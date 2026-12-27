@@ -40,7 +40,8 @@ pub(super) fn catalogue(about: &str, facts: &MemoryWriteFacts) -> ExistingMemory
 /// `existing`: every ref a relation or an evidence names as written (a name
 /// the registry rewrites becomes a dimension, which the catalogue already
 /// holds), and every coordinate its entries leave the sequence of to the
-/// kernel, normalized as the translation normalizes it.
+/// kernel, normalized as the translation normalizes it, and the labels every
+/// entry it writes already stands in.
 pub(super) fn request(
     command: &MemoryIngestCommand,
     existing: &ExistingMemoryRefs,
@@ -53,6 +54,9 @@ pub(super) fn request(
     for evidence in &command.memory.evidence {
         request.refs.extend(evidence.supports.iter().cloned());
     }
+    request
+        .entries
+        .extend(command.memory.entries.iter().map(|entry| entry.id.clone()));
     // A frontier is read only where a coordinate leaves its sequence to the
     // kernel: one the writer names never reads it, whatever else it holds.
     request.sequence_keys = coordinates(command, existing)
@@ -122,6 +126,7 @@ pub(super) fn answered(
         return existing;
     }
     existing.refs.extend(facts.present_refs.iter().cloned());
+    existing.standing_labels = facts.standing_labels.clone();
     for (key, frontier) in &facts.sequence_frontiers {
         if *frontier > 0 {
             existing.max_sequences.insert(key.clone(), *frontier);

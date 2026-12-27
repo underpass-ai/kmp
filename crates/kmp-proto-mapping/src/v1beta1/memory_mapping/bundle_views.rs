@@ -357,9 +357,10 @@ pub(super) fn proof(
     evidence: Vec<MemoryEvidence>,
     missing: Vec<String>,
     confidence: MemoryConfidence,
+    reinstated: &BTreeSet<String>,
 ) -> Proof {
     let head = evidence.len();
-    proof_of_head(path, evidence, head, missing, confidence)
+    proof_of_head(path, evidence, head, missing, confidence, reinstated)
 }
 
 /// [`proof`], its path joined to the first `head` evidence items only (P14:
@@ -370,9 +371,10 @@ pub(super) fn proof_of_head(
     head: usize,
     missing: Vec<String>,
     confidence: MemoryConfidence,
+    reinstated: &BTreeSet<String>,
 ) -> Proof {
     let path = normalize_proof_path(path, &evidence[..head.min(evidence.len())]);
-    let superseded = superseded_from_relations(&path);
+    let superseded = superseded_from_relations(&path, reinstated);
     let conflicts = conflicts_from_relations(
         &path,
         &superseded.iter().map(|item| item.r#ref.clone()).collect(),
@@ -479,10 +481,17 @@ pub(super) fn normalize_proof_path(
 /// disagree and both may still be live — the tension is the information.
 /// `supersedes` says one replaced the other: no tension, a lifecycle, and the
 /// older entry is history rather than advice.
-pub(super) fn superseded_from_relations(path: &[MemoryRelation]) -> Vec<SupersededMemory> {
+///
+/// `reinstated` are the entries a later replacement brought back; the relation
+/// that once replaced one stays on the path as history, not as its state.
+pub(super) fn superseded_from_relations(
+    path: &[MemoryRelation],
+    reinstated: &BTreeSet<String>,
+) -> Vec<SupersededMemory> {
     let mut superseded = path
         .iter()
         .filter(|relation| is_supersession(&relation.rel))
+        .filter(|relation| !reinstated.contains(&relation.target_ref))
         .map(|relation| SupersededMemory {
             r#ref: relation.target_ref.clone(),
             superseded_by: relation.source_ref.clone(),
@@ -676,6 +685,7 @@ mod tests {
             }],
             Vec::new(),
             MemoryConfidence::High,
+            &BTreeSet::new(),
         );
 
         assert_eq!(normalized.evidence[0].text, body);
@@ -936,6 +946,7 @@ mod tests {
             Vec::new(),
             Vec::new(),
             MemoryConfidence::Medium,
+            &BTreeSet::new(),
         )
         .conflicts;
 
@@ -1005,17 +1016,32 @@ mod superseded_tests {
 
     #[test]
     fn a_replaced_entry_comes_back_named_with_what_replaced_it() {
-        let superseded = superseded_from_relations(&[relation(
-            "supersedes",
-            "decision:sqlite",
-            "decision:old-store",
-            "two hosts need to share the store",
-        )]);
+        let superseded = superseded_from_relations(
+            &[relation(
+                "supersedes",
+                "decision:sqlite",
+                "decision:old-store",
+                "two hosts need to share the store",
+            )],
+            &BTreeSet::new(),
+        );
 
         assert_eq!(superseded.len(), 1);
         assert_eq!(superseded[0].r#ref, "decision:old-store");
         assert_eq!(superseded[0].superseded_by, "decision:sqlite");
         assert_eq!(superseded[0].why, "two hosts need to share the store");
+    }
+
+    #[test]
+    fn an_entry_brought_back_is_not_named_as_replaced() {
+        let path = [
+            relation("supersedes", "decision:sqlite", "decision:postgres", "a"),
+            relation("supersedes", "decision:postgres", "decision:sqlite", "b"),
+        ];
+        let superseded =
+            superseded_from_relations(&path, &BTreeSet::from(["decision:postgres".to_string()]));
+        assert_eq!(superseded.len(), 1);
+        assert_eq!(superseded[0].r#ref, "decision:sqlite");
     }
 
     #[test]
@@ -1025,12 +1051,15 @@ mod superseded_tests {
         // `supersedes` says one replaced the other. Folding them together
         // would make every revert read as an unresolved disagreement.
         assert!(
-            superseded_from_relations(&[relation(
-                "contradicts",
-                "observation:latency",
-                "decision:pool-size",
-                "the premise was wrong",
-            )])
+            superseded_from_relations(
+                &[relation(
+                    "contradicts",
+                    "observation:latency",
+                    "decision:pool-size",
+                    "the premise was wrong",
+                )],
+                &BTreeSet::new()
+            )
             .is_empty()
         );
     }
@@ -1062,13 +1091,16 @@ mod superseded_tests {
             relation("supersedes", "decision:second", "decision:first", "a"),
             relation("supersedes", "decision:third", "decision:first", "b"),
         ];
-        let superseded = superseded_from_relations(&relations);
+        let superseded = superseded_from_relations(&relations, &BTreeSet::new());
         let mut reversed = relations;
         reversed.reverse();
 
         assert_eq!(superseded.len(), 1, "one line per replaced entry");
         assert_eq!(superseded[0].superseded_by, "decision:second");
-        assert_eq!(superseded_from_relations(&reversed), superseded);
+        assert_eq!(
+            superseded_from_relations(&reversed, &BTreeSet::new()),
+            superseded
+        );
     }
 }
 
