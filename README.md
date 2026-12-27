@@ -13,6 +13,7 @@
   <a href="https://github.com/underpass-ai/kmp/releases"><img src="https://img.shields.io/github/v/release/underpass-ai/kmp" alt="Release"></a>
   <a href="https://crates.io/crates/kmp-mcp"><img src="https://img.shields.io/crates/v/kmp-mcp" alt="crates.io"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/underpass-ai/kmp" alt="License"></a>
+  <a href="https://glama.ai/mcp/servers/underpass-ai/kmp"><img src="https://glama.ai/mcp/servers/underpass-ai/kmp/badges/score.svg" alt="KMP on Glama"></a>
 </p>
 
 <!-- kmp:public-overview:begin -->
@@ -364,6 +365,8 @@ not extra memory verbs. The machine-checked ownership map is
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
+- [KMP on Glama](https://glama.ai/mcp/servers/underpass-ai/kmp): browse its
+  tools and its quality score
 - [Issues](https://github.com/underpass-ai/kmp/issues) ·
   [Discussions](https://github.com/underpass-ai/kmp/discussions)
 
