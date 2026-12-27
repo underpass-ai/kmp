@@ -26,15 +26,35 @@ manifest below drifts from it (the `tagline sources` readiness check).
 
 | Channel | How it lists KMP | Status and action |
 |:--|:--|:--|
-| [Glama](https://glama.ai/mcp/servers/smttmz3m70) | Reads the GitHub repository; `glama.json` names the maintainer | Listed and claimed. The description it shows comes from the repository description on GitHub, set by hand (below). |
+| [Glama](https://glama.ai/mcp/servers/underpass-ai/kmp) | Reads the GitHub repository; `glama.json` names the maintainer | Listed and claimed. The description it shows comes from the repository description on GitHub, set by hand (below). |
 | GitHub repository description, homepage and topics | Repository settings | Set. Update the description by hand when the tagline changes: several directories read it. |
 | Official Claude Code plugin directory | Submission form at `claude.ai/settings/plugins/submit` or `platform.claude.com/plugins/submit`; points at this repository's marketplace | Not listed yet. The co-located marketplace (`underpass-ai/kmp@marketplace`) keeps working either way. |
 | Codex plugin marketplace | `codex plugin marketplace add underpass-ai/kmp --ref marketplace` | Self-served from the `marketplace` branch; no central submission exists today. |
 | [mcp.so](https://mcp.so) | Submit form; reads the repository README | Not listed yet. |
 | [PulseMCP](https://www.pulsemcp.com) | Submit form; reads the MCP Registry and the repository | Not submitted yet; the Registry listing is there. |
 | [Smithery](https://smithery.ai) | Claim the server from the repository; reads `server.json` | Not claimed yet. |
-| awesome-mcp-servers lists | A pull request adding one line under memory servers | Use the blurb below. |
+| Community lists on GitHub | A pull request adding one line | [Table below](#community-lists). |
 | ChatGPT apps | `chatgpt-app-submission.json` describes the app and its tools | Not submitted: that host cannot reach a stdio server. The file is kept in sync with the tagline. |
+
+## Community lists
+
+One pull request per list, each saying that the author made KMP. Read the
+list's rules before opening one: several refuse young projects or
+machine-written submissions.
+
+| List | Status on 2026-12-27 |
+|:--|:--|
+| TeleAI-UAGI/Awesome-Agent-Memory | [Open](https://github.com/TeleAI-UAGI/Awesome-Agent-Memory/pull/320). They add entries by hand, so a closed pull request can mean it is listed. |
+| topoteretes/awesome-ai-memory | [Open](https://github.com/topoteretes/awesome-ai-memory/pull/208) |
+| mnemoverse/awesome-agent-memory | [Open](https://github.com/mnemoverse/awesome-agent-memory/pull/171) |
+| tfatykhov/awesome-agent-memory | [Open](https://github.com/tfatykhov/awesome-agent-memory/pull/77) |
+| TensorBlock/awesome-mcp-servers | [Open](https://github.com/TensorBlock/awesome-mcp-servers/pull/13128) |
+| Jenqyang/Awesome-AI-Agents | [Open](https://github.com/Jenqyang/Awesome-AI-Agents/pull/1328) |
+| yzfly/awesome-context-engineering | [Open](https://github.com/yzfly/awesome-context-engineering/pull/213) |
+| rohitg00/awesome-claude-code-toolkit | [Open](https://github.com/rohitg00/awesome-claude-code-toolkit/pull/1581) |
+| punkpeye/awesome-mcp-servers | To open once this repository's README links to the Glama listing, which the list requires. |
+| hesreallyhim/awesome-claude-code | Its web form only, filled in by a person. |
+| RoggeOhta/awesome-codex-cli | Asks for at least 10 stars. |
 
 ## The blurb
 
