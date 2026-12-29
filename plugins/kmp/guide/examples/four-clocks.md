@@ -248,6 +248,15 @@ changes temporal admission, not the stored text. At D2 00:00:
 Validity does not mean knowledge. A validity result at D2 must not be reported
 as evidence that the reviewer or kernel knew the permit on D2.
 
+`kmp_ask` and `kmp_wake` can hold both conditions in one read: `as_of` D2 on
+`validity`, plus `known_by` with its own `time` and an `axis` of `observed` or
+`ingested`. At D2 that read finds nothing: the permit was in force and nobody
+had received it. The answer is UNKNOWN, `proof.known_by` declares the cutoff
+and `proof.nearest_outside` names S1 with the instant it became known. With
+`known_by` at D5 the same question cites the permit. A replacement that became
+known after the cutoff retires nothing: the older decision still stands in
+that answer.
+
 ```json
 {"tool":"kmp_time","save_as":"day2_occurred","arguments":{"move":"goto","about":"example:guide:four-clocks","budget":{"max_bytes":30000},"at":{"time":"${clock.day2}"},"axis":"occurred","dimensions":{"mode":"only","include":["document"],"scope_ids":["TEMP-4"],"selectors":[{"key":"record","op":"in","values":["permit"]}]},"limit":{"entries":10}}}
 ```

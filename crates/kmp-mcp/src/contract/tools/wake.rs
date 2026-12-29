@@ -28,7 +28,8 @@ pub(crate) fn definition() -> Value {
                 "page": recall_page_schema(),
                 "as_of": as_of_schema(),
                 "interval": interval_schema(),
-                "axis": recall_axis_schema()
+                "axis": recall_axis_schema(),
+                "known_by": known_by_schema()
             }
         }),
         wake_output_schema(),
@@ -45,7 +46,7 @@ fn wake_output_schema() -> Value {
         "scope": output_object(json!({
             "selection": string_array("Response paths based on the temporal selection declared in proof; requested dimensions also apply. Proof may explicitly identify outside matches or omitted evidence."),
             "context": string_array("Response paths from the about context after dimensional filtering, before temporal selection. They can describe earlier or later memories; do not treat them as the selected historical state."),
-            "context_time": {"type":"string","const":"unbounded","description":"Context does not apply the requested as_of or interval."},
+            "context_time": {"type":"string","const":"unbounded","description":"Context does not apply the requested as_of, interval or known_by."},
             "dimensions": dimensions,
             "request": string_array("Response paths supplied by the caller, not conclusions from stored memory.")
         })),

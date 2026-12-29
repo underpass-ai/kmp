@@ -27,6 +27,7 @@ settled; act on it once instead of asking again in other words:
     evidence inside it. Widen the span only if the user's question allows. With no
     span asked and `axis: "validity"`, it is stored but not in force until that
     `time`: say so, and read it with `axis:"validity"` and `as_of` that `time`.
+    Under `known_by` that `time` is when it became known: not known yet.
 
 Read `proof.evidence[].text` and judge whether it answers: `proof.confidence`
 measures lexical overlap, not correctness, and `reached_by` items support,
@@ -36,7 +37,9 @@ arguments unchanged. `page.entries` counts projection records, not memories.
 An honest UNKNOWN can end the task: do not inspect the
 root, widen scope or traverse the graph to force an answer.
 For a semantic question with a time, supply `as_of` or `interval` and the right
-axis. For “what changed”, “latest”, or a history, use temporal navigation.
+axis. “In force on Tuesday, by what we knew on Tuesday” has two clocks: `as_of`
+on `validity` plus `known_by`. For “what changed”, “latest”, or a history, use
+temporal navigation.
 
 More: `guide:kmp-agent:example:decision-history` and
 `guide:kmp-agent:example:four-clocks`.

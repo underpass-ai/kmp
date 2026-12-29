@@ -404,6 +404,7 @@ fn clear_proof_core(
     proof.interval = None;
     proof.axis = 0;
     proof.as_of = None;
+    proof.known_by = None;
     proof.nearest_outside = None;
     proof.abouts_selected.clear();
     proof.abouts_empty_in_selection.clear();

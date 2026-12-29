@@ -133,6 +133,7 @@ fn v1beta1_kernel_memory_core_fields_are_stable() {
             "as_of",
             "interval",
             "axis",
+            "known_by",
         ]
     );
     assert_eq!(
@@ -161,6 +162,7 @@ fn v1beta1_kernel_memory_core_fields_are_stable() {
             "as_of",
             "interval",
             "axis",
+            "known_by",
         ]
     );
     assert_eq!(
@@ -198,6 +200,7 @@ fn v1beta1_kernel_memory_core_fields_are_stable() {
             "as_of",
             "abouts_selected",
             "abouts_empty_in_selection",
+            "known_by",
         ]
     );
     assert_eq!(

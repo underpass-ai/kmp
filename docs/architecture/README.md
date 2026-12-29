@@ -144,7 +144,9 @@ does stand where it is asked — `as_of` at an instant, `interval` within a
 half-open span, `axis` on one of the four clocks (`occurred`, `observed`, `ingested`,
 `validity`) — so a question that carries
 a date is answered from what was in effect then, with supersession and expiry
-read as they stood then and the proof declaring where it stood.
+read as they stood then and the proof declaring where it stood. `known_by`
+adds a second bound on `ingested` or `observed`: what was in force on Tuesday,
+by what the memory held on Tuesday.
 
 ## Backend selection
 

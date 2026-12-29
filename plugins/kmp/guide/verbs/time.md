@@ -28,7 +28,26 @@ and `proof.axis`. `UNKNOWN` within an interval is one of two things, and
 `proof.nearest_outside` tells them apart: when it names a ref, the memory
 exists outside the span, so widen the interval on purpose; when it is null,
 nothing bearing on the question was found anywhere in the neighbourhood.
-`kmp_wake` takes the same three arguments to bound a resume packet.
+`kmp_wake` takes the same arguments to bound a resume packet.
+
+**Decide whether the question has one clock or two.** Most have one, and
+`axis` names it:
+
+| Question | Arguments |
+| --- | --- |
+| What was in force on Tuesday? | `as_of` Tuesday, `axis: "validity"` |
+| What had been recorded by Tuesday? | `as_of` Tuesday, `axis: "ingested"` |
+| What was in force on Tuesday, by what was recorded on Tuesday? | `as_of` Tuesday, `axis: "validity"`, `known_by: { "time": Tuesday, "axis": "ingested" }` |
+
+The third is what somebody could honestly have answered that day. If Postgres
+replaced MySQL from Tuesday and nobody recorded it until Thursday, the first
+question answers Postgres and the third answers MySQL: a replacement that
+became known after the cutoff retires nothing. `known_by` includes its own
+instant, reads on `ingested` (written in KMP) or `observed` (seen), goes only
+beside `as_of` or `interval`, and leaves out an entry that lacks that clock.
+The proof declares it in `proof.known_by`. When it alone caused an `UNKNOWN`,
+`proof.nearest_outside` names the memory and the instant it became known: say
+it was not known yet, not that it was never stored.
 
 Temporal intent does not require an explicit date. “What is current?”, “what
 changed?”, “why now?”, release readiness, and recent decision history ask for

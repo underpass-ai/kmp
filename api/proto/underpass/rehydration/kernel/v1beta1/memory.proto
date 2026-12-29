@@ -400,6 +400,8 @@ message WakeRequest {
   TemporalCursor as_of = 7;
   TemporalInterval interval = 8;
   TemporalAxis axis = 9;
+  // By when a memory had to be known to count; as on AskRequest.
+  KnowledgeCutoff known_by = 10;
 }
 
 message WakeResponse {
@@ -493,6 +495,11 @@ message AskRequest {
   // The clock `as_of` and `interval` are read on. UNSPECIFIED keeps the
   // compatible precedence. An axis alone has nothing to select on.
   TemporalAxis axis = 10;
+  // By when a memory had to be known to count, beside the instant or span:
+  // "in force on Tuesday, by what the kernel held on Tuesday". Memories and
+  // relations that became known later do not compete and replace nothing.
+  // Refused without `as_of` or `interval`: alone, it is `as_of` on its clock.
+  KnowledgeCutoff known_by = 11;
 }
 
 message AskResponse {
@@ -545,7 +552,8 @@ enum UnknownReason {
   UNKNOWN_REASON_NO_BEARING = 2;
   // Nothing inside the interval bears on it; `proof.nearest_outside` names
   // the closest match outside. With no interval, what bears on it is stored
-  // but not in force yet, and `proof.nearest_outside` says from when.
+  // but not in force yet, and `proof.nearest_outside` says from when. Under
+  // `known_by`, it became known after the cutoff, and that says when.
   UNKNOWN_REASON_OUT_OF_WINDOW = 3;
   // An identifier the question requires appears in no memory of the abouts
   // and the span this read selected; `proof.missing` names it. Not a claim
@@ -782,6 +790,14 @@ message TemporalCursor {
 message TemporalInterval {
   google.protobuf.Timestamp start = 1;
   google.protobuf.Timestamp end = 2;
+}
+
+// The latest instant, inclusive, at which a memory may have become known.
+message KnowledgeCutoff {
+  google.protobuf.Timestamp time = 1;
+  // INGESTED, when the kernel recorded it, or OBSERVED, when it was seen.
+  // No other clock says when something became known.
+  TemporalAxis axis = 2;
 }
 
 message TemporalEntry {
@@ -1481,7 +1497,9 @@ message Proof {
   TemporalAxis axis = 12;
   // On UNKNOWN within an interval: the best match outside it, so a reader
   // can tell "not then" from "not known". Without one: a match that is not
-  // in force yet, with its `valid_from` on the validity clock.
+  // in force yet, with its `valid_from` on the validity clock. Under
+  // `known_by`: a match inside the selection that became known only after the
+  // cutoff, with the instant it did, on the cutoff's clock.
   NearestOutside nearest_outside = 13;
   // The instant this recall stood at, when the caller asked for one; a ref
   // cursor is reported as the instant it resolved to.
@@ -1494,6 +1512,8 @@ message Proof {
   // Of those, the abouts with no entry inside the interval or in effect at
   // the instant, when the caller asked for one. Empty otherwise.
   repeated string abouts_empty_in_selection = 16;
+  // The cutoff on what was known, as the caller gave it.
+  KnowledgeCutoff known_by = 17;
 }
 
 // One entry replaced by another, so a reader can tell history from advice.

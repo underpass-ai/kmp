@@ -9,6 +9,15 @@ Detailed notes from the early release cycle remain available in the
 
 ## [Unreleased]
 
+### Added
+- `kmp_ask` and `kmp_wake` take `known_by`, a second bound on when a memory
+  became known, beside `as_of` or `interval`: "what was in force on Tuesday, by
+  what KMP held on Tuesday" is one question instead of two. It reads on
+  `ingested` or `observed`. A replacement recorded after the cutoff does not
+  retire the older decision, the proof declares the cutoff in `proof.known_by`,
+  and an `UNKNOWN` it caused names what was learned later in
+  `proof.nearest_outside`. Without `known_by` nothing changes (#993).
+
 ## [1.2.2] - 2026-12-27
 
 ### Added

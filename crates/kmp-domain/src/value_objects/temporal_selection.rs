@@ -1,4 +1,4 @@
-use crate::{DomainError, TemporalAxis, TemporalCursor, TemporalInterval};
+use crate::{DomainError, KnowledgeCutoff, TemporalAxis, TemporalCursor, TemporalInterval};
 
 /// Which instants a recall stands on.
 ///
@@ -6,6 +6,11 @@ use crate::{DomainError, TemporalAxis, TemporalCursor, TemporalInterval};
 /// instant or a span. Naming one changes two things at once: which entries
 /// compete, and when the lifecycles — supersession, expiry — are read, so an
 /// entry replaced after the instant is current for that question.
+///
+/// Either may also say by when a memory had to be known. The two bounds are
+/// read on their own clocks and both must hold: what was in force on Tuesday
+/// is one question, and what could have been said on Tuesday about it is
+/// another.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum TemporalSelection {
     /// The latest instant the memory knows about: today's behaviour.
@@ -15,11 +20,13 @@ pub enum TemporalSelection {
     AsOf {
         cursor: TemporalCursor,
         axis: TemporalAxis,
+        known_by: Option<KnowledgeCutoff>,
     },
     /// What fell within a half-open span on one clock.
     Within {
         interval: TemporalInterval,
         axis: TemporalAxis,
+        known_by: Option<KnowledgeCutoff>,
     },
 }
 
@@ -35,11 +42,42 @@ impl TemporalSelection {
                     .to_string(),
             ));
         }
-        Ok(Self::AsOf { cursor, axis })
+        Ok(Self::AsOf {
+            cursor,
+            axis,
+            known_by: None,
+        })
     }
 
     pub fn within(interval: TemporalInterval, axis: TemporalAxis) -> Self {
-        Self::Within { interval, axis }
+        Self::Within {
+            interval,
+            axis,
+            known_by: None,
+        }
+    }
+
+    /// Bounds the selection by when its memories became known as well. The
+    /// frontier takes no such bound: on its own it is what `as_of` on the
+    /// same clock already reads.
+    pub fn known_by(self, cutoff: KnowledgeCutoff) -> Result<Self, DomainError> {
+        match self {
+            Self::Frontier => Err(DomainError::InvalidState(
+                "known_by bounds an as_of or an interval; alone, ask as_of that instant on the \
+                 same axis"
+                    .to_string(),
+            )),
+            Self::AsOf { cursor, axis, .. } => Ok(Self::AsOf {
+                cursor,
+                axis,
+                known_by: Some(cutoff),
+            }),
+            Self::Within { interval, axis, .. } => Ok(Self::Within {
+                interval,
+                axis,
+                known_by: Some(cutoff),
+            }),
+        }
     }
 
     pub fn is_frontier(&self) -> bool {
@@ -51,6 +89,14 @@ impl TemporalSelection {
         match self {
             Self::Frontier => None,
             Self::AsOf { axis, .. } | Self::Within { axis, .. } => Some(*axis),
+        }
+    }
+
+    /// By when a memory had to be known to count, when the caller said.
+    pub fn knowledge_cutoff(&self) -> Option<&KnowledgeCutoff> {
+        match self {
+            Self::Frontier => None,
+            Self::AsOf { known_by, .. } | Self::Within { known_by, .. } => known_by.as_ref(),
         }
     }
 
@@ -95,6 +141,27 @@ mod tests {
             )
             .is_ok()
         );
+    }
+
+    #[test]
+    fn a_knowledge_cutoff_bounds_an_instant_or_a_span_and_never_the_frontier() {
+        let cutoff = || {
+            KnowledgeCutoff::new("2026-12-22T12:00:00Z", TemporalAxis::Ingested).expect("a cutoff")
+        };
+        let as_of = TemporalSelection::as_of(
+            TemporalCursor::time("2026-12-22T12:00:00Z").expect("a time"),
+            TemporalAxis::Validity,
+        )
+        .expect("an instant");
+        assert_eq!(as_of.knowledge_cutoff(), None);
+        let as_of = as_of.known_by(cutoff()).expect("bounded");
+        assert_eq!(as_of.knowledge_cutoff(), Some(&cutoff()));
+        assert_eq!(as_of.axis(), Some(TemporalAxis::Validity));
+
+        let error = TemporalSelection::Frontier
+            .known_by(cutoff())
+            .expect_err("nothing to bound");
+        assert!(error.to_string().contains("as_of"), "{error}");
     }
 
     #[test]

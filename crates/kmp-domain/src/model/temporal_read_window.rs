@@ -1,5 +1,5 @@
 use crate::{
-    RelationExplanation, TemporalAxis, TemporalCoordinate, TemporalSelection,
+    KnowledgeCutoff, RelationExplanation, TemporalAxis, TemporalCoordinate, TemporalSelection,
     compare_temporal_instants, temporal_instant_nanos,
 };
 use std::cmp::Ordering;
@@ -53,9 +53,36 @@ impl<'a> TemporalReadWindow<'a> {
                 _ => Some(i128::MIN),
             },
         }
+        .into_iter()
+        .chain(
+            self.selection
+                .knowledge_cutoff()
+                .map(KnowledgeCutoff::nanos),
+        )
+        .min()
     }
 
+    /// Whether a coordinate stands inside the selection and had become known
+    /// by its cutoff, when it names one.
     pub fn admits_coordinate(&self, coordinate: &TemporalCoordinate) -> bool {
+        self.selects_coordinate(coordinate) && self.knew_coordinate(coordinate, None)
+    }
+
+    /// Whether the coordinate had become known by the cutoff. An explicit
+    /// clock never substitutes another: without an instant on it, neither of
+    /// its own nor `inherited`, nothing says it was known.
+    fn knew_coordinate(&self, coordinate: &TemporalCoordinate, inherited: Option<&str>) -> bool {
+        self.selection.knowledge_cutoff().is_none_or(|cutoff| {
+            temporal_clock_instant(coordinate, cutoff.axis())
+                .map(|(instant, _)| instant)
+                .or(inherited)
+                .is_some_and(|instant| cutoff.admits(instant))
+        })
+    }
+
+    /// Whether a coordinate stands inside the instant or span, whenever it
+    /// became known.
+    pub fn selects_coordinate(&self, coordinate: &TemporalCoordinate) -> bool {
         let axis = self.selection.axis().unwrap_or_default();
         match self.selection {
             TemporalSelection::Frontier => true,
@@ -105,18 +132,23 @@ impl<'a> TemporalReadWindow<'a> {
         entry: &'c [TemporalCoordinate],
     ) -> Vec<&'c TemporalCoordinate> {
         let axis = self.selection.axis().unwrap_or_default();
+        let known = self
+            .selection
+            .knowledge_cutoff()
+            .and_then(|cutoff| entry_clock_instant(entry, cutoff.axis()));
+        let entry = entry
+            .iter()
+            .filter(|coordinate| self.knew_coordinate(coordinate, known));
         if axis == TemporalAxis::Validity || self.is_frontier() {
             return entry
-                .iter()
-                .filter(|coordinate| self.admits_coordinate(coordinate))
+                .filter(|coordinate| self.selects_coordinate(coordinate))
                 .collect();
         }
-        let inherited = entry_clock_instant(entry, axis);
+        let inherited = entry_clock_instant(entry.clone(), axis);
         entry
-            .iter()
             .filter(
                 |coordinate| match temporal_clock_instant(coordinate, axis) {
-                    Some(_) => self.admits_coordinate(coordinate),
+                    Some(_) => self.selects_coordinate(coordinate),
                     None => inherited.is_some_and(|instant| self.admits_instant(instant)),
                 },
             )
@@ -139,6 +171,14 @@ impl<'a> TemporalReadWindow<'a> {
     }
 
     pub fn admits_relation_clock(&self, explanation: &RelationExplanation) -> bool {
+        // A link declared after the cutoff was not known then; one that never
+        // says when it was declared stands on the entries it joins.
+        let known = self.selection.knowledge_cutoff().is_none_or(|cutoff| {
+            relation_clock_nanos(explanation, cutoff.axis()).is_none_or(|at| at <= cutoff.nanos())
+        });
+        if !known {
+            return false;
+        }
         let Some((end, inclusive)) = self.boundary else {
             return true;
         };
@@ -151,18 +191,7 @@ impl<'a> TemporalReadWindow<'a> {
     }
 
     fn relation_instant(&self, explanation: &RelationExplanation) -> Option<i128> {
-        let at = match self.selection.axis().unwrap_or_default() {
-            TemporalAxis::Occurred => explanation.occurred_at(),
-            TemporalAxis::Observed => explanation.observed_at(),
-            TemporalAxis::Ingested => explanation.ingested_at(),
-            TemporalAxis::Validity => explanation.valid_from(),
-            TemporalAxis::Default => explanation
-                .occurred_at()
-                .or(explanation.valid_from())
-                .or(explanation.observed_at())
-                .or(explanation.ingested_at()),
-        };
-        at.and_then(temporal_instant_nanos)
+        relation_clock_nanos(explanation, self.selection.axis().unwrap_or_default())
     }
 
     pub fn admits_dependency_relation(&self, explanation: &RelationExplanation) -> bool {
@@ -184,6 +213,22 @@ impl<'a> TemporalReadWindow<'a> {
             _ => true,
         }
     }
+}
+
+/// When a relation stands on one clock. Explicit clocks never fall back.
+fn relation_clock_nanos(explanation: &RelationExplanation, axis: TemporalAxis) -> Option<i128> {
+    match axis {
+        TemporalAxis::Occurred => explanation.occurred_at(),
+        TemporalAxis::Observed => explanation.observed_at(),
+        TemporalAxis::Ingested => explanation.ingested_at(),
+        TemporalAxis::Validity => explanation.valid_from(),
+        TemporalAxis::Default => explanation
+            .occurred_at()
+            .or(explanation.valid_from())
+            .or(explanation.observed_at())
+            .or(explanation.ingested_at()),
+    }
+    .and_then(temporal_instant_nanos)
 }
 
 /// An entry's own position on a clock: the earliest instant any of its
@@ -228,5 +273,70 @@ pub fn temporal_clock_instant(
                     .ingested_at()
                     .map(|at| (at, TemporalAxis::Ingested))
             }),
+    }
+}
+
+#[cfg(test)]
+mod knowledge_cutoff_tests {
+    use super::*;
+    use crate::{RelationSemanticClass, TemporalCursor};
+
+    const TUESDAY: &str = "2026-12-22T12:00:00Z";
+    const THURSDAY: &str = "2026-12-24T09:00:00Z";
+
+    fn selection(axis: TemporalAxis) -> TemporalSelection {
+        TemporalSelection::as_of(
+            TemporalCursor::time(TUESDAY).expect("a time"),
+            TemporalAxis::Validity,
+        )
+        .and_then(|selection| selection.known_by(KnowledgeCutoff::new(TUESDAY, axis)?))
+        .expect("two clocks")
+    }
+
+    fn declared() -> RelationExplanation {
+        RelationExplanation::new(RelationSemanticClass::Evidential)
+    }
+
+    /// Two decisions known all along, and a replacement between them that
+    /// was declared later: by the cutoff nobody had said it.
+    #[test]
+    fn a_link_declared_after_the_cutoff_was_not_known_then() {
+        let selection = selection(TemporalAxis::Ingested);
+        let window = TemporalReadWindow::new(&selection, Some(TUESDAY));
+        assert!(!window.admits_relation_clock(&declared().with_ingested_at(THURSDAY)));
+        assert!(window.admits_relation_clock(&declared().with_ingested_at(TUESDAY)));
+        assert!(
+            window.admits_relation_clock(&declared()),
+            "a link that never says when stands on the entries it joins"
+        );
+        assert!(
+            window.admits_relation_clock(&declared().with_observed_at(THURSDAY)),
+            "another clock does not decide"
+        );
+    }
+
+    #[test]
+    fn an_entry_without_the_cutoffs_clock_is_not_shown_to_have_been_known() {
+        let in_force = |explanation: RelationExplanation| {
+            TemporalCoordinate::from_relation_explanation(
+                &explanation
+                    .with_dimension("process")
+                    .with_scope_id("process:db")
+                    .with_valid_from("2026-12-22T00:00:00Z"),
+            )
+            .expect("valid")
+            .expect("a coordinate")
+        };
+        let selection = selection(TemporalAxis::Observed);
+        let window = TemporalReadWindow::new(&selection, Some(TUESDAY));
+        assert!(window.admits_coordinate(&in_force(declared().with_observed_at(TUESDAY))));
+
+        let later = in_force(declared().with_observed_at(THURSDAY));
+        assert!(window.selects_coordinate(&later), "in force on Tuesday");
+        assert!(!window.admits_coordinate(&later), "seen on Thursday");
+
+        let silent = in_force(declared().with_ingested_at(TUESDAY));
+        assert!(!window.admits_coordinate(&silent));
+        assert!(window.admitted_coordinates(&[silent, later]).is_empty());
     }
 }

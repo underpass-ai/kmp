@@ -34,7 +34,8 @@ pub(crate) fn definition() -> Value {
                 "page": recall_page_schema(),
                 "as_of": as_of_schema(),
                 "interval": interval_schema(),
-                "axis": recall_axis_schema()
+                "axis": recall_axis_schema(),
+                "known_by": known_by_schema()
             }
         }),
         ask_output_schema(),

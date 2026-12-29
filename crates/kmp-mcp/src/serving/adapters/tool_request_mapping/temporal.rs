@@ -1,7 +1,7 @@
 use super::json_fields::JsonFieldReader;
 use kmp_proto::v1beta1::{
-    InspectInclude, PageRequest, TemporalAxis, TemporalCursor, TemporalInclude, TemporalInterval,
-    TemporalLimit, TemporalWindow,
+    InspectInclude, KnowledgeCutoff, PageRequest, TemporalAxis, TemporalCursor, TemporalInclude,
+    TemporalInterval, TemporalLimit, TemporalWindow,
 };
 use serde_json::Value;
 
@@ -278,6 +278,32 @@ impl TemporalOptionsMapper {
             return Err("interval needs a `start`, an `end`, or both".to_string());
         }
         Ok(Some(TemporalInterval { start, end }))
+    }
+
+    /// By when a memory had to be known to count: `known_by` with its `time`
+    /// and the clock that says when it became known.
+    pub(super) fn known_by_from_arguments(
+        arguments: &Value,
+    ) -> Result<Option<KnowledgeCutoff>, String> {
+        let arguments = JsonFieldReader::object(arguments, "tool arguments")?;
+        let Some(cutoff) =
+            JsonFieldReader::optional_object_field(arguments, "known_by", "known_by")?
+        else {
+            return Ok(None);
+        };
+        let time = JsonFieldReader::optional_timestamp_field(cutoff, "time", "known_by.time")?
+            .ok_or("known_by needs a `time`")?;
+        let axis = match JsonFieldReader::optional_string_field(cutoff, "axis", "known_by.axis")?
+            .as_deref()
+        {
+            Some("ingested") => TemporalAxis::Ingested,
+            Some("observed") => TemporalAxis::Observed,
+            _ => return Err("known_by.axis is `ingested` or `observed`".to_string()),
+        };
+        Ok(Some(KnowledgeCutoff {
+            time: Some(time),
+            axis: axis as i32,
+        }))
     }
 
     /// Native flat refs map to a present, validated protocol selection.

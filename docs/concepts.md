@@ -11,7 +11,7 @@ The words KMP uses, in one page. Each tool's arguments are explained by
 | **Evidence** | The source text that supports a memory or a relation. KMP stores it byte for byte, never translates it, and answers only from it. |
 | **Label** | A `key = value` pair that makes memories navigable (`component = cache`). Changed with `kmp_relabel` (topic `relabel`). |
 | **Relation** | A typed link between two memories, with a `why` (what connects them) and `evidence` (what proves it). KMP never invents a missing `why`. Topic `relations`. |
-| **Clocks** | Four: `occurred` (when it happened), `observed` (when it was known), `ingested` (when KMP recorded it), `validity` (when a state held). Reads name the clock they move on (`axis`). Topic `time`. |
+| **Clocks** | Four: `occurred` (when it happened), `observed` (when it was known), `ingested` (when KMP recorded it), `validity` (when a state held). Reads name the clock they move on (`axis`); `kmp_ask` and `kmp_wake` can add a second bound, `known_by`, on when a memory became known. Topic `time`. |
 | **Supersession** | A newer decision replaces an older one without deleting it. Both stay readable in time; `kmp_wake` and `kmp_ask` serve the one in force. |
 | **Wake** | `kmp_wake`: recover the current state of an about before continuing work. Topic `wake`. |
 | **Ask** | `kmp_ask`: a semantic question answered from stored evidence. Every answer says `answer_status`: `answered`, `partial` or `unknown`. Topic `ask`. |

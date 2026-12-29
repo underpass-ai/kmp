@@ -4,8 +4,10 @@ use kmp_application::{
     TraceMemoryQuery, TracePageRequest, WakeMemoryQuery,
 };
 use kmp_domain::{
-    TemporalAxis, TemporalCursor, TemporalDirection, TemporalInterval, TemporalSelection,
+    KnowledgeCutoff, TemporalAxis, TemporalCursor, TemporalDirection, TemporalInterval,
+    TemporalSelection,
 };
+use kmp_proto::v1beta1::KnowledgeCutoff as ProtoKnowledgeCutoff;
 use kmp_proto::v1beta1::TemporalCursor as ProtoTemporalCursor;
 use kmp_proto::v1beta1::TemporalInterval as ProtoTemporalInterval;
 use kmp_proto::v1beta1::{
@@ -36,14 +38,24 @@ pub fn wake_query_from_proto(request: WakeRequest) -> ProtoMappingResult<WakeMem
         depth: if budget.depth == 0 { 2 } else { budget.depth },
         max_tier: max_tier_from_detail(memory_detail_level(budget.detail)?),
         max_entries: (budget.max_entries != 0).then_some(budget.max_entries as usize),
-        temporal: temporal_selection_from_proto(request.as_of, request.interval, request.axis)?,
+        temporal: recall_selection_from_proto(
+            request.as_of,
+            request.interval,
+            request.axis,
+            request.known_by,
+        )?,
     })
 }
 
 pub fn ask_query_from_proto(request: AskRequest) -> ProtoMappingResult<AskMemoryQuery> {
     let budget = request.budget.unwrap_or_default();
     validate_recall_budget(&budget)?;
-    let temporal = temporal_selection_from_proto(request.as_of, request.interval, request.axis)?;
+    let temporal = recall_selection_from_proto(
+        request.as_of,
+        request.interval,
+        request.axis,
+        request.known_by,
+    )?;
     Ok(AskMemoryQuery {
         about: request.about,
         question: request.question,
@@ -137,6 +149,25 @@ pub(super) fn temporal_selection_from_proto(
         )),
         (None, None) => Ok(TemporalSelection::Frontier),
     }
+}
+
+/// The instants a Wake or an Ask stands on, and by when what it reads had to
+/// be known. The domain refuses a cutoff beside no instant and no span.
+fn recall_selection_from_proto(
+    as_of: Option<ProtoTemporalCursor>,
+    interval: Option<ProtoTemporalInterval>,
+    axis: i32,
+    known_by: Option<ProtoKnowledgeCutoff>,
+) -> ProtoMappingResult<TemporalSelection> {
+    let selection = temporal_selection_from_proto(as_of, interval, axis)?;
+    let Some(known_by) = known_by else {
+        return Ok(selection);
+    };
+    let time = proto_timestamp_to_sort_string(known_by.time)
+        .ok_or_else(|| invalid_argument("known_by.time is required"))?;
+    KnowledgeCutoff::new(time, temporal_axis_from_proto(known_by.axis)?)
+        .and_then(|cutoff| selection.known_by(cutoff))
+        .map_err(|error| invalid_argument(error.to_string()))
 }
 
 pub fn temporal_query_from_move_proto(
@@ -483,6 +514,65 @@ mod temporal_selection_tests {
                 .temporal
                 .is_frontier()
         );
+    }
+
+    #[test]
+    fn a_knowledge_cutoff_needs_a_selection_an_instant_and_a_clock_that_says_when_it_was_known() {
+        let known_by = |seconds, axis: ProtoAxis| {
+            Some(ProtoKnowledgeCutoff {
+                time: at(seconds),
+                axis: axis as i32,
+            })
+        };
+        let standing = || {
+            ask(
+                Some(ProtoTemporalCursor {
+                    r#ref: String::new(),
+                    time: at(1_000),
+                    sequence: None,
+                }),
+                None,
+                ProtoAxis::Validity as i32,
+            )
+        };
+        let query = ask_query_from_proto(AskRequest {
+            known_by: known_by(1_000, ProtoAxis::Ingested),
+            ..standing()
+        })
+        .expect("two clocks");
+        assert_eq!(query.temporal.axis(), Some(TemporalAxis::Validity));
+        let cutoff = query.temporal.knowledge_cutoff().expect("a cutoff");
+        assert_eq!(cutoff.axis(), TemporalAxis::Ingested);
+
+        for (refused, why) in [
+            (
+                AskRequest {
+                    known_by: known_by(1_000, ProtoAxis::Ingested),
+                    ..ask(None, None, 0)
+                },
+                "as_of",
+            ),
+            (
+                AskRequest {
+                    known_by: known_by(1_000, ProtoAxis::Validity),
+                    ..standing()
+                },
+                "known_by.axis",
+            ),
+            (
+                AskRequest {
+                    known_by: Some(ProtoKnowledgeCutoff {
+                        time: None,
+                        axis: ProtoAxis::Ingested as i32,
+                    }),
+                    ..standing()
+                },
+                "known_by.time",
+            ),
+        ] {
+            let error = ask_query_from_proto(refused).expect_err(why);
+            assert!(error.message().contains(why), "{}", error.message());
+        }
     }
 
     #[test]

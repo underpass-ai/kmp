@@ -47,7 +47,7 @@ pub(super) fn optional_quality_json(
 }
 
 pub(super) fn proof_json(proof: &kmp_proto::v1beta1::Proof) -> Value {
-    json!({
+    let mut value = json!({
         "path": proof
             .path
             .iter()
@@ -90,7 +90,15 @@ pub(super) fn proof_json(proof: &kmp_proto::v1beta1::Proof) -> Value {
         })),
         "abouts_selected": proof.abouts_selected,
         "abouts_empty_in_selection": proof.abouts_empty_in_selection
-    })
+    });
+    // Present only when asked for.
+    if let Some(cutoff) = &proof.known_by {
+        value["known_by"] = json!({
+            "time": cutoff.time.map(|at| at.to_string()),
+            "axis": temporal_axis_label(cutoff.axis)
+        });
+    }
+    value
 }
 
 pub(super) fn proof_relation_json(relation: &MemoryRelation, evidence: &[MemoryEvidence]) -> Value {

@@ -22,7 +22,7 @@ pub(super) fn proof_value(
         .iter()
         .any(&joins)
         .then(|| ProofEvidenceIndex::new(&proof.evidence));
-    json!({
+    let mut value = json!({
         "path": proof.path.iter().map(|relation| match &index { Some(index) if joins(relation) => memory_relation_value(&normalized_proof_relation(relation, index)), _ => memory_relation_value(relation) }).collect::<Vec<_>>(),
         "evidence": proof.evidence.iter().map(memory_evidence_value).collect::<Vec<_>>(),
         "conflicts": proof.conflicts,
@@ -39,7 +39,13 @@ pub(super) fn proof_value(
         "nearest_outside": proof.nearest_outside.as_ref().map(nearest_outside_value),
         "abouts_selected": proof.abouts_selected,
         "abouts_empty_in_selection": proof.abouts_empty_in_selection
-    })
+    });
+    // Present only when asked for: a read without a cutoff spends no byte
+    // of its budget saying so.
+    if let Some(cutoff) = &proof.known_by {
+        value["known_by"] = knowledge_cutoff_value(cutoff);
+    }
+    value
 }
 
 /// Where a recall stood in time, as the proof declares it: the keys are
@@ -48,6 +54,15 @@ fn interval_value(interval: &kmp_proto::v1beta1::TemporalInterval) -> Value {
     json!({
         "start": interval.start.map(|at| at.to_string()),
         "end": interval.end.map(|at| at.to_string())
+    })
+}
+
+/// What had to be known, and by when: as a request names it and as the proof
+/// says it was applied.
+pub(super) fn knowledge_cutoff_value(cutoff: &kmp_proto::v1beta1::KnowledgeCutoff) -> Value {
+    json!({
+        "time": cutoff.time.map(|at| at.to_string()),
+        "axis": temporal_axis_label(cutoff.axis)
     })
 }
 

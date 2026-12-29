@@ -1006,6 +1006,26 @@
             },
             "type": "object"
           },
+          "known_by": {
+            "properties": {
+              "axis": {
+                "enum": [
+                  "ingested",
+                  "observed"
+                ],
+                "type": "string"
+              },
+              "time": {
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "required": [
+              "time",
+              "axis"
+            ],
+            "type": "object"
+          },
           "page": {
             "properties": {
               "cursor": {
@@ -1193,6 +1213,26 @@
                 "type": "string"
               }
             },
+            "type": "object"
+          },
+          "known_by": {
+            "properties": {
+              "axis": {
+                "enum": [
+                  "ingested",
+                  "observed"
+                ],
+                "type": "string"
+              },
+              "time": {
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "required": [
+              "time",
+              "axis"
+            ],
             "type": "object"
           },
           "page": {

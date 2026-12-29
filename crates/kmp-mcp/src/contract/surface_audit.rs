@@ -290,6 +290,7 @@ mod tests {
                 "dimensions",
                 "intent",
                 "interval",
+                "known_by",
                 "page",
                 "role"
             ])
@@ -305,6 +306,7 @@ mod tests {
                 "budget",
                 "dimensions",
                 "interval",
+                "known_by",
                 "page",
                 "question",
             ])

@@ -16,6 +16,7 @@ use kmp_domain::{
     KmpBundle, TemporalAxis, TemporalCoordinate, TemporalCursor, TemporalSelection,
     compare_temporal_instants,
 };
+use kmp_proto::v1beta1::KnowledgeCutoff as ProtoKnowledgeCutoff;
 use kmp_proto::v1beta1::{MemoryEvidence, NearestOutside, TemporalInterval as ProtoInterval};
 use prost_types::Timestamp;
 
@@ -55,6 +56,10 @@ pub(super) struct TemporalAdmission {
     supported_by: BTreeMap<String, Vec<String>>,
     /// Evidence with an explicit receipt time after the observed boundary.
     late_evidence: BTreeSet<String>,
+    /// Entries inside the instant or span that became known only after the
+    /// cutoff, with the instant each did: what separates "not known yet"
+    /// from "not known".
+    learned_later: BTreeMap<String, String>,
 }
 
 impl TemporalAdmission {
@@ -71,6 +76,7 @@ impl TemporalAdmission {
                 instants_by_ref: BTreeMap::new(),
                 supported_by: BTreeMap::new(),
                 late_evidence: BTreeSet::new(),
+                learned_later: BTreeMap::new(),
             });
         };
         let coordinates = coordinates_by_ref(bundle);
@@ -109,6 +115,24 @@ impl TemporalAdmission {
             .map(|(entry_ref, _)| entry_ref.clone())
             .collect::<BTreeSet<_>>();
 
+        let learned_later = selection
+            .knowledge_cutoff()
+            .map_or_else(BTreeMap::new, |cutoff| {
+                coordinates
+                    .iter()
+                    .filter(|(entry_ref, coordinates)| {
+                        !admitted.contains(*entry_ref)
+                            && coordinates
+                                .iter()
+                                .any(|coordinate| window.selects_coordinate(coordinate))
+                    })
+                    .filter_map(|(entry_ref, coordinates)| {
+                        let known = kmp_domain::entry_clock_instant(coordinates, cutoff.axis())?;
+                        (!cutoff.admits(known)).then(|| (entry_ref.clone(), known.to_string()))
+                    })
+                    .collect()
+            });
+
         let observed_end = (axis == TemporalAxis::Observed)
             .then(|| match selection {
                 TemporalSelection::AsOf { .. } => resolved_as_of.as_deref().map(|at| (at, true)),
@@ -120,10 +144,15 @@ impl TemporalAdmission {
             .chain(bundle.neighbor_nodes())
             .filter(|node| matches!(node.node_kind(), "memory_evidence" | "evidence"))
             .filter(|node| {
-                let Some((end, inclusive)) = observed_end else {
+                let Some(time) = node.properties().get("payload_time") else {
                     return false;
                 };
-                let Some(time) = node.properties().get("payload_time") else {
+                if selection.knowledge_cutoff().is_some_and(|cutoff| {
+                    cutoff.axis() == TemporalAxis::Observed && is_after(time, cutoff.instant())
+                }) {
+                    return true;
+                }
+                let Some((end, inclusive)) = observed_end else {
                     return false;
                 };
                 matches!(
@@ -142,6 +171,7 @@ impl TemporalAdmission {
             instants_by_ref,
             supported_by: BTreeMap::new(),
             late_evidence,
+            learned_later,
         };
         // Keep a key even when no association survives. Candidate.supports is
         // from the current payload and must not bypass the historical edges.
@@ -334,6 +364,41 @@ impl TemporalAdmission {
                 .is_some_and(|entries| entries.iter().any(|entry| admitted.contains(entry)))
     }
 
+    /// Whether a withheld candidate stands inside the instant or span and was
+    /// left out only because it became known after the cutoff.
+    pub(super) fn became_known_later(&self, item: &MemoryEvidence) -> bool {
+        candidate_refs(item)
+            .iter()
+            .any(|entry_ref| self.learned_later.contains_key(entry_ref))
+    }
+
+    /// Among candidates learned after the cutoff, the first to become known:
+    /// the difference between "not known" and "not known yet".
+    pub(super) fn first_learned_later(&self, later: &[MemoryEvidence]) -> Option<NearestOutside> {
+        let cutoff = self.selection.knowledge_cutoff()?;
+        later
+            .iter()
+            .flat_map(candidate_refs)
+            .filter_map(|entry_ref| {
+                let known = timestamp_from_sort_or_rfc3339(
+                    self.learned_later.get(&entry_ref).map(String::as_str),
+                )?;
+                Some((known, entry_ref))
+            })
+            .min_by(|left, right| {
+                (left.0.seconds, left.0.nanos, &left.1).cmp(&(
+                    right.0.seconds,
+                    right.0.nanos,
+                    &right.1,
+                ))
+            })
+            .map(|(known, entry_ref)| NearestOutside {
+                r#ref: entry_ref,
+                time: Some(known),
+                axis: proto_temporal_axis(cutoff.axis()) as i32,
+            })
+    }
+
     /// Among candidates that lie outside the span, the one standing closest
     /// to it: the difference between "not known" and "not then".
     pub(super) fn nearest_outside(&self, outside: &[MemoryEvidence]) -> Option<NearestOutside> {
@@ -356,20 +421,29 @@ impl TemporalAdmission {
 
     /// What the proof declares about where this recall stood.
     pub(super) fn proof_fields(&self) -> ProofTemporalFields {
+        let known_by = self
+            .selection
+            .knowledge_cutoff()
+            .map(|cutoff| ProtoKnowledgeCutoff {
+                time: timestamp_from_sort_or_rfc3339(Some(cutoff.instant())),
+                axis: proto_temporal_axis(cutoff.axis()) as i32,
+            });
         match &self.selection {
             TemporalSelection::Frontier => ProofTemporalFields::default(),
             TemporalSelection::AsOf { axis, .. } => ProofTemporalFields {
                 interval: None,
                 axis: proto_temporal_axis(*axis) as i32,
                 as_of: timestamp_from_sort_or_rfc3339(self.resolved_as_of.as_deref()),
+                known_by,
             },
-            TemporalSelection::Within { interval, axis } => ProofTemporalFields {
+            TemporalSelection::Within { interval, axis, .. } => ProofTemporalFields {
                 interval: Some(ProtoInterval {
                     start: timestamp_from_sort_or_rfc3339(interval.start()),
                     end: timestamp_from_sort_or_rfc3339(interval.end()),
                 }),
                 axis: proto_temporal_axis(*axis) as i32,
                 as_of: None,
+                known_by,
             },
         }
     }
@@ -380,6 +454,11 @@ pub(super) struct ProofTemporalFields {
     pub(super) interval: Option<ProtoInterval>,
     pub(super) axis: i32,
     pub(super) as_of: Option<Timestamp>,
+    pub(super) known_by: Option<ProtoKnowledgeCutoff>,
+}
+
+fn is_after(instant: &str, cutoff: &str) -> bool {
+    compare_temporal_instants(instant, cutoff) == Some(Ordering::Greater)
 }
 
 /// The entry refs a candidate stands for: an entry candidate names its own

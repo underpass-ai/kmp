@@ -43,6 +43,7 @@ pub(super) fn wake_arguments(request: &WakeRequest) -> Value {
         request.axis,
         request.as_of.as_ref(),
         request.interval.as_ref(),
+        request.known_by.as_ref(),
     );
     Value::Object(arguments)
 }
@@ -77,6 +78,7 @@ pub(super) fn ask_arguments(request: &AskRequest) -> Value {
         request.axis,
         request.as_of.as_ref(),
         request.interval.as_ref(),
+        request.known_by.as_ref(),
     );
     Value::Object(arguments)
 }

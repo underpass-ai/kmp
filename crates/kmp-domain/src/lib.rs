@@ -48,10 +48,10 @@ pub use repositories::{
 pub use value_objects::MemoryReceiptRef;
 pub use value_objects::{
     BundleMetadata, BundleQualityMetrics, CaseId, CoordinateOrigin, DimensionScopeMode,
-    DimensionSelection, DimensionSelectionMode, EntryLabels, LabelSelector, LabelSelectorOperator,
-    MemoryDimensionIdentity, Provenance, Role, SourceKind, TemporalAxis, TemporalCoordinate,
-    TemporalCursor, TemporalDirection, TemporalInterval, TemporalSelection, TemporalWindow,
-    bare_label_value,
+    DimensionSelection, DimensionSelectionMode, EntryLabels, KnowledgeCutoff, LabelSelector,
+    LabelSelectorOperator, MemoryDimensionIdentity, Provenance, Role, SourceKind, TemporalAxis,
+    TemporalCoordinate, TemporalCursor, TemporalDirection, TemporalInterval, TemporalSelection,
+    TemporalWindow, bare_label_value,
 };
 pub use value_objects::{KmpMode, ResolutionTier, TierBudget};
 pub use value_objects::{

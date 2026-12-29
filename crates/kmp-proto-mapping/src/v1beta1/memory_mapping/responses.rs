@@ -317,6 +317,7 @@ pub fn wake_response_rendering(
             wake_proof.interval = stood.interval;
             wake_proof.axis = stood.axis;
             wake_proof.as_of = stood.as_of;
+            wake_proof.known_by = stood.known_by;
             let abouts = abouts_in_bundle(&result.bundle);
             wake_proof.abouts_empty_in_selection =
                 admission.abouts_empty_in_selection(&abouts, &about_by_entry(&result.bundle));
@@ -885,6 +886,7 @@ pub fn ask_response_from_result(
     answer_proof.interval = stood.interval;
     answer_proof.axis = stood.axis;
     answer_proof.as_of = stood.as_of;
+    answer_proof.known_by = stood.known_by;
     // Which abouts were looked at, and which of them had nothing where the
     // recall stood: an answer read from three abouts that cites one should
     // say the other two were read, or their silence reads as absence.
@@ -896,20 +898,37 @@ pub fn ask_response_from_result(
     // When what lies outside the span does bear on the question, the proof
     // names the closest of it, so the caller can widen the span on purpose
     // instead of concluding the memory was never written.
-    if unknown && admission.bounds_a_span() && !setup.outside_evidence.is_empty() {
-        let outside_core = ranker
-            .rank(asked, policy, setup.outside_evidence.clone())
+    //
+    // A cutoff on what was known adds a third, said first: the memory stands
+    // where the question asks and became known only after the cutoff. No
+    // wider span would reach it.
+    let bearing = |outside: Vec<MemoryEvidence>| {
+        let core = ranker
+            .rank(asked, policy, outside)
             .into_iter()
             .filter(|item| !was_reached_indirectly(item))
             .take(ANSWER_CORE_LIMIT)
             .collect::<Vec<_>>();
-        let outside_bears = !outside_core.is_empty()
+        let bears = !core.is_empty()
             && !(matches!(
                 policy,
                 MemoryAnswerPolicy::EvidenceOrUnknown | MemoryAnswerPolicy::ShowConflicts
-            ) && ranker.confidence(asked, &outside_core) == MemoryConfidence::Low);
-        if outside_bears {
-            answer_proof.nearest_outside = admission.nearest_outside(&outside_core);
+            ) && ranker.confidence(asked, &core) == MemoryConfidence::Low);
+        if bears { core } else { Vec::new() }
+    };
+    let mut is_learned_later = false;
+    if unknown && !setup.outside_evidence.is_empty() {
+        let (later, outside): (Vec<_>, Vec<_>) = setup
+            .outside_evidence
+            .iter()
+            .cloned()
+            .partition(|item| admission.became_known_later(item));
+        if !later.is_empty() {
+            answer_proof.nearest_outside = admission.first_learned_later(&bearing(later));
+            is_learned_later = answer_proof.nearest_outside.is_some();
+        }
+        if !is_learned_later && admission.bounds_a_span() && !outside.is_empty() {
+            answer_proof.nearest_outside = admission.nearest_outside(&bearing(outside));
         }
     }
     // So is a memory that answers to the question and is not in force yet:
@@ -932,6 +951,8 @@ pub fn ask_response_from_result(
                 "; {} {} {} {}",
                 if is_pending {
                     "a match not in force yet is"
+                } else if is_learned_later {
+                    "a match that became known after the cutoff is"
                 } else {
                     "the nearest match outside the interval is"
                 },
