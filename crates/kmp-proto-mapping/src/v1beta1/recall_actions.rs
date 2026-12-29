@@ -1,5 +1,7 @@
 //! Callable recall continuations and lossless request arguments at the boundary.
-use kmp_proto::v1beta1::{RecallCall, TemporalAxis, TemporalCursor, TemporalInterval};
+use kmp_proto::v1beta1::{
+    KnowledgeCutoff, RecallCall, TemporalAxis, TemporalCursor, TemporalInterval,
+};
 use serde_json::{Map, Value, json};
 
 use super::budget::{Detail, ProjectionBudget};
@@ -7,7 +9,7 @@ use super::core_fit::serialized_bytes;
 use super::json_paths::push_array;
 use super::metadata::attach_metadata;
 use super::plan::{ProjectionItem, ProjectionPlan};
-use super::proof_value::temporal_axis_label;
+use super::proof_value::{knowledge_cutoff_value, temporal_axis_label};
 use super::scalars::{insert_non_empty, string_at};
 
 pub(super) fn call(arguments: &Value, cursor: Option<&str>, max_bytes: Option<usize>) -> Value {
@@ -48,6 +50,7 @@ pub(super) fn insert_time(
     axis: i32,
     as_of: Option<&TemporalCursor>,
     interval: Option<&TemporalInterval>,
+    known_by: Option<&KnowledgeCutoff>,
 ) {
     if axis != TemporalAxis::Unspecified as i32 {
         arguments.insert("axis".into(), json!(temporal_axis_label(axis)));
@@ -69,6 +72,9 @@ pub(super) fn insert_time(
             value.insert("end".into(), json!(end.to_string()));
         }
         arguments.insert("interval".into(), Value::Object(value));
+    }
+    if let Some(known_by) = known_by {
+        arguments.insert("known_by".into(), knowledge_cutoff_value(known_by));
     }
 }
 

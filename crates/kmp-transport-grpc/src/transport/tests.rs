@@ -1444,6 +1444,7 @@ async fn memory_service_wake_and_ask_read_live_context() {
             as_of: None,
             interval: None,
             axis: 0,
+            known_by: None,
         }))
         .await
         .expect("wake should read live context")
@@ -1521,6 +1522,7 @@ async fn memory_service_ask_indexes_entry_text_and_explicit_evidence_not_anchor_
             as_of: None,
             interval: None,
             axis: 0,
+            known_by: None,
         }))
         .await
         .expect("ask should use explicit evidence")
@@ -1647,6 +1649,7 @@ async fn memory_service_ask_strict_policies_require_the_requested_subject() {
             as_of: None,
             interval: None,
             axis: 0,
+            known_by: None,
         }
     }
 
@@ -1715,6 +1718,7 @@ async fn memory_service_ask_show_conflicts_surfaces_explicit_conflict_relations(
             as_of: None,
             interval: None,
             axis: 0,
+            known_by: None,
         }))
         .await
         .expect("ask should surface explicit conflicts")
@@ -1780,6 +1784,7 @@ async fn memory_service_wake_and_ask_apply_dimensions_detail_and_answer_policy()
             as_of: None,
             interval: None,
             axis: 0,
+            known_by: None,
         }))
         .await
         .expect("wake should apply dimension selection")
@@ -1825,6 +1830,7 @@ async fn memory_service_wake_and_ask_apply_dimensions_detail_and_answer_policy()
             as_of: None,
             interval: None,
             axis: 0,
+            known_by: None,
         }))
         .await
         .expect("ask should apply answer policy")
@@ -1863,6 +1869,7 @@ async fn memory_service_returns_typed_stale_recall_cursor_details() {
         as_of: None,
         interval: None,
         axis: 0,
+        known_by: None,
     };
     let first = service
         .wake(Request::new(request.clone()))

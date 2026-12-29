@@ -1,7 +1,7 @@
 [
   {
     "about": "guide:kmp-agent",
-    "idempotency_key": "ingest:guide-sync:1:agent:00bf3fadada3ae4f8493",
+    "idempotency_key": "ingest:guide-sync:1:agent:b4b0809a09075158f320",
     "memory": {
       "dimensions": [
         {
@@ -51,7 +51,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -82,7 +82,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Choose and continue a memory route",
             "guide_version": "1",
             "source": "editorial"
@@ -114,7 +114,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Resume known work",
             "guide_version": "1",
             "source": "editorial"
@@ -146,7 +146,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Ask a semantic question",
             "guide_version": "1",
             "source": "editorial"
@@ -178,7 +178,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Compare memories across abouts",
             "guide_version": "1",
             "source": "editorial"
@@ -210,12 +210,12 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Navigate and zoom in time",
             "guide_version": "1",
             "source": "editorial"
           },
-          "text": "## Route before retrieving: temporal intent wins\n\nClassify the request before choosing `kmp_ask`. `yesterday`, `today`, `since`,\n`before`, `after`, `during`, an explicit date or timestamp, and a release\nwindow are temporal intent. The same applies in the user's language — for\nexample `ayer`, `hoy`, `desde`, `antes`, `después` and `durante`. Temporal\nintent takes one of two shapes, and the shape decides the lane.\n\n**Enumerate a period.** \"What happened yesterday\", \"what changed since the\nrelease\", \"what is current\": the user wants what memory holds for a span,\nin order. Enter the temporal lane first; do not spend an Ask call and do not\npresent Ask as an exhaustive interval query.\n\n**Answer a semantic question that carries a date.** \"Why was the launch\npostponed in March\", \"what rule held during the incident\", \"what did we\nknow on the tenth\": the user wants an answer, and the date says where to\nstand. This is one `kmp_ask`, not a walk. Pass the same half-open UTC\ninterval as `interval` — `{ \"start\": \"…Z\", \"end\": \"…Z\" }`, either side may\nbe open — or the instant as `as_of` — `{ \"time\": \"…Z\" }`, or `{ \"ref\": \"…\" }`\nto stand where that entry happened. Name `axis` only when the question is\nabout a clock other than when it happened: `observed` for what was known,\n`ingested` for what had been written, `validity` for what held. The kernel\nadmits only what falls inside, weighs the question's words against the\nspan's own collection, reads supersession and expiry as they stood then —\nan entry replaced or expired *after* the instant is current for that\nquestion — and declares where it stood in `proof.interval`, `proof.as_of`\nand `proof.axis`. `UNKNOWN` within an interval is one of two things, and\n`proof.nearest_outside` tells them apart: when it names a ref, the memory\nexists outside the span, so widen the interval on purpose; when it is null,\nnothing bearing on the question was found anywhere in the neighbourhood.\n`kmp_wake` takes the same three arguments to bound a resume packet.\n\nTemporal intent does not require an explicit date. “What is current?”, “what\nchanged?”, “why now?”, release readiness, and recent decision history ask for\nstate across time. A version number alone is not enough to choose the lane:\nasking for a stable contract at that version may be semantic, while asking how\nthe project reached it or whether it is the current state is temporal.\n\nWhen current state or a release is temporal but the user gave no boundary,\nread the real clock and rewind from now (`kmp_time`, `move: \"rewind\"`) with\n`limit: { entries: 1 }` to find the frontier. Use that ref or timestamp with\nthe near or rewind move, and continue until the relevant decision window is\ncovered. Do not invent a date merely to fit the bounded-interval recipe.\n\nResolve relative dates in the user's timezone. If the timezone is genuinely\nunknown and changes the answer, ask for it. Convert a bounded calendar window\nto an explicit half-open UTC interval `[start, end)`. Pass it to `kmp_time`\nwith `move: \"forward\"` for oldest first, or `\"rewind\"` for newest first. Omit\n`from` on the first interval read. KMP includes every start-time tie and\nexcludes the end, without a separate boundary probe or client-side date filtering.\n\n```json\n{\"about\":\"project:release\",\"move\":\"forward\",\"interval\":{\"start\":\"2026-09-01T00:00:00Z\",\"end\":\"2026-09-02T00:00:00Z\"},\"axis\":\"observed\",\"limit\":{\"entries\":10}}\n```\n\nExecute the returned `next_actions` unchanged. A page continuation is a\n`continuation` handle the server resolves to the complete call; a history move\nrestates its call. Both retain the interval, clock and dimension selection\nacross proof pages and history moves. `from` remains a strict cursor when supplied; interval continuations use\nreturned refs, never a sequence. Goto and Near can narrow their cursor/window\nwith the same interval but still require their initial cursor.\n\nEither bound may be open. On validity, a memory qualifies when its applicability\noverlaps the interval. On the other clocks, its recorded instant must fall\ninside. The selected entries obey `temporal.interval`; proof may retain earlier\nantecedents needed to explain them. Explicitly later proof is excluded at the\nfinite end. With no end, `proof.missing: [\"expiry_boundary\"]` says expiry has not\nbeen assessed: supply `interval.end` to ask what had expired before that instant.\nAn empty `proof.expired` alone does not establish that every returned state holds.\n\nIf a budget or selection cap prevents completion, report the exact pending\ncontinuation; never call a partial packet the whole period.\n\n## Labels have their own temporal membership\n\nThe selected clock applies to each label membership, not just to the entry's\nfirst coordinate. Goto includes memberships at or before its cursor; Rewind\nand Forward use their strict side, Near both sides, and `interval` restricts\nmembership to its half-open range. Missing explicit clocks do not substitute.\nReturned entry coordinates come from that selection. Entry selectors run\nbefore entry/window limits and can use any admitted lane of the entry, even\nwhen `dimensions.mode: only` displays another lane. Multiple values under one\nkey remain independent; `stage=prod` does not satisfy `env=prod`.\n\nFor example, an observation has `task=register` on September 1 and gains\n`env=prod` on September 2. Goto on the observed clock at September 1 noon\nreturns only the task coordinate. Adding the selector below excludes that\nobservation; at the exact September 2 membership instant it includes it.\n\n```json\n{\"about\":\"project:sample\",\"at\":{\"time\":\"2026-09-01T12:00:00Z\"},\"axis\":\"observed\",\"dimensions\":{\"selectors\":[{\"key\":\"env\",\"op\":\"in\",\"values\":[\"prod\"]}]}}\n```\n\nDependency proof may include earlier antecedents outside the entry interval.\nIts label predicates and coordinates obey the proof upper boundary: Goto's\ninclusive cursor or a stricter exclusive interval end. These are selected\nmemberships, not a reconstruction of every historical version of an entry's\ntext. Inspect remains available for the current stored record.\n\n## Complete the selected packet before navigating onward\n\n`page.has_more` means entry or proof items remain in this response selection.\nExecute `next_actions` exactly, appending each section using `page.sections`.\n`page.next_cursor` is opaque and belongs in `page.cursor`; it is never a memory\nref. A cursor binds the verb, arguments and complete selected content. Changing\na filter, clock, entry limit or stored proof rejects it; the error supplies a\nfresh read. Only `page.entries` and `budget.max_bytes` may vary while continuing.\n\nAfter the packet is complete, `selection.has_more` reports history outside it.\nThe returned actions then navigate that history; Near can offer earlier and\nlater calls. Top-level summary, coverage and quality describe the selected\npacket, while page counts describe the items carried by this response. Neither\nestablishes that all memory or the user's entire question has been covered.\n\nIf no complete next item fits, `page.minimum_progress_bytes` names the required\nbudget and `next_actions` supplies a retry that admits an item. If the allowance\ncannot increase, report the exact pending action and partial coverage. Do not\nrepeat an empty page at the unchanged budget.\n\n## Choose entry fields, then read full detail\n\nOn Goto, Near, Forward and Rewind, `fields` chooses complete entry fields:\n`ref`, `kind`, `text`, `coordinates` and `metadata`. Omit it for all fields;\n`[]` keeps only identity. `ref` and `kind` always remain. For example, add\n`\"fields\": [\"coordinates\"]` to the interval call above to browse references,\ntypes and clocks before reading their full bodies.\n\n`selection.fields.included` and `.omitted` declare the choice. An omitted field\nis not an empty value or missing source. Each reduced entry carries a complete\n`detail_action`: execute that native call once to read the full selected packet.\nIt preserves the original verb, cursor/cutoff, clock, interval, scope, labels,\nwindow, limits and proof options. Entries from the same packet share this action;\ndo not repeat it for each ref. A ref-based Goto could replace the question's\ncutoff with that entry's earlier time, so it is not a detail replay.\nThe full packet may be larger and need several pages. This is a fresh read,\nnot a stored snapshot; later writes can change it. If an entry no longer matches,\ndo not silently remove filters to recover it.\n\nFields affect `entries` only. `include.evidence`, `include.relations` and\n`include.raw_refs` separately select proof and raw audit data, which can carry\nthe same source text. Selecting fewer entry fields does not redact those\nsections or establish that omitted evidence was read. Keep proof when the task\nrequires it. Whole selected content, including hidden entry fields, still binds\na page cursor; changed content or a changed `fields` choice requires a fresh read.\n\nUse this for selective browsing. Reading full detail afterward can cost more\nthan requesting full entries initially; count all calls and expansions when\ncomparing tokens. KMP does not summarize or truncate a selected text field.\n\n## Bring related sources into a temporal read\n\nWhen a selected memory needs another record to interpret it, request\n`include: {\"dependencies\": true}` on Goto, Near, Forward or Rewind. KMP follows\nwriter-declared memory links with both `why` and `evidence`, in either\ndirection, up to two hops and eight members including each selected seed.\nIt returns the extra stored records in `proof.entries`, with full text and\ncoordinates, the groups in `proof.groups`, and their sources and typed links\nin `proof.evidence` and `proof.path`. Evidence and relations are implied;\ndo not explicitly disable them. Omitting the option keeps the usual read.\n\nFor example, select one responsibility notice with Goto and `limit.entries: 1`.\nIf it is linked to an earlier alias declaration, the declaration can appear\nin `proof.entries` without becoming another selected history entry. Read its\nsource and relation type before interpreting the named person. `fields`\nreduces only the selected entries; it does not shorten these proof records.\n\nComplete all response pages before joining each group's `member_refs` to\n`entries` and `proof.entries`. `unavailable_in_selection` counts linked\nrecords without an eligible body, without revealing their identities;\n`omitted_by_limit` counts the visible frontier left by the hop/member limits.\nBoth describe only the selected scoped graph. Zero counts do not establish\nthat all facts needed to answer are present or that the writer's links are true.\nKMP does not infer identities, permissions or arithmetic from the group.\n\nScope, label predicates and explicit clocks still apply. A filtered-out alias\nor one without the requested occurrence clock stays out. A relationship\nexplicitly later than the proof boundary cannot expand the group. On the\nvalidity axis its declared interval must overlap the selection. Earlier\ndependencies can precede the cursor's history window, but not bypass explicit\ntemporal admission. Near, Forward and Rewind need a finite interval end if\nlater knowledge must be excluded. Never replace a dated read with Inspect's\ncurrent record to fill the gap.\n\nSee the alias and account-ownership example for a complete executable call.\n\nOn a host using shared passages, dependency text can use the same response-local\n`passages` table as other proof. Resolve it before reading the text. Dependency\nrecord refs and group member refs remain canonical; repeated relation/support\nuses may resolve through `citations`. A host composing captured pages can bind\nknown spans to a returned dependency record. Sharing does not fill a missing\npage, change the selected clock, merge sources or establish that a group answers.\n\n## Focus known memories while keeping the question time\n\nUse `refs: [\"<copied memory ref>\"]` on Goto, Near, Forward or Rewind when\nyou already know which entries matter. This filters history entries before\nentry/window limits; it does not filter their dependency sources. Keep the\nquestion's cursor, clock, interval, scope and labels. The refs never bypass\nthose restrictions. Copy exact refs from prior responses; do not use labels,\nresponse-page cursors or invented refs.\n\nFor example, an assignment observed on September 8 may need an older alias\ndeclaration and a clarification received exactly at 10:00 on September 10.\nCall Goto with `at: {\"time\":\"2026-09-10T10:00:00Z\"}`, `axis: \"observed\"`,\n`refs: [\"<assignment ref>\"]` and `include: {\"dependencies\":true}`. The assignment\nstays selected while the admitted related records can supply its proof. A\nreport received half a second later stays out. Using `at.ref` instead would\nmove the proof cutoff to the assignment's earlier time.\n\n`selection.requested_refs` repeats the focus. `unmatched_ref_count` counts\nrequested refs outside this query's matching history, before entry/window\nlimits; it does not prove that they do not exist. `selection.has_more` means\nmatching history remains, whereas `page.has_more` means this packet has more\nresponse items. Follow the returned actions, which retain `refs`. Changing\nthe focus requires a fresh read. An empty or duplicate ref list is invalid;\nomit `refs` to select all matching entries. Results keep temporal order, not\nthe caller's ref-list order.\n\nThe alias-ownership example also selects an older directory entry at the\nlater clarification time, retaining the explicit identity link as proof.\n\n## Goto carries proof from its historical instant\n\nThe goto move of `kmp_time` selects a state at its resolved `at` cursor. Its\nproof uses that same inclusive instant and selected clock, declared in\n`proof.as_of` and `proof.axis`. A later replacement, relation or explicitly\nlater observed report cannot rewrite the earlier result. This also applies when\n`at.ref` resolves to an earlier memory. Hiding the relation path does not make\na future replacement current in `proof.superseded`.\n\nFor example, CSV is recorded on September 1; JSON is approved on September 3\nand takes effect on September 5. Goto on `observed` before September 3 must\nnot report that approval as known. Goto on `validity` before September 5 must\nnot mark CSV replaced by JSON. Each boundary is inclusive: the approval is\nknown at its observation instant, and the replacement applies at its validity\nstart. Keep the original CSV observation; do not anticipate the later change\nby backdating knowledge of its end.\n\nAn explicit interval ending at or before the Goto cursor is the stricter,\nexclusive boundary: `proof.interval` declares that end instead of `proof.as_of`.\nA wider or open-ended interval does not admit proof later than the Goto cursor.\nNear, Forward and Rewind enumerate historical positions; their finite interval\nend bounds proof, while their cursor selects positions rather than an as-of state.\n\n## Observation defaults to ingestion; occurrence may be unknown\n\nFor a new semantic write, omit `observed_at` or use null when the source gives\nno separate observation time: KMP assigns exactly its ingestion timestamp.\nAn explicit observation time is preserved. `occurred_at` is when the event\nhappened; omitted/null stays unknown unless a record inherits a root event date.\nA record's explicit null clears that inheritance. KMP never fills event time\nfrom observation or ingestion. Validity describes when a state held and remains\nindependent. Equal clocks, or a shared observation across a packet, are valid.\nA semantic member declares its fact, links and evidence support together at its\neffective observation. A member override or null applies to that generated proof\nas well. Canonical ingest can declare a later association to an older source\nwithout changing source time. Select the clock that answers the question; reads\nare not all ordered by observation.\n**For an explicit time, read the clock or source; do not compose a timestamp.** Local wall-clock time with a\n`Z` on the end is valid RFC3339 and the wrong instant, and it puts the entry\nabove the present — where a forward move from a correct \"now\" never finds\nit, and the delta comes back empty looking exactly like a quiet week.\n\nAn observation stamp more than five minutes ahead of the kernel's clock is\nrefused at write time. For an incident that occurred yesterday but was first\nobserved this morning, keep yesterday in `occurred_at` and this morning in\n`observed_at`. A backfill preserves a genuinely known earlier observation;\nit does not copy event time into the knowledge clock merely because it is earlier.\n\nThe write response's `clock_defaults` describes which observations defaulted;\n`clocks` describes the accepted values. A preview has no accepted timestamp.\nReplay, restart and import preserve the original receipt's clocks. A new search\nsummary preserves the original fact's clocks, including any unknown observation.\n\nFour small examples appear at the start of `guide:kmp-agent:example:four-clocks`.\n\nAn observed recall excludes evidence whose explicit receipt time is after\n`as_of`, or at/after an interval's exclusive end, even if it supports an older\nentry. It does not invent dates for evidence without a timestamp. On the\noccurred axis, late evidence can still describe the earlier event; that does\nnot establish that the evidence was known at the event time.\n\nA relation has its own clocks, independently of its endpoints. In bounded\nWake, Ask and Relate reads, a link explicitly later on the selected clock\ncannot change the earlier proof or replacement state. For two memories from\n10:00 linked by a review first observed at 13:00, `axis: \"observed\"` with\n`as_of.time: \"2026-09-01T12:00:00Z\"` excludes that link. At 13:00 an `as_of`\nread includes it, while an interval ending at 13:00 still excludes it.\nEarlier antecedents remain available; a missing relation clock is not proof\nof later arrival and is not replaced by another clock. Inspect the relation\nbefore inferring when an undated link was known.\n\n## Select entries and choose returned lanes\n\nCoordinate filters choose returned lanes; label selectors evaluate the whole\nentry, including labels on lanes excluded from the result. Combining\n`include: [\"document\"]`, `scope_ids: [\"TEMP-4\"]` and a `record in [\"permit\"]`\nselector retains the matching document coordinate without returning the record\ncoordinate. A missing label in the returned lanes does not mean the entry\nlacks that label. Consult the wake catalogue before selecting.\n\nRFC3339 clocks keep fractional seconds and accept explicit numeric UTC offsets. `2026-09-11T12:00:00.125+02:00` names the same instant as `2026-09-11T10:00:00.125Z`. An `as_of` cut includes an equal instant; an interval end excludes it. Do not round source clocks to whole seconds.\n\n## Selected entries versus delivered proof\n\nThe leading `READ_INCOMPLETE` notice is unconditional: no registered context or\nguide read is needed. It reflects page.has_more, not selection.has_more. Two\nselected entries can be fully returned while seven proof.path relations still\nremain; finish the native next_actions read before relying on the whole packet.\nAfter page completion, next_actions may offer a different historical position.\nDo not treat that new selection as unfinished proof, or page completion as proof\nof semantic sufficiency. The structured summary still counts selected entries;\nits wording alone does not establish delivery completion.\n"
+          "text": "## Route before retrieving: temporal intent wins\n\nClassify the request before choosing `kmp_ask`. `yesterday`, `today`, `since`,\n`before`, `after`, `during`, an explicit date or timestamp, and a release\nwindow are temporal intent. The same applies in the user's language — for\nexample `ayer`, `hoy`, `desde`, `antes`, `después` and `durante`. Temporal\nintent takes one of two shapes, and the shape decides the lane.\n\n**Enumerate a period.** \"What happened yesterday\", \"what changed since the\nrelease\", \"what is current\": the user wants what memory holds for a span,\nin order. Enter the temporal lane first; do not spend an Ask call and do not\npresent Ask as an exhaustive interval query.\n\n**Answer a semantic question that carries a date.** \"Why was the launch\npostponed in March\", \"what rule held during the incident\", \"what did we\nknow on the tenth\": the user wants an answer, and the date says where to\nstand. This is one `kmp_ask`, not a walk. Pass the same half-open UTC\ninterval as `interval` — `{ \"start\": \"…Z\", \"end\": \"…Z\" }`, either side may\nbe open — or the instant as `as_of` — `{ \"time\": \"…Z\" }`, or `{ \"ref\": \"…\" }`\nto stand where that entry happened. Name `axis` only when the question is\nabout a clock other than when it happened: `observed` for what was known,\n`ingested` for what had been written, `validity` for what held. The kernel\nadmits only what falls inside, weighs the question's words against the\nspan's own collection, reads supersession and expiry as they stood then —\nan entry replaced or expired *after* the instant is current for that\nquestion — and declares where it stood in `proof.interval`, `proof.as_of`\nand `proof.axis`. `UNKNOWN` within an interval is one of two things, and\n`proof.nearest_outside` tells them apart: when it names a ref, the memory\nexists outside the span, so widen the interval on purpose; when it is null,\nnothing bearing on the question was found anywhere in the neighbourhood.\n`kmp_wake` takes the same arguments to bound a resume packet.\n\n**Decide whether the question has one clock or two.** Most have one, and\n`axis` names it:\n\n| Question | Arguments |\n| --- | --- |\n| What was in force on Tuesday? | `as_of` Tuesday, `axis: \"validity\"` |\n| What had been recorded by Tuesday? | `as_of` Tuesday, `axis: \"ingested\"` |\n| What was in force on Tuesday, by what was recorded on Tuesday? | `as_of` Tuesday, `axis: \"validity\"`, `known_by: { \"time\": Tuesday, \"axis\": \"ingested\" }` |\n\nThe third is what somebody could honestly have answered that day. If Postgres\nreplaced MySQL from Tuesday and nobody recorded it until Thursday, the first\nquestion answers Postgres and the third answers MySQL: a replacement that\nbecame known after the cutoff retires nothing. `known_by` includes its own\ninstant, reads on `ingested` (written in KMP) or `observed` (seen), goes only\nbeside `as_of` or `interval`, and leaves out an entry that lacks that clock.\nThe proof declares it in `proof.known_by`. When it alone caused an `UNKNOWN`,\n`proof.nearest_outside` names the memory and the instant it became known: say\nit was not known yet, not that it was never stored.\n\nTemporal intent does not require an explicit date. “What is current?”, “what\nchanged?”, “why now?”, release readiness, and recent decision history ask for\nstate across time. A version number alone is not enough to choose the lane:\nasking for a stable contract at that version may be semantic, while asking how\nthe project reached it or whether it is the current state is temporal.\n\nWhen current state or a release is temporal but the user gave no boundary,\nread the real clock and rewind from now (`kmp_time`, `move: \"rewind\"`) with\n`limit: { entries: 1 }` to find the frontier. Use that ref or timestamp with\nthe near or rewind move, and continue until the relevant decision window is\ncovered. Do not invent a date merely to fit the bounded-interval recipe.\n\nResolve relative dates in the user's timezone. If the timezone is genuinely\nunknown and changes the answer, ask for it. Convert a bounded calendar window\nto an explicit half-open UTC interval `[start, end)`. Pass it to `kmp_time`\nwith `move: \"forward\"` for oldest first, or `\"rewind\"` for newest first. Omit\n`from` on the first interval read. KMP includes every start-time tie and\nexcludes the end, without a separate boundary probe or client-side date filtering.\n\n```json\n{\"about\":\"project:release\",\"move\":\"forward\",\"interval\":{\"start\":\"2026-09-01T00:00:00Z\",\"end\":\"2026-09-02T00:00:00Z\"},\"axis\":\"observed\",\"limit\":{\"entries\":10}}\n```\n\nExecute the returned `next_actions` unchanged. A page continuation is a\n`continuation` handle the server resolves to the complete call; a history move\nrestates its call. Both retain the interval, clock and dimension selection\nacross proof pages and history moves. `from` remains a strict cursor when supplied; interval continuations use\nreturned refs, never a sequence. Goto and Near can narrow their cursor/window\nwith the same interval but still require their initial cursor.\n\nEither bound may be open. On validity, a memory qualifies when its applicability\noverlaps the interval. On the other clocks, its recorded instant must fall\ninside. The selected entries obey `temporal.interval`; proof may retain earlier\nantecedents needed to explain them. Explicitly later proof is excluded at the\nfinite end. With no end, `proof.missing: [\"expiry_boundary\"]` says expiry has not\nbeen assessed: supply `interval.end` to ask what had expired before that instant.\nAn empty `proof.expired` alone does not establish that every returned state holds.\n\nIf a budget or selection cap prevents completion, report the exact pending\ncontinuation; never call a partial packet the whole period.\n\n## Labels have their own temporal membership\n\nThe selected clock applies to each label membership, not just to the entry's\nfirst coordinate. Goto includes memberships at or before its cursor; Rewind\nand Forward use their strict side, Near both sides, and `interval` restricts\nmembership to its half-open range. Missing explicit clocks do not substitute.\nReturned entry coordinates come from that selection. Entry selectors run\nbefore entry/window limits and can use any admitted lane of the entry, even\nwhen `dimensions.mode: only` displays another lane. Multiple values under one\nkey remain independent; `stage=prod` does not satisfy `env=prod`.\n\nFor example, an observation has `task=register` on September 1 and gains\n`env=prod` on September 2. Goto on the observed clock at September 1 noon\nreturns only the task coordinate. Adding the selector below excludes that\nobservation; at the exact September 2 membership instant it includes it.\n\n```json\n{\"about\":\"project:sample\",\"at\":{\"time\":\"2026-09-01T12:00:00Z\"},\"axis\":\"observed\",\"dimensions\":{\"selectors\":[{\"key\":\"env\",\"op\":\"in\",\"values\":[\"prod\"]}]}}\n```\n\nDependency proof may include earlier antecedents outside the entry interval.\nIts label predicates and coordinates obey the proof upper boundary: Goto's\ninclusive cursor or a stricter exclusive interval end. These are selected\nmemberships, not a reconstruction of every historical version of an entry's\ntext. Inspect remains available for the current stored record.\n\n## Complete the selected packet before navigating onward\n\n`page.has_more` means entry or proof items remain in this response selection.\nExecute `next_actions` exactly, appending each section using `page.sections`.\n`page.next_cursor` is opaque and belongs in `page.cursor`; it is never a memory\nref. A cursor binds the verb, arguments and complete selected content. Changing\na filter, clock, entry limit or stored proof rejects it; the error supplies a\nfresh read. Only `page.entries` and `budget.max_bytes` may vary while continuing.\n\nAfter the packet is complete, `selection.has_more` reports history outside it.\nThe returned actions then navigate that history; Near can offer earlier and\nlater calls. Top-level summary, coverage and quality describe the selected\npacket, while page counts describe the items carried by this response. Neither\nestablishes that all memory or the user's entire question has been covered.\n\nIf no complete next item fits, `page.minimum_progress_bytes` names the required\nbudget and `next_actions` supplies a retry that admits an item. If the allowance\ncannot increase, report the exact pending action and partial coverage. Do not\nrepeat an empty page at the unchanged budget.\n\n## Choose entry fields, then read full detail\n\nOn Goto, Near, Forward and Rewind, `fields` chooses complete entry fields:\n`ref`, `kind`, `text`, `coordinates` and `metadata`. Omit it for all fields;\n`[]` keeps only identity. `ref` and `kind` always remain. For example, add\n`\"fields\": [\"coordinates\"]` to the interval call above to browse references,\ntypes and clocks before reading their full bodies.\n\n`selection.fields.included` and `.omitted` declare the choice. An omitted field\nis not an empty value or missing source. Each reduced entry carries a complete\n`detail_action`: execute that native call once to read the full selected packet.\nIt preserves the original verb, cursor/cutoff, clock, interval, scope, labels,\nwindow, limits and proof options. Entries from the same packet share this action;\ndo not repeat it for each ref. A ref-based Goto could replace the question's\ncutoff with that entry's earlier time, so it is not a detail replay.\nThe full packet may be larger and need several pages. This is a fresh read,\nnot a stored snapshot; later writes can change it. If an entry no longer matches,\ndo not silently remove filters to recover it.\n\nFields affect `entries` only. `include.evidence`, `include.relations` and\n`include.raw_refs` separately select proof and raw audit data, which can carry\nthe same source text. Selecting fewer entry fields does not redact those\nsections or establish that omitted evidence was read. Keep proof when the task\nrequires it. Whole selected content, including hidden entry fields, still binds\na page cursor; changed content or a changed `fields` choice requires a fresh read.\n\nUse this for selective browsing. Reading full detail afterward can cost more\nthan requesting full entries initially; count all calls and expansions when\ncomparing tokens. KMP does not summarize or truncate a selected text field.\n\n## Bring related sources into a temporal read\n\nWhen a selected memory needs another record to interpret it, request\n`include: {\"dependencies\": true}` on Goto, Near, Forward or Rewind. KMP follows\nwriter-declared memory links with both `why` and `evidence`, in either\ndirection, up to two hops and eight members including each selected seed.\nIt returns the extra stored records in `proof.entries`, with full text and\ncoordinates, the groups in `proof.groups`, and their sources and typed links\nin `proof.evidence` and `proof.path`. Evidence and relations are implied;\ndo not explicitly disable them. Omitting the option keeps the usual read.\n\nFor example, select one responsibility notice with Goto and `limit.entries: 1`.\nIf it is linked to an earlier alias declaration, the declaration can appear\nin `proof.entries` without becoming another selected history entry. Read its\nsource and relation type before interpreting the named person. `fields`\nreduces only the selected entries; it does not shorten these proof records.\n\nComplete all response pages before joining each group's `member_refs` to\n`entries` and `proof.entries`. `unavailable_in_selection` counts linked\nrecords without an eligible body, without revealing their identities;\n`omitted_by_limit` counts the visible frontier left by the hop/member limits.\nBoth describe only the selected scoped graph. Zero counts do not establish\nthat all facts needed to answer are present or that the writer's links are true.\nKMP does not infer identities, permissions or arithmetic from the group.\n\nScope, label predicates and explicit clocks still apply. A filtered-out alias\nor one without the requested occurrence clock stays out. A relationship\nexplicitly later than the proof boundary cannot expand the group. On the\nvalidity axis its declared interval must overlap the selection. Earlier\ndependencies can precede the cursor's history window, but not bypass explicit\ntemporal admission. Near, Forward and Rewind need a finite interval end if\nlater knowledge must be excluded. Never replace a dated read with Inspect's\ncurrent record to fill the gap.\n\nSee the alias and account-ownership example for a complete executable call.\n\nOn a host using shared passages, dependency text can use the same response-local\n`passages` table as other proof. Resolve it before reading the text. Dependency\nrecord refs and group member refs remain canonical; repeated relation/support\nuses may resolve through `citations`. A host composing captured pages can bind\nknown spans to a returned dependency record. Sharing does not fill a missing\npage, change the selected clock, merge sources or establish that a group answers.\n\n## Focus known memories while keeping the question time\n\nUse `refs: [\"<copied memory ref>\"]` on Goto, Near, Forward or Rewind when\nyou already know which entries matter. This filters history entries before\nentry/window limits; it does not filter their dependency sources. Keep the\nquestion's cursor, clock, interval, scope and labels. The refs never bypass\nthose restrictions. Copy exact refs from prior responses; do not use labels,\nresponse-page cursors or invented refs.\n\nFor example, an assignment observed on September 8 may need an older alias\ndeclaration and a clarification received exactly at 10:00 on September 10.\nCall Goto with `at: {\"time\":\"2026-09-10T10:00:00Z\"}`, `axis: \"observed\"`,\n`refs: [\"<assignment ref>\"]` and `include: {\"dependencies\":true}`. The assignment\nstays selected while the admitted related records can supply its proof. A\nreport received half a second later stays out. Using `at.ref` instead would\nmove the proof cutoff to the assignment's earlier time.\n\n`selection.requested_refs` repeats the focus. `unmatched_ref_count` counts\nrequested refs outside this query's matching history, before entry/window\nlimits; it does not prove that they do not exist. `selection.has_more` means\nmatching history remains, whereas `page.has_more` means this packet has more\nresponse items. Follow the returned actions, which retain `refs`. Changing\nthe focus requires a fresh read. An empty or duplicate ref list is invalid;\nomit `refs` to select all matching entries. Results keep temporal order, not\nthe caller's ref-list order.\n\nThe alias-ownership example also selects an older directory entry at the\nlater clarification time, retaining the explicit identity link as proof.\n\n## Goto carries proof from its historical instant\n\nThe goto move of `kmp_time` selects a state at its resolved `at` cursor. Its\nproof uses that same inclusive instant and selected clock, declared in\n`proof.as_of` and `proof.axis`. A later replacement, relation or explicitly\nlater observed report cannot rewrite the earlier result. This also applies when\n`at.ref` resolves to an earlier memory. Hiding the relation path does not make\na future replacement current in `proof.superseded`.\n\nFor example, CSV is recorded on September 1; JSON is approved on September 3\nand takes effect on September 5. Goto on `observed` before September 3 must\nnot report that approval as known. Goto on `validity` before September 5 must\nnot mark CSV replaced by JSON. Each boundary is inclusive: the approval is\nknown at its observation instant, and the replacement applies at its validity\nstart. Keep the original CSV observation; do not anticipate the later change\nby backdating knowledge of its end.\n\nAn explicit interval ending at or before the Goto cursor is the stricter,\nexclusive boundary: `proof.interval` declares that end instead of `proof.as_of`.\nA wider or open-ended interval does not admit proof later than the Goto cursor.\nNear, Forward and Rewind enumerate historical positions; their finite interval\nend bounds proof, while their cursor selects positions rather than an as-of state.\n\n## Observation defaults to ingestion; occurrence may be unknown\n\nFor a new semantic write, omit `observed_at` or use null when the source gives\nno separate observation time: KMP assigns exactly its ingestion timestamp.\nAn explicit observation time is preserved. `occurred_at` is when the event\nhappened; omitted/null stays unknown unless a record inherits a root event date.\nA record's explicit null clears that inheritance. KMP never fills event time\nfrom observation or ingestion. Validity describes when a state held and remains\nindependent. Equal clocks, or a shared observation across a packet, are valid.\nA semantic member declares its fact, links and evidence support together at its\neffective observation. A member override or null applies to that generated proof\nas well. Canonical ingest can declare a later association to an older source\nwithout changing source time. Select the clock that answers the question; reads\nare not all ordered by observation.\n**For an explicit time, read the clock or source; do not compose a timestamp.** Local wall-clock time with a\n`Z` on the end is valid RFC3339 and the wrong instant, and it puts the entry\nabove the present — where a forward move from a correct \"now\" never finds\nit, and the delta comes back empty looking exactly like a quiet week.\n\nAn observation stamp more than five minutes ahead of the kernel's clock is\nrefused at write time. For an incident that occurred yesterday but was first\nobserved this morning, keep yesterday in `occurred_at` and this morning in\n`observed_at`. A backfill preserves a genuinely known earlier observation;\nit does not copy event time into the knowledge clock merely because it is earlier.\n\nThe write response's `clock_defaults` describes which observations defaulted;\n`clocks` describes the accepted values. A preview has no accepted timestamp.\nReplay, restart and import preserve the original receipt's clocks. A new search\nsummary preserves the original fact's clocks, including any unknown observation.\n\nFour small examples appear at the start of `guide:kmp-agent:example:four-clocks`.\n\nAn observed recall excludes evidence whose explicit receipt time is after\n`as_of`, or at/after an interval's exclusive end, even if it supports an older\nentry. It does not invent dates for evidence without a timestamp. On the\noccurred axis, late evidence can still describe the earlier event; that does\nnot establish that the evidence was known at the event time.\n\nA relation has its own clocks, independently of its endpoints. In bounded\nWake, Ask and Relate reads, a link explicitly later on the selected clock\ncannot change the earlier proof or replacement state. For two memories from\n10:00 linked by a review first observed at 13:00, `axis: \"observed\"` with\n`as_of.time: \"2026-09-01T12:00:00Z\"` excludes that link. At 13:00 an `as_of`\nread includes it, while an interval ending at 13:00 still excludes it.\nEarlier antecedents remain available; a missing relation clock is not proof\nof later arrival and is not replaced by another clock. Inspect the relation\nbefore inferring when an undated link was known.\n\n## Select entries and choose returned lanes\n\nCoordinate filters choose returned lanes; label selectors evaluate the whole\nentry, including labels on lanes excluded from the result. Combining\n`include: [\"document\"]`, `scope_ids: [\"TEMP-4\"]` and a `record in [\"permit\"]`\nselector retains the matching document coordinate without returning the record\ncoordinate. A missing label in the returned lanes does not mean the entry\nlacks that label. Consult the wake catalogue before selecting.\n\nRFC3339 clocks keep fractional seconds and accept explicit numeric UTC offsets. `2026-09-11T12:00:00.125+02:00` names the same instant as `2026-09-11T10:00:00.125Z`. An `as_of` cut includes an equal instant; an interval end excludes it. Do not round source clocks to whole seconds.\n\n## Selected entries versus delivered proof\n\nThe leading `READ_INCOMPLETE` notice is unconditional: no registered context or\nguide read is needed. It reflects page.has_more, not selection.has_more. Two\nselected entries can be fully returned while seven proof.path relations still\nremain; finish the native next_actions read before relying on the whole packet.\nAfter page completion, next_actions may offer a different historical position.\nDo not treat that new selection as unfinished proof, or page completion as proof\nof semantic sufficiency. The structured summary still counts selected entries;\nits wording alone does not establish delivery completion.\n"
         },
         {
           "coordinates": [
@@ -242,7 +242,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Inspect evidence and trace a connection",
             "guide_version": "1",
             "source": "editorial"
@@ -274,7 +274,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Condense: write a compact card bound to one body version",
             "guide_version": "1",
             "source": "editorial"
@@ -306,7 +306,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Curate: find missing and doubtful relations with Jev, then write them yourself",
             "guide_version": "1",
             "source": "editorial"
@@ -338,7 +338,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Write evidence, change labels, audit what summaries owe",
             "guide_version": "1",
             "source": "editorial"
@@ -370,7 +370,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Frame and share ChronoLoom",
             "guide_version": "1",
             "source": "editorial"
@@ -402,7 +402,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Synchronize guide assets",
             "guide_version": "1",
             "source": "editorial"
@@ -434,7 +434,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Install an optional lexical bridge",
             "guide_version": "1",
             "source": "editorial"
@@ -466,7 +466,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Cross abouts, labels and selectors",
             "guide_version": "1",
             "source": "editorial"
@@ -498,7 +498,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Choose a relation and justify it",
             "guide_version": "1",
             "source": "editorial"
@@ -530,7 +530,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Retry one logical write",
             "guide_version": "1",
             "source": "editorial"
@@ -562,7 +562,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Complete a bounded read",
             "guide_version": "1",
             "source": "editorial"
@@ -594,7 +594,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Choose a byte ceiling",
             "guide_version": "1",
             "source": "editorial"
@@ -626,7 +626,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Replace, contradict or expire",
             "guide_version": "1",
             "source": "editorial"
@@ -658,7 +658,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Interpret retrieved proof",
             "guide_version": "1",
             "source": "editorial"
@@ -690,7 +690,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Search language and literal evidence",
             "guide_version": "1",
             "source": "editorial"
@@ -722,7 +722,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Write or repair search summaries",
             "guide_version": "1",
             "source": "editorial"
@@ -755,7 +755,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Start here: one decision and its stated reason",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -787,7 +787,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Decision history and past validity",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -818,7 +818,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -850,7 +850,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Aliases, unresolved names and account assignment",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -881,7 +881,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Repository bundles and snapshots",
             "guide_version": "1",
             "source": "editorial"
@@ -913,7 +913,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Diagnose missing tools and errors",
             "guide_version": "1",
             "source": "editorial"
@@ -946,7 +946,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Distributed incident, proposed identity and late reports",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -978,11 +978,11 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Four clocks, interval boundaries and zoom to proof",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
-          "text": "# Worked example: four clocks and zoom to the proof\n\n## Small clock choices\n\nThese are the clock fields for a source-backed `kmp_write_memory` packet or\nrecord, not complete tool calls. Keep its summary, evidence and labels too.\n\n| Source | Clock fields | Stored result |\n| --- | --- | --- |\n| \"The cache failed\"; no event or observation time | Omit both, or `\"observed_at\":null,\"occurred_at\":null` | Observation equals KMP ingestion; occurrence remains unknown. |\n| \"The cache failed on September 1 at 09:00 UTC\"; no separate observation | `\"occurred_at\":\"2026-09-01T09:00:00Z\"` | The known event date is preserved; observation equals ingestion. |\n| \"On September 2 at 10:00 UTC I learned about the September 1, 09:00 UTC failure\" | `\"observed_at\":\"2026-09-02T10:00:00Z\",\"occurred_at\":\"2026-09-01T09:00:00Z\"` | Both explicit source dates are preserved. |\n| \"At 09:00 UTC on September 1 we saw the cache fail\" | `\"observed_at\":\"2026-09-01T09:00:00Z\",\"occurred_at\":\"2026-09-01T09:00:00Z\"` | Observation and occurrence may coincide. |\n\nRoot clocks apply to records that omit them. A record's explicit timestamp\noverrides the root; `observed_at:null` resets to ingestion and `occurred_at:null`\nclears an inherited event date. A shared observation timestamp across records\nis valid and does not establish simultaneous events. Preview returns planned\ndefaults, commit returns actual clocks, and replay retains those accepted clocks.\n\nThe effective observation of each semantic member also dates its generated\nevidence support and `connect_to` declarations. With a root observation of\n10:00 and a member override of 14:00, that member's proof is observed at 14:00.\nWith `observed_at:null` on the member, its fact and generated proof use exact\nkernel ingestion, even if the root still says 10:00. The target's older dates\ndo not backdate a new declaration. Relation occurrence and validity remain\nunknown; canonical ingest can date an association independently of source time.\n\n## Four distinct clocks and navigation\n\nUse this fictional Atlas permit to separate when a decision was signed, when\nthe reviewer received it, when KMP recorded it and when it applied. The LLM\ninterprets the sources; KMP preserves the chosen coordinates. A fact that\napplied before it was reported is not evidence that the reviewer knew it then.\nIf a source says only “this state was observed today; its onset is unknown”,\nrecord its observation and omit `valid_from`. Do not turn today's observation\ninto an invented start, or copy a later report's boundary into earlier knowledge.\n\nRead the installed guide/AGENT.md and its exact reference to this lesson in\nguide:kmp-agent. Consult time, writer, lifecycle and audit guidance when used.\nRun only in the isolated about `example:guide:four-clocks`. This authored replay\nchecks the protocol; it does not measure an LLM's judgment on unseen sources.\n\n## Resolve a real calendar before writing\n\nRead the real UTC clock once. D4 is that UTC calendar day; D1, D2 and D3 are\nthree, two and one days earlier. D5 is the following midnight. In this synthetic\ncase, the archived reports become available together on D4. Preserve the source\nreviewer's historical observation times. Ingestion is the real kernel commit\non D4, not an input the LLM fills in. If the run crosses UTC midnight, record\nthat fact and start a new isolated run with a new calendar.\n\nFor example, a run on September 8 uses September 5 as D1, September 6 as D2,\nSeptember 7 as D3 and September 9 as D5. Never send those sample dates blindly.\nThe replay reads the real clock and records the following `clock` bindings:\n\n| Binding | Resolved UTC time |\n| --- | --- |\n| day1 | D1 00:00 |\n| occurred | D1 09:00 |\n| checked | D1 09:15 |\n| day2 | D2 00:00, also the interval's exclusive end |\n| day3 | D3 00:00 |\n| observed | D3 14:00 |\n| check_observed | D3 14:15 |\n| receipt_observed | D3 14:30 |\n| day4 | D4 00:00 |\n| day5 | D5 00:00, exclusive validity end |\n\n`${clock.occurred}` is a local calendar binding, not a tool result. Other\n`${name...}` values copy returned results. Envelopes name `tool`, `arguments`\nand `save_as`; send only arguments. The sources below use the same resolved\ncalendar. `expect_error` identifies an intentional refusal. Complete every\nreturned continuation before claiming a complete selection; this tiny story\nfits its explicit limits and the replay stops if a page is incomplete.\n\n## Sources available to the writer\n\nAll source text is fictional and literal within this scenario. The writer\ngets these documents and the calendar, not the later reader's questions.\n\n| Source | Occurred | First observed by reviewer | Literal source |\n| --- | --- | --- | --- |\n| S1, signed permit | D1 09:00 | D3 14:00 | Permit TEMP-4 allows Atlas to retry failed uploads from D2 00:00 UTC until D5 00:00 UTC, exclusive. |\n| S2, signature check | D1 09:15 | D3 14:15 | CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it. |\n| S3, delivery receipt | D2 00:00 | D3 14:30 | RECEIPT-4 confirms delivery of permit TEMP-4 to the Atlas operations mailbox. |\n\nS1 is a decision with a stated validity interval. S2 is an observation about\nsignature verification, not an extension of that validity. S3 is feedback\nconfirming delivery, not approval of the permission or proof that the reviewer\nread it at delivery time. Only S1 gets `valid_from` and `valid_until`.\n\n## Recover, write and inspect the original sources\n\n```json\n{\"tool\":\"kmp_wake\",\"save_as\":\"initial\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000}}}\n```\n\nA wake on a fresh missing about says nothing is recorded. An existing about requires recovery\nand catalogue reuse; do not treat it as empty.\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"permit\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"actor\":\"guide-writer\",\"source_kind\":\"human\",\"idempotency_key\":\"guide-clocks:permit:v1\",\"labels\":{\"document\":[\"TEMP-4\"],\"record\":[\"permit\"],\"agentic_process\":[\"atlas-permit-review\"]},\"occurred_at\":\"${clock.occurred}\",\"observed_at\":\"${clock.observed}\",\"valid_from\":\"${clock.day2}\",\"valid_until\":\"${clock.day5}\",\"memories\":[{\"id\":\"current\",\"kind\":\"decision\",\"summary\":\"Permit TEMP-4 allows Atlas to retry failed uploads during its stated validity interval.\",\"evidence\":\"S1, signed permit: Permit TEMP-4 allows Atlas to retry failed uploads from D2 00:00 UTC until D5 00:00 UTC, exclusive.\"}]}}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"permit_read\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${permit.generated_refs.0}\",\"include\":{\"raw\":true}}}\n```\n\n```json\n{\"tool\":\"kmp_wake\",\"save_as\":\"catalogue\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000}}}\n```\n\nReuse document=TEMP-4 and the process returned in the catalogue. New record\nvalues distinguish the permit from its verification and receipt. The signature\ncheck supports the permit document; its why explains that limited support and\nits evidence is the observed check. It does not prove permission before D2.\n\n```json\n{\n  \"tool\": \"kmp_write_memory\",\n  \"save_as\": \"signature_review\",\n  \"arguments\": {\n    \"about\": \"example:guide:four-clocks\",\n    \"actor\": \"guide-writer\",\n    \"source_kind\": \"human\",\n    \"idempotency_key\": \"guide-clocks:signature:v1\",\n    \"labels\": {\n      \"document\": [\n        \"TEMP-4\"\n      ],\n      \"record\": [\n        \"signature-check\"\n      ],\n      \"agentic_process\": [\n        \"atlas-permit-review\"\n      ]\n    },\n    \"occurred_at\": \"${clock.checked}\",\n    \"observed_at\": \"${clock.check_observed}\",\n    \"read_context\": {\n      \"inspected_refs\": [\n        \"${permit.generated_refs.0}\"\n      ]\n    },\n    \"memories\": [\n      {\n        \"id\": \"current\",\n        \"kind\": \"observation\",\n        \"summary\": \"CHECK-4 verified the signature and printed validity dates of permit TEMP-4.\",\n        \"evidence\": \"S2, signature check: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\",\n        \"connect_to\": [\n          {\n            \"ref\": \"${permit.generated_refs.0}\",\n            \"rel\": \"supports\",\n            \"class\": \"evidential\",\n            \"confidence\": \"high\",\n            \"why\": \"The recorded signature check supports the authenticity of this permit and its printed dates, not permission outside those dates.\",\n            \"evidence\": \"S2: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\"\n          }\n        ]\n      }\n    ]\n  }\n}\n```\n\nThis returns `needs_review` without writing. Review the stored/proposed context\nand link directions against the sources above; expand relevant omissions.\nResume this unchanged teaching proposal only after that review:\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"signature\",\"arguments\":\"${signature_review.next_actions.0.arguments}\"}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"signature_read\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${signature.generated_refs.0}\"}}\n```\n\nThe receipt refers to the inspected permit as background. It supplies no\nsource for a stronger authorization or causal claim.\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"receipt\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"actor\":\"guide-writer\",\"source_kind\":\"human\",\"idempotency_key\":\"guide-clocks:receipt:v1\",\"labels\":{\"document\":[\"TEMP-4\"],\"record\":[\"delivery-receipt\"],\"agentic_process\":[\"atlas-permit-review\"]},\"occurred_at\":\"${clock.day2}\",\"observed_at\":\"${clock.receipt_observed}\",\"read_context\":{\"inspected_refs\":[\"${permit.generated_refs.0}\"]},\"memories\":[{\"id\":\"current\",\"kind\":\"feedback\",\"summary\":\"RECEIPT-4 confirms that permit TEMP-4 reached the Atlas operations mailbox.\",\"evidence\":\"S3, delivery receipt: RECEIPT-4 confirms delivery of permit TEMP-4 to the Atlas operations mailbox.\",\"connect_to\":[{\"ref\":\"${permit.generated_refs.0}\",\"rel\":\"uses_background\",\"class\":\"evidential\",\"confidence\":\"high\",\"why\":\"The receipt names this permit as its subject; delivery alone does not establish a new approval or the time the reviewer read it.\",\"evidence\":\"S3: RECEIPT-4 confirms delivery of permit TEMP-4 to the Atlas operations mailbox.\"}]}]}}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"receipt_read\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${receipt.generated_refs.0}\"}}\n```\n\n## Enumerate a half-open interval without losing either boundary\n\nFor occurred [D1 09:00, D2 00:00), pass the interval directly to Forward\nwithout `from`. Expected: S1 and S2; the receipt S3 lies exactly at the excluded\nend. No date filtering or boundary union is needed. The separate Goto below\nlocates the start moment for comparison with the viewer; it is not a prerequisite\nfor enumeration. Rewind with the same interval independently checks the reverse\norder. Use the document lane consistently so extra label coordinates do not\nduplicate entry counts. This temporal enumeration does not require Ask.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"occurred_start\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.occurred}\"},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"occurred_interval\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10},\"interval\":{\"start\":\"${clock.occurred}\",\"end\":\"${clock.day2}\"}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"before_end\",\"arguments\":{\"move\":\"rewind\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10},\"interval\":{\"start\":\"${clock.occurred}\",\"end\":\"${clock.day2}\"}}}\n```\n\n## Browse coordinates and expand one entry\n\nSelect just coordinates to browse the interval. Ref and kind remain; text and\nmetadata are explicitly omitted. The proof remains selected by the same\n`include` policy, so this is not a claim that all source text leaves context.\nExecute the returned action to expand the first entry. It preserves document\nselection, clock and interval. Copy the returned tool as well as its arguments:\nhere it is `kmp_time` with `move: \"forward\"`. Do not substitute another verb\nor move, and do not invent a cursor.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"coordinate_browse\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10},\"interval\":{\"start\":\"${clock.occurred}\",\"end\":\"${clock.day2}\"},\"fields\":[\"coordinates\"]}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"coordinate_detail\",\"arguments\":\"${coordinate_browse.entries.0.detail_action.arguments}\"}\n```\n\nThe expanded entries and proof must match the full interval while the store\nis unchanged. This action expands the selection, not just the first ref.\nExpansion is a fresh read; a later write can change its content.\nCount this expansion as well as the browse call when assessing context cost.\n\n## Stand at D2 with each of the four clocks\n\nFilter record=permit to ask about the same S1 memory in each read. A clock\nchanges temporal admission, not the stored text. At D2 00:00:\n\n| Axis | Expected S1 selection | Meaning |\n| --- | --- | --- |\n| occurred | Present | It was signed on D1. |\n| observed | Absent | The reviewer first received it on D3. |\n| ingested | Absent | KMP first recorded it on the real execution day D4. |\n| validity | Present | The stated permission starts exactly at D2. |\n\nValidity does not mean knowledge. A validity result at D2 must not be reported\nas evidence that the reviewer or kernel knew the permit on D2.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_occurred\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_observed\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"observed\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_ingested\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_validity\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"validity\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"before_valid\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.occurred}\"},\"axis\":\"validity\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"expired\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day5}\"},\"axis\":\"validity\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\nBefore D2 and at the exclusive D5 end, validity returns no permit. Its\nsource and history remain stored; expiry does not delete the decision.\nNow traverse the actual observation and ingestion timelines. Inspect gave\nall label coordinates the same ingestion time for S1; copy one returned\n`ingested_at` exactly when locating its real commit, rather than inventing it.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"observed_start\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.observed}\"},\"axis\":\"observed\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"observed_later\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":{\"time\":\"${clock.observed}\"},\"axis\":\"observed\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"ingested_day4\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":{\"time\":\"${clock.day4}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"ingested_exact\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${permit_read.raw.0.coordinates.0.ingested_at}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n## Refuse a forged ingestion clock and audit the support\n\nThe following intentional negative call copies the valid signature-write\narguments and adds an unsupported writer field. It must fail before writing.\nThe normal writer has no ingested_at input. Canonical migration/replay is a\ndifferent operation; it is not a way to backdate a new writer observation.\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"forged_ingestion\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"actor\":\"guide-writer\",\"source_kind\":\"human\",\"idempotency_key\":\"guide-clocks:forged-ingestion:v1\",\"labels\":{\"document\":[\"TEMP-4\"],\"record\":[\"signature-check\"],\"agentic_process\":[\"atlas-permit-review\"]},\"occurred_at\":\"${clock.checked}\",\"observed_at\":\"${clock.check_observed}\",\"read_context\":{\"inspected_refs\":[\"${permit.generated_refs.0}\"]},\"ingested_at\":\"${clock.day1}\",\"memories\":[{\"id\":\"current\",\"kind\":\"observation\",\"summary\":\"CHECK-4 verified the signature and printed validity dates of permit TEMP-4.\",\"evidence\":\"S2, signature check: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\",\"connect_to\":[{\"ref\":\"${permit.generated_refs.0}\",\"rel\":\"supports\",\"class\":\"evidential\",\"confidence\":\"high\",\"why\":\"The recorded signature check supports the authenticity of this permit and its printed dates, not permission outside those dates.\",\"evidence\":\"S2: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\"}]}]},\"expect_error\":\"invalid_argument\"}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"after_refusal\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":{\"time\":\"${clock.day4}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_trace\",\"save_as\":\"signature_path\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":\"${signature.generated_refs.0}\",\"to\":\"${permit.generated_refs.0}\"}}\n```\n\nThe final selection still has three memories. Trace must preserve the\nsignature check’s direction, why and evidence. It does not invent a proof\nthat receipt means approval.\n\n## Zoom, switch clocks and return to the evidence\n\nOpen once. Every subsequent intent uses the returned revision; on a conflict,\nread current state and rebase deliberately. Start at Atlas over all four days,\nnarrow to [D1 09:00,D2 00:00) at Episode, then choose Moment to read the\npermit and its signature proof. Zoom changes the representation. Selecting a\nref does not make a hidden memory part of a projection. The inspector reads\nthe stored object; it is not an independent historical query.\n\nVisual projections admit an entry only when it has a usable position on the\nselected clock. An entry missing that clock is not placed using another clock:\nthe response reports `missing: [\"temporal_positions\"]` and a\n`missing_axis_entries` metric scoped to the selected source. ChronoLoom shows\nthat count beside the clock chips, so an unexpectedly sparse clock remains\nexplicit rather than looking like an empty store.\n\n```json\n{\"tool\":\"kmp_view_open\",\"save_as\":\"opened\",\"arguments\":{\"about\":\"example:guide:four-clocks\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"overview_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-overview:v1\",\"expected_revision\":\"${opened.view_revision}\",\"explanation\":\"Inspect the permit using occurred time at atlas detail\",\"focus\":{\"time_range\":{\"axis\":\"occurred\",\"from\":\"${clock.day1}\",\"to\":\"${clock.day5}\"}},\"projection\":{\"semantic_zoom\":\"atlas\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":null}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"overview_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"zoom_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-zoom:v1\",\"expected_revision\":\"${overview_state.view_revision}\",\"explanation\":\"Inspect the permit using occurred time at episode detail\",\"focus\":{\"time_range\":{\"axis\":\"occurred\",\"from\":\"${clock.occurred}\",\"to\":\"${clock.day2}\"}},\"projection\":{\"semantic_zoom\":\"episode\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":null}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"zoom_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"detail_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-detail:v1\",\"expected_revision\":\"${zoom_state.view_revision}\",\"explanation\":\"Inspect the permit using occurred time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"occurred\",\"from\":\"${clock.occurred}\",\"to\":\"${clock.day2}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"detail_state\",\"arguments\":{}}\n```\n\nKeep the narrow window but switch to observed: it should be empty. Then\nmove the observed window to D3, where all three reports were first known.\nAn empty window is not proof that these memories were never written.\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"observed_empty_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-observed_empty:v1\",\"expected_revision\":\"${detail_state.view_revision}\",\"explanation\":\"Inspect the permit using observed time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"observed\",\"from\":\"${clock.occurred}\",\"to\":\"${clock.day2}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":null}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"observed_empty_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"observed_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-observed:v1\",\"expected_revision\":\"${observed_empty_state.view_revision}\",\"explanation\":\"Inspect the permit using observed time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"observed\",\"from\":\"${clock.observed}\",\"to\":\"${clock.day4}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"observed_state\",\"arguments\":{}}\n```\n\nThe ingested window is the real execution day D4. Validity on D2 instead\nfilters to record=permit and shows the permission interval. Neither move\nchanges an earlier MCP read: subsequent temporal calls still need their own\nexplicit axis, cursor, dimensions and budget.\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"ingested_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-ingested:v1\",\"expected_revision\":\"${observed_state.view_revision}\",\"explanation\":\"Inspect the permit using ingested time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"ingested\",\"from\":\"${clock.day4}\",\"to\":\"${clock.day5}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"ingested_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"validity_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-validity:v1\",\"expected_revision\":\"${ingested_state.view_revision}\",\"explanation\":\"Inspect the permit using validity time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"validity\",\"from\":\"${clock.day2}\",\"to\":\"${clock.day3}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]},{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"validity_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"view_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"occurred_after_view\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.occurred}\"},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"permit_after_view\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${permit.generated_refs.0}\"}}\n```\n\nCompare occurred_after_view with occurred_start: the explicit native read\nreturns the same S1 entry even while the viewer stands on validity. The stored\nobject is unchanged. View state is shared presentation, not an implicit query\ncontext and not a memory write.\n\nThis lesson establishes four distinct clocks, both interval boundaries, expiry\nand a proof-directed zoom using three justified memory kinds. It does not\nclaim that every aggregation level exposes every relationship, nor that an LLM\nhas learned to make these choices. Inspect the source when the picture alone\ncannot answer. Continue any incomplete native page before drawing conclusions.\n"
+          "text": "# Worked example: four clocks and zoom to the proof\n\n## Small clock choices\n\nThese are the clock fields for a source-backed `kmp_write_memory` packet or\nrecord, not complete tool calls. Keep its summary, evidence and labels too.\n\n| Source | Clock fields | Stored result |\n| --- | --- | --- |\n| \"The cache failed\"; no event or observation time | Omit both, or `\"observed_at\":null,\"occurred_at\":null` | Observation equals KMP ingestion; occurrence remains unknown. |\n| \"The cache failed on September 1 at 09:00 UTC\"; no separate observation | `\"occurred_at\":\"2026-09-01T09:00:00Z\"` | The known event date is preserved; observation equals ingestion. |\n| \"On September 2 at 10:00 UTC I learned about the September 1, 09:00 UTC failure\" | `\"observed_at\":\"2026-09-02T10:00:00Z\",\"occurred_at\":\"2026-09-01T09:00:00Z\"` | Both explicit source dates are preserved. |\n| \"At 09:00 UTC on September 1 we saw the cache fail\" | `\"observed_at\":\"2026-09-01T09:00:00Z\",\"occurred_at\":\"2026-09-01T09:00:00Z\"` | Observation and occurrence may coincide. |\n\nRoot clocks apply to records that omit them. A record's explicit timestamp\noverrides the root; `observed_at:null` resets to ingestion and `occurred_at:null`\nclears an inherited event date. A shared observation timestamp across records\nis valid and does not establish simultaneous events. Preview returns planned\ndefaults, commit returns actual clocks, and replay retains those accepted clocks.\n\nThe effective observation of each semantic member also dates its generated\nevidence support and `connect_to` declarations. With a root observation of\n10:00 and a member override of 14:00, that member's proof is observed at 14:00.\nWith `observed_at:null` on the member, its fact and generated proof use exact\nkernel ingestion, even if the root still says 10:00. The target's older dates\ndo not backdate a new declaration. Relation occurrence and validity remain\nunknown; canonical ingest can date an association independently of source time.\n\n## Four distinct clocks and navigation\n\nUse this fictional Atlas permit to separate when a decision was signed, when\nthe reviewer received it, when KMP recorded it and when it applied. The LLM\ninterprets the sources; KMP preserves the chosen coordinates. A fact that\napplied before it was reported is not evidence that the reviewer knew it then.\nIf a source says only “this state was observed today; its onset is unknown”,\nrecord its observation and omit `valid_from`. Do not turn today's observation\ninto an invented start, or copy a later report's boundary into earlier knowledge.\n\nRead the installed guide/AGENT.md and its exact reference to this lesson in\nguide:kmp-agent. Consult time, writer, lifecycle and audit guidance when used.\nRun only in the isolated about `example:guide:four-clocks`. This authored replay\nchecks the protocol; it does not measure an LLM's judgment on unseen sources.\n\n## Resolve a real calendar before writing\n\nRead the real UTC clock once. D4 is that UTC calendar day; D1, D2 and D3 are\nthree, two and one days earlier. D5 is the following midnight. In this synthetic\ncase, the archived reports become available together on D4. Preserve the source\nreviewer's historical observation times. Ingestion is the real kernel commit\non D4, not an input the LLM fills in. If the run crosses UTC midnight, record\nthat fact and start a new isolated run with a new calendar.\n\nFor example, a run on September 8 uses September 5 as D1, September 6 as D2,\nSeptember 7 as D3 and September 9 as D5. Never send those sample dates blindly.\nThe replay reads the real clock and records the following `clock` bindings:\n\n| Binding | Resolved UTC time |\n| --- | --- |\n| day1 | D1 00:00 |\n| occurred | D1 09:00 |\n| checked | D1 09:15 |\n| day2 | D2 00:00, also the interval's exclusive end |\n| day3 | D3 00:00 |\n| observed | D3 14:00 |\n| check_observed | D3 14:15 |\n| receipt_observed | D3 14:30 |\n| day4 | D4 00:00 |\n| day5 | D5 00:00, exclusive validity end |\n\n`${clock.occurred}` is a local calendar binding, not a tool result. Other\n`${name...}` values copy returned results. Envelopes name `tool`, `arguments`\nand `save_as`; send only arguments. The sources below use the same resolved\ncalendar. `expect_error` identifies an intentional refusal. Complete every\nreturned continuation before claiming a complete selection; this tiny story\nfits its explicit limits and the replay stops if a page is incomplete.\n\n## Sources available to the writer\n\nAll source text is fictional and literal within this scenario. The writer\ngets these documents and the calendar, not the later reader's questions.\n\n| Source | Occurred | First observed by reviewer | Literal source |\n| --- | --- | --- | --- |\n| S1, signed permit | D1 09:00 | D3 14:00 | Permit TEMP-4 allows Atlas to retry failed uploads from D2 00:00 UTC until D5 00:00 UTC, exclusive. |\n| S2, signature check | D1 09:15 | D3 14:15 | CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it. |\n| S3, delivery receipt | D2 00:00 | D3 14:30 | RECEIPT-4 confirms delivery of permit TEMP-4 to the Atlas operations mailbox. |\n\nS1 is a decision with a stated validity interval. S2 is an observation about\nsignature verification, not an extension of that validity. S3 is feedback\nconfirming delivery, not approval of the permission or proof that the reviewer\nread it at delivery time. Only S1 gets `valid_from` and `valid_until`.\n\n## Recover, write and inspect the original sources\n\n```json\n{\"tool\":\"kmp_wake\",\"save_as\":\"initial\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000}}}\n```\n\nA wake on a fresh missing about says nothing is recorded. An existing about requires recovery\nand catalogue reuse; do not treat it as empty.\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"permit\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"actor\":\"guide-writer\",\"source_kind\":\"human\",\"idempotency_key\":\"guide-clocks:permit:v1\",\"labels\":{\"document\":[\"TEMP-4\"],\"record\":[\"permit\"],\"agentic_process\":[\"atlas-permit-review\"]},\"occurred_at\":\"${clock.occurred}\",\"observed_at\":\"${clock.observed}\",\"valid_from\":\"${clock.day2}\",\"valid_until\":\"${clock.day5}\",\"memories\":[{\"id\":\"current\",\"kind\":\"decision\",\"summary\":\"Permit TEMP-4 allows Atlas to retry failed uploads during its stated validity interval.\",\"evidence\":\"S1, signed permit: Permit TEMP-4 allows Atlas to retry failed uploads from D2 00:00 UTC until D5 00:00 UTC, exclusive.\"}]}}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"permit_read\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${permit.generated_refs.0}\",\"include\":{\"raw\":true}}}\n```\n\n```json\n{\"tool\":\"kmp_wake\",\"save_as\":\"catalogue\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000}}}\n```\n\nReuse document=TEMP-4 and the process returned in the catalogue. New record\nvalues distinguish the permit from its verification and receipt. The signature\ncheck supports the permit document; its why explains that limited support and\nits evidence is the observed check. It does not prove permission before D2.\n\n```json\n{\n  \"tool\": \"kmp_write_memory\",\n  \"save_as\": \"signature_review\",\n  \"arguments\": {\n    \"about\": \"example:guide:four-clocks\",\n    \"actor\": \"guide-writer\",\n    \"source_kind\": \"human\",\n    \"idempotency_key\": \"guide-clocks:signature:v1\",\n    \"labels\": {\n      \"document\": [\n        \"TEMP-4\"\n      ],\n      \"record\": [\n        \"signature-check\"\n      ],\n      \"agentic_process\": [\n        \"atlas-permit-review\"\n      ]\n    },\n    \"occurred_at\": \"${clock.checked}\",\n    \"observed_at\": \"${clock.check_observed}\",\n    \"read_context\": {\n      \"inspected_refs\": [\n        \"${permit.generated_refs.0}\"\n      ]\n    },\n    \"memories\": [\n      {\n        \"id\": \"current\",\n        \"kind\": \"observation\",\n        \"summary\": \"CHECK-4 verified the signature and printed validity dates of permit TEMP-4.\",\n        \"evidence\": \"S2, signature check: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\",\n        \"connect_to\": [\n          {\n            \"ref\": \"${permit.generated_refs.0}\",\n            \"rel\": \"supports\",\n            \"class\": \"evidential\",\n            \"confidence\": \"high\",\n            \"why\": \"The recorded signature check supports the authenticity of this permit and its printed dates, not permission outside those dates.\",\n            \"evidence\": \"S2: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\"\n          }\n        ]\n      }\n    ]\n  }\n}\n```\n\nThis returns `needs_review` without writing. Review the stored/proposed context\nand link directions against the sources above; expand relevant omissions.\nResume this unchanged teaching proposal only after that review:\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"signature\",\"arguments\":\"${signature_review.next_actions.0.arguments}\"}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"signature_read\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${signature.generated_refs.0}\"}}\n```\n\nThe receipt refers to the inspected permit as background. It supplies no\nsource for a stronger authorization or causal claim.\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"receipt\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"actor\":\"guide-writer\",\"source_kind\":\"human\",\"idempotency_key\":\"guide-clocks:receipt:v1\",\"labels\":{\"document\":[\"TEMP-4\"],\"record\":[\"delivery-receipt\"],\"agentic_process\":[\"atlas-permit-review\"]},\"occurred_at\":\"${clock.day2}\",\"observed_at\":\"${clock.receipt_observed}\",\"read_context\":{\"inspected_refs\":[\"${permit.generated_refs.0}\"]},\"memories\":[{\"id\":\"current\",\"kind\":\"feedback\",\"summary\":\"RECEIPT-4 confirms that permit TEMP-4 reached the Atlas operations mailbox.\",\"evidence\":\"S3, delivery receipt: RECEIPT-4 confirms delivery of permit TEMP-4 to the Atlas operations mailbox.\",\"connect_to\":[{\"ref\":\"${permit.generated_refs.0}\",\"rel\":\"uses_background\",\"class\":\"evidential\",\"confidence\":\"high\",\"why\":\"The receipt names this permit as its subject; delivery alone does not establish a new approval or the time the reviewer read it.\",\"evidence\":\"S3: RECEIPT-4 confirms delivery of permit TEMP-4 to the Atlas operations mailbox.\"}]}]}}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"receipt_read\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${receipt.generated_refs.0}\"}}\n```\n\n## Enumerate a half-open interval without losing either boundary\n\nFor occurred [D1 09:00, D2 00:00), pass the interval directly to Forward\nwithout `from`. Expected: S1 and S2; the receipt S3 lies exactly at the excluded\nend. No date filtering or boundary union is needed. The separate Goto below\nlocates the start moment for comparison with the viewer; it is not a prerequisite\nfor enumeration. Rewind with the same interval independently checks the reverse\norder. Use the document lane consistently so extra label coordinates do not\nduplicate entry counts. This temporal enumeration does not require Ask.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"occurred_start\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.occurred}\"},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"occurred_interval\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10},\"interval\":{\"start\":\"${clock.occurred}\",\"end\":\"${clock.day2}\"}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"before_end\",\"arguments\":{\"move\":\"rewind\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10},\"interval\":{\"start\":\"${clock.occurred}\",\"end\":\"${clock.day2}\"}}}\n```\n\n## Browse coordinates and expand one entry\n\nSelect just coordinates to browse the interval. Ref and kind remain; text and\nmetadata are explicitly omitted. The proof remains selected by the same\n`include` policy, so this is not a claim that all source text leaves context.\nExecute the returned action to expand the first entry. It preserves document\nselection, clock and interval. Copy the returned tool as well as its arguments:\nhere it is `kmp_time` with `move: \"forward\"`. Do not substitute another verb\nor move, and do not invent a cursor.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"coordinate_browse\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10},\"interval\":{\"start\":\"${clock.occurred}\",\"end\":\"${clock.day2}\"},\"fields\":[\"coordinates\"]}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"coordinate_detail\",\"arguments\":\"${coordinate_browse.entries.0.detail_action.arguments}\"}\n```\n\nThe expanded entries and proof must match the full interval while the store\nis unchanged. This action expands the selection, not just the first ref.\nExpansion is a fresh read; a later write can change its content.\nCount this expansion as well as the browse call when assessing context cost.\n\n## Stand at D2 with each of the four clocks\n\nFilter record=permit to ask about the same S1 memory in each read. A clock\nchanges temporal admission, not the stored text. At D2 00:00:\n\n| Axis | Expected S1 selection | Meaning |\n| --- | --- | --- |\n| occurred | Present | It was signed on D1. |\n| observed | Absent | The reviewer first received it on D3. |\n| ingested | Absent | KMP first recorded it on the real execution day D4. |\n| validity | Present | The stated permission starts exactly at D2. |\n\nValidity does not mean knowledge. A validity result at D2 must not be reported\nas evidence that the reviewer or kernel knew the permit on D2.\n\n`kmp_ask` and `kmp_wake` can hold both conditions in one read: `as_of` D2 on\n`validity`, plus `known_by` with its own `time` and an `axis` of `observed` or\n`ingested`. At D2 that read finds nothing: the permit was in force and nobody\nhad received it. The answer is UNKNOWN, `proof.known_by` declares the cutoff\nand `proof.nearest_outside` names S1 with the instant it became known. With\n`known_by` at D5 the same question cites the permit. A replacement that became\nknown after the cutoff retires nothing: the older decision still stands in\nthat answer.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_occurred\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_observed\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"observed\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_ingested\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"day2_validity\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day2}\"},\"axis\":\"validity\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"before_valid\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.occurred}\"},\"axis\":\"validity\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"expired\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.day5}\"},\"axis\":\"validity\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\nBefore D2 and at the exclusive D5 end, validity returns no permit. Its\nsource and history remain stored; expiry does not delete the decision.\nNow traverse the actual observation and ingestion timelines. Inspect gave\nall label coordinates the same ingestion time for S1; copy one returned\n`ingested_at` exactly when locating its real commit, rather than inventing it.\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"observed_start\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.observed}\"},\"axis\":\"observed\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"observed_later\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":{\"time\":\"${clock.observed}\"},\"axis\":\"observed\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"ingested_day4\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":{\"time\":\"${clock.day4}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"ingested_exact\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${permit_read.raw.0.coordinates.0.ingested_at}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"],\"selectors\":[{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"limit\":{\"entries\":10}}}\n```\n\n## Refuse a forged ingestion clock and audit the support\n\nThe following intentional negative call copies the valid signature-write\narguments and adds an unsupported writer field. It must fail before writing.\nThe normal writer has no ingested_at input. Canonical migration/replay is a\ndifferent operation; it is not a way to backdate a new writer observation.\n\n```json\n{\"tool\":\"kmp_write_memory\",\"save_as\":\"forged_ingestion\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"actor\":\"guide-writer\",\"source_kind\":\"human\",\"idempotency_key\":\"guide-clocks:forged-ingestion:v1\",\"labels\":{\"document\":[\"TEMP-4\"],\"record\":[\"signature-check\"],\"agentic_process\":[\"atlas-permit-review\"]},\"occurred_at\":\"${clock.checked}\",\"observed_at\":\"${clock.check_observed}\",\"read_context\":{\"inspected_refs\":[\"${permit.generated_refs.0}\"]},\"ingested_at\":\"${clock.day1}\",\"memories\":[{\"id\":\"current\",\"kind\":\"observation\",\"summary\":\"CHECK-4 verified the signature and printed validity dates of permit TEMP-4.\",\"evidence\":\"S2, signature check: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\",\"connect_to\":[{\"ref\":\"${permit.generated_refs.0}\",\"rel\":\"supports\",\"class\":\"evidential\",\"confidence\":\"high\",\"why\":\"The recorded signature check supports the authenticity of this permit and its printed dates, not permission outside those dates.\",\"evidence\":\"S2: CHECK-4 verifies the signature of permit TEMP-4 and the validity dates printed on it.\"}]}]},\"expect_error\":\"invalid_argument\"}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"after_refusal\",\"arguments\":{\"move\":\"forward\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":{\"time\":\"${clock.day4}\"},\"axis\":\"ingested\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_trace\",\"save_as\":\"signature_path\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"from\":\"${signature.generated_refs.0}\",\"to\":\"${permit.generated_refs.0}\"}}\n```\n\nThe final selection still has three memories. Trace must preserve the\nsignature check’s direction, why and evidence. It does not invent a proof\nthat receipt means approval.\n\n## Zoom, switch clocks and return to the evidence\n\nOpen once. Every subsequent intent uses the returned revision; on a conflict,\nread current state and rebase deliberately. Start at Atlas over all four days,\nnarrow to [D1 09:00,D2 00:00) at Episode, then choose Moment to read the\npermit and its signature proof. Zoom changes the representation. Selecting a\nref does not make a hidden memory part of a projection. The inspector reads\nthe stored object; it is not an independent historical query.\n\nVisual projections admit an entry only when it has a usable position on the\nselected clock. An entry missing that clock is not placed using another clock:\nthe response reports `missing: [\"temporal_positions\"]` and a\n`missing_axis_entries` metric scoped to the selected source. ChronoLoom shows\nthat count beside the clock chips, so an unexpectedly sparse clock remains\nexplicit rather than looking like an empty store.\n\n```json\n{\"tool\":\"kmp_view_open\",\"save_as\":\"opened\",\"arguments\":{\"about\":\"example:guide:four-clocks\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"overview_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-overview:v1\",\"expected_revision\":\"${opened.view_revision}\",\"explanation\":\"Inspect the permit using occurred time at atlas detail\",\"focus\":{\"time_range\":{\"axis\":\"occurred\",\"from\":\"${clock.day1}\",\"to\":\"${clock.day5}\"}},\"projection\":{\"semantic_zoom\":\"atlas\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":null}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"overview_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"zoom_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-zoom:v1\",\"expected_revision\":\"${overview_state.view_revision}\",\"explanation\":\"Inspect the permit using occurred time at episode detail\",\"focus\":{\"time_range\":{\"axis\":\"occurred\",\"from\":\"${clock.occurred}\",\"to\":\"${clock.day2}\"}},\"projection\":{\"semantic_zoom\":\"episode\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":null}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"zoom_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"detail_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-detail:v1\",\"expected_revision\":\"${zoom_state.view_revision}\",\"explanation\":\"Inspect the permit using occurred time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"occurred\",\"from\":\"${clock.occurred}\",\"to\":\"${clock.day2}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"detail_state\",\"arguments\":{}}\n```\n\nKeep the narrow window but switch to observed: it should be empty. Then\nmove the observed window to D3, where all three reports were first known.\nAn empty window is not proof that these memories were never written.\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"observed_empty_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-observed_empty:v1\",\"expected_revision\":\"${detail_state.view_revision}\",\"explanation\":\"Inspect the permit using observed time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"observed\",\"from\":\"${clock.occurred}\",\"to\":\"${clock.day2}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":null}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"observed_empty_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"observed_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-observed:v1\",\"expected_revision\":\"${observed_empty_state.view_revision}\",\"explanation\":\"Inspect the permit using observed time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"observed\",\"from\":\"${clock.observed}\",\"to\":\"${clock.day4}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"observed_state\",\"arguments\":{}}\n```\n\nThe ingested window is the real execution day D4. Validity on D2 instead\nfilters to record=permit and shows the permission interval. Neither move\nchanges an earlier MCP read: subsequent temporal calls still need their own\nexplicit axis, cursor, dimensions and budget.\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"ingested_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-ingested:v1\",\"expected_revision\":\"${observed_state.view_revision}\",\"explanation\":\"Inspect the permit using ingested time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"ingested\",\"from\":\"${clock.day4}\",\"to\":\"${clock.day5}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"ingested_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_apply_intent\",\"save_as\":\"validity_frame\",\"arguments\":{\"idempotency_key\":\"guide-clocks:view-validity:v1\",\"expected_revision\":\"${ingested_state.view_revision}\",\"explanation\":\"Inspect the permit using validity time at moment detail\",\"focus\":{\"time_range\":{\"axis\":\"validity\",\"from\":\"${clock.day2}\",\"to\":\"${clock.day3}\"}},\"projection\":{\"semantic_zoom\":\"moment\",\"dimensions\":[\"document\"],\"labels\":[{\"key\":\"document\",\"op\":\"in\",\"values\":[\"TEMP-4\"]},{\"key\":\"record\",\"op\":\"in\",\"values\":[\"permit\"]}]},\"selection\":\"${permit.generated_refs.0}\"}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"validity_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_view_get_state\",\"save_as\":\"view_state\",\"arguments\":{}}\n```\n\n```json\n{\"tool\":\"kmp_time\",\"save_as\":\"occurred_after_view\",\"arguments\":{\"move\":\"goto\",\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"at\":{\"time\":\"${clock.occurred}\"},\"axis\":\"occurred\",\"dimensions\":{\"mode\":\"only\",\"include\":[\"document\"],\"scope_ids\":[\"TEMP-4\"]},\"limit\":{\"entries\":10}}}\n```\n\n```json\n{\"tool\":\"kmp_inspect\",\"save_as\":\"permit_after_view\",\"arguments\":{\"about\":\"example:guide:four-clocks\",\"budget\":{\"max_bytes\":30000},\"ref\":\"${permit.generated_refs.0}\"}}\n```\n\nCompare occurred_after_view with occurred_start: the explicit native read\nreturns the same S1 entry even while the viewer stands on validity. The stored\nobject is unchanged. View state is shared presentation, not an implicit query\ncontext and not a memory write.\n\nThis lesson establishes four distinct clocks, both interval boundaries, expiry\nand a proof-directed zoom using three justified memory kinds. It does not\nclaim that every aggregation level exposes every relationship, nor that an LLM\nhas learned to make these choices. Inspect the source when the picture alone\ncannot answer. Continue any incomplete native page before drawing conclusions.\n"
         },
         {
           "coordinates": [
@@ -1010,7 +1010,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Quantities, corrections, duplicates and exclusions",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1042,7 +1042,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Conflicting assignments and evidence received late",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1074,7 +1074,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Multiple aliases, distinct facets and late memberships",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1106,7 +1106,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Labels, synonyms and negation under explicit conditions",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1138,7 +1138,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Budgeted pages, incomplete proof and terminal UNKNOWN",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1170,7 +1170,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Read deep paths under a body budget, then condense what you read",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1202,7 +1202,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Review two abouts' relations, page the frozen review, and declare one yourself",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1234,7 +1234,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Fresh-session handoff and shared-view revision conflicts",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1266,7 +1266,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Preference and explicit policy delta",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1298,7 +1298,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Authorization, dependency and measured constraints",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1330,7 +1330,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Structure, membership and included contributions",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1362,7 +1362,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Validated canonical ingest and exact retry",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1393,7 +1393,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Find a concrete example for a tool, kind or relation",
             "guide_version": "1",
             "source": "editorial"
@@ -1426,7 +1426,7 @@
             "audience": "agent",
             "depth": "advanced",
             "example_title": "Atomic semantic packet with local proof links",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1457,7 +1457,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1488,7 +1488,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1519,11 +1519,11 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
-          "text": "Ask a semantic question with its exact about and a plain English `question`.\nPreserve numbers, identifiers and acronyms; put the user's words in `asked_as`.\n\n```json\n{\"about\":\"project:sample\",\"question\":\"Why was cache retry chosen?\",\"asked_as\":\"¿Por qué se eligió reintentar la caché?\"}\n```\n\nSend this to `kmp_ask`. Expect stored citations or UNKNOWN, not a generated answer.\nInspect a claim you rely on. A question naming an identifier (`C6.4`, `#188`)\nis answered only from memories that name it. `answer_status` says how it\nsettled; act on it once instead of asking again in other words:\n\n- `answered`: answer from `because`. There is no continuation;\n  `projection.more_on_request` counts proof past the cited core. Repeat with\n  `budget.detail:\"full\"` only to audit it.\n- `partial`: an enumeration; cite what was found and report `proof.missing`,\n  already in the question's words. Complete `projection.next_action` if present.\n- `unknown`: `unknown_reason` says what to do next.\n  - `no_candidates`: nothing read here matched. Check the about; else say it is not stored.\n  - `no_bearing`: memories matched words, none answers. Read the `reached_by: nearest` ones:\n    if one settles it, cite it as what it says; else re-ask only with a term the user gave.\n  - `anchor_absent_in_selection`: no memory read here names the identifier in `proof.missing`.\n    Try its other spelling (`issue 188` for `#188`) or another about; never drop it.\n  - `attribute_not_found`: memories name the identifier but not `proof.missing` beside it:\n    the memory does not record that. Say so.\n  - `out_of_window`: `proof.nearest_outside` lies outside the span; it is not\n    evidence inside it. Widen the span only if the user's question allows. With no\n    span asked and `axis: \"validity\"`, it is stored but not in force until that\n    `time`: say so, and read it with `axis:\"validity\"` and `as_of` that `time`.\n\nRead `proof.evidence[].text` and judge whether it answers: `proof.confidence`\nmeasures lexical overlap, not correctness, and `reached_by` items support,\nthey do not answer. Changing an optional argument is another selection, not a\npage; continue only through `projection.page.next_cursor` with the bound\narguments unchanged. `page.entries` counts projection records, not memories.\nAn honest UNKNOWN can end the task: do not inspect the\nroot, widen scope or traverse the graph to force an answer.\nFor a semantic question with a time, supply `as_of` or `interval` and the right\naxis. For “what changed”, “latest”, or a history, use temporal navigation.\n\nMore: `guide:kmp-agent:example:decision-history` and\n`guide:kmp-agent:example:four-clocks`.\n"
+          "text": "Ask a semantic question with its exact about and a plain English `question`.\nPreserve numbers, identifiers and acronyms; put the user's words in `asked_as`.\n\n```json\n{\"about\":\"project:sample\",\"question\":\"Why was cache retry chosen?\",\"asked_as\":\"¿Por qué se eligió reintentar la caché?\"}\n```\n\nSend this to `kmp_ask`. Expect stored citations or UNKNOWN, not a generated answer.\nInspect a claim you rely on. A question naming an identifier (`C6.4`, `#188`)\nis answered only from memories that name it. `answer_status` says how it\nsettled; act on it once instead of asking again in other words:\n\n- `answered`: answer from `because`. There is no continuation;\n  `projection.more_on_request` counts proof past the cited core. Repeat with\n  `budget.detail:\"full\"` only to audit it.\n- `partial`: an enumeration; cite what was found and report `proof.missing`,\n  already in the question's words. Complete `projection.next_action` if present.\n- `unknown`: `unknown_reason` says what to do next.\n  - `no_candidates`: nothing read here matched. Check the about; else say it is not stored.\n  - `no_bearing`: memories matched words, none answers. Read the `reached_by: nearest` ones:\n    if one settles it, cite it as what it says; else re-ask only with a term the user gave.\n  - `anchor_absent_in_selection`: no memory read here names the identifier in `proof.missing`.\n    Try its other spelling (`issue 188` for `#188`) or another about; never drop it.\n  - `attribute_not_found`: memories name the identifier but not `proof.missing` beside it:\n    the memory does not record that. Say so.\n  - `out_of_window`: `proof.nearest_outside` lies outside the span; it is not\n    evidence inside it. Widen the span only if the user's question allows. With no\n    span asked and `axis: \"validity\"`, it is stored but not in force until that\n    `time`: say so, and read it with `axis:\"validity\"` and `as_of` that `time`.\n    Under `known_by` that `time` is when it became known: not known yet.\n\nRead `proof.evidence[].text` and judge whether it answers: `proof.confidence`\nmeasures lexical overlap, not correctness, and `reached_by` items support,\nthey do not answer. Changing an optional argument is another selection, not a\npage; continue only through `projection.page.next_cursor` with the bound\narguments unchanged. `page.entries` counts projection records, not memories.\nAn honest UNKNOWN can end the task: do not inspect the\nroot, widen scope or traverse the graph to force an answer.\nFor a semantic question with a time, supply `as_of` or `interval` and the right\naxis. “In force on Tuesday, by what we knew on Tuesday” has two clocks: `as_of`\non `validity` plus `known_by`. For “what changed”, “latest”, or a history, use\ntemporal navigation.\n\nMore: `guide:kmp-agent:example:decision-history` and\n`guide:kmp-agent:example:four-clocks`.\n"
         },
         {
           "coordinates": [
@@ -1550,7 +1550,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1581,7 +1581,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1612,7 +1612,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1643,7 +1643,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1674,7 +1674,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1705,7 +1705,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Read a topic card, or repair the stored guide",
             "guide_version": "1",
             "source": "editorial"
@@ -1738,7 +1738,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "One report, separate execution and verification events",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1770,7 +1770,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Trace several destinations under one work budget",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1802,7 +1802,7 @@
             "audience": "agent",
             "depth": "basic",
             "example_title": "Discover compatible evidence paths from a seed",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1833,7 +1833,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Audit reference: pagination, routes, dimensions and evidence joins",
             "guide_version": "1",
             "source": "editorial"
@@ -1865,7 +1865,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1896,7 +1896,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1927,7 +1927,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1958,7 +1958,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -1989,7 +1989,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -2020,7 +2020,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -2051,7 +2051,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "basic",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "editorial"
           },
@@ -2082,7 +2082,7 @@
           "metadata": {
             "audience": "agent",
             "depth": "advanced",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_title": "Use optional consolidated memory views",
             "guide_version": "1",
             "source": "editorial"
@@ -2115,7 +2115,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:ask",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_ask"
@@ -2148,7 +2148,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:condense",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_condense"
@@ -2181,7 +2181,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:curate",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_curate"
@@ -2214,7 +2214,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:guide",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_guide"
@@ -2247,7 +2247,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_ingest"
@@ -2280,7 +2280,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:audit",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_inspect"
@@ -2313,7 +2313,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_relabel"
@@ -2346,7 +2346,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:relate",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_relate"
@@ -2379,7 +2379,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_summaries_audit"
@@ -2412,7 +2412,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:time",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_time"
@@ -2445,7 +2445,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:audit",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_trace"
@@ -2478,7 +2478,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:view",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_view_apply_intent"
@@ -2511,7 +2511,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:view",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_view_get_state"
@@ -2544,7 +2544,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:view",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_view_open"
@@ -2577,7 +2577,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:wake",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_wake"
@@ -2610,7 +2610,7 @@
             "audience": "agent",
             "depth": "advanced",
             "guide_ref": "guide:kmp-agent:verb:write",
-            "guide_revision": "00bf3fadada3ae4f8493e773057705300d771c780b4855a264b79129537d1430",
+            "guide_revision": "b4b0809a09075158f32025c293a74ac86ce8e951bf48ef60954e450fe76f4da0",
             "guide_version": "1",
             "source": "tools/list",
             "tool_name": "kmp_write_memory"

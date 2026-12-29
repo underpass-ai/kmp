@@ -74,6 +74,13 @@ running server's `tools/list` is the authority on names and arguments, and
   `proof.nearest_outside`. So does one over a memory that is not in force
   yet, with its `valid_from` on the `validity` clock. An instant and a span together, or an axis
   alone, are refused;
+- `known_by` puts a second bound beside `as_of` or `interval`: a `time`,
+  inclusive, on `ingested` or `observed`. Only what stands in the selection and
+  had become known by then competes; an entry without that clock is left out.
+  A relation follows the same rule, so a replacement recorded later retires
+  nothing. The proof declares it in `proof.known_by`, and an `UNKNOWN` it
+  caused names the memory in `proof.nearest_outside` with the instant it became
+  known. Alone it is refused: `as_of` on the same clock already reads that;
 - `kmp_ask` and `kmp_wake` preserve a stable core and fill a deterministic
   semantic prefix under `budget.max_bytes` (10,000 by default); expandable
   proof returns `projection.page.next_cursor`; `budget.max_bytes` is the

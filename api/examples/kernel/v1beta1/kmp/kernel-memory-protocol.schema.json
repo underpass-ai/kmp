@@ -1105,6 +1105,10 @@
           ],
           "description": "The instant the recall stood at, when the caller asked for one; a `ref` cursor is reported as the instant it resolved to."
         },
+        "known_by": {
+          "$ref": "#/$defs/knowledge_cutoff",
+          "description": "The cutoff on what was known; absent when the caller named none."
+        },
         "nearest_outside": {
           "oneOf": [
             {
@@ -1114,7 +1118,7 @@
               "type": "null"
             }
           ],
-          "description": "On UNKNOWN within an interval, the closest match outside it: the difference between not-then and not-known."
+          "description": "On UNKNOWN within an interval, the closest match outside it: the difference between not-then and not-known. Under `known_by`, a match that became known only after the cutoff, with the instant it did."
         },
         "abouts_selected": {
           "type": "array",
@@ -2489,6 +2493,10 @@
             "validity"
           ],
           "description": "The clock `as_of` and `interval` read; omitted, the compatible precedence. It has nothing to select on without one of them."
+        },
+        "known_by": {
+          "$ref": "#/$defs/knowledge_cutoff",
+          "description": "By when a memory had to be known to count, beside `as_of` or `interval`; both bounds must hold. Refused without one of them."
         }
       }
     },
@@ -2852,6 +2860,27 @@
         },
         "end": {
           "$ref": "#/$defs/date_time"
+        }
+      }
+    },
+    "knowledge_cutoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time",
+        "axis"
+      ],
+      "description": "The latest instant, inclusive, at which a memory may have become known, on the clock that says when it did: `ingested`, recorded by the kernel, or `observed`, seen.",
+      "properties": {
+        "time": {
+          "$ref": "#/$defs/date_time"
+        },
+        "axis": {
+          "type": "string",
+          "enum": [
+            "ingested",
+            "observed"
+          ]
         }
       }
     },

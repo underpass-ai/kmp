@@ -114,14 +114,17 @@ fn probes() -> Vec<(&'static str, Value)> {
                 "class": "causal", "why": "The second deploy needs the first.",
                 "evidence": "Change record.", "observed_at": "2026-11-20T11:00:00Z"}]}),
         ),
-        ("kmp_wake", json!({"about": "proj:a", "as_of": as_of()})),
+        (
+            "kmp_wake",
+            json!({"about": "proj:a", "as_of": as_of(), "known_by": {"time": "2026-12-01T00:00:00Z", "axis": "ingested"}}),
+        ),
         (
             "kmp_wake",
             json!({"about": "proj:a", "interval": interval()}),
         ),
         (
             "kmp_ask",
-            json!({"about": "proj:a", "question": "Why did the deploy fail?", "as_of": as_of()}),
+            json!({"about": "proj:a", "question": "Why did the deploy fail?", "as_of": as_of(), "known_by": {"time": "2026-12-01T00:00:00Z", "axis": "ingested"}}),
         ),
         (
             "kmp_ask",

@@ -31,6 +31,7 @@ impl TemporalTraversalResult {
             selection = TemporalSelection::AsOf {
                 cursor: TemporalCursor::Time(instant.to_string()),
                 axis: self.axis(),
+                known_by: None,
             };
         }
         selection

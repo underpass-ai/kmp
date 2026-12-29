@@ -27,6 +27,7 @@ impl AskRequestMapper {
             as_of: TemporalOptionsMapper::as_of_from_arguments(arguments)?,
             interval: TemporalOptionsMapper::interval_from_arguments(arguments)?,
             axis: TemporalOptionsMapper::temporal_axis_from_arguments(arguments)?,
+            known_by: TemporalOptionsMapper::known_by_from_arguments(arguments)?,
         })
     }
 }

@@ -303,6 +303,7 @@ async fn explicit_clock_never_falls_back_and_invalid_direct_selections_fail() {
         q.temporal = TemporalSelection::AsOf {
             cursor,
             axis: TemporalAxis::Observed,
+            known_by: None,
         };
         assert!(store.load_bounded_trace(&q).await.is_err());
     }

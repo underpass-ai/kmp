@@ -395,6 +395,7 @@ pub(super) fn proof_of_head(
         axis: 0,
         nearest_outside: None,
         as_of: None,
+        known_by: None,
         abouts_selected: Vec::new(),
         abouts_empty_in_selection: Vec::new(),
     }

@@ -204,6 +204,23 @@ pub(crate) fn interval_schema() -> Value {
     })
 }
 
+pub(crate) fn known_by_schema() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Second bound beside as_of or interval: only memories and relations known by this instant (inclusive) count, so a replacement learned later retires nothing.",
+        "properties": {
+            "time": string_schema("ISO-8601 cutoff."),
+            "axis": {
+                "type": "string",
+                "enum": ["ingested", "observed"],
+                "description": "ingested=recorded in KMP, observed=seen. An entry without that clock is excluded."
+            }
+        },
+        "required": ["time", "axis"]
+    })
+}
+
 pub(crate) fn recall_axis_schema() -> Value {
     json!({
         "type": "string",
